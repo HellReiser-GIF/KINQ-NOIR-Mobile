@@ -1,0 +1,22 @@
+<resources>
+  <string name="noir_edition">MOBILE / 1.0</string>
+  <string name="noir_local">YEREL AĞ MOTORU</string>
+  <string name="noir_hint">Başlatmak veya durdurmak için dokunun · uzak sunucu yok</string>
+  <string name="noir_tools">ARAÇLAR</string>
+  <string name="noir_profiles">Profiller</string>
+  <string name="noir_route">Yönlendirme</string>
+  <string name="noir_test">Bağlantı testi</string>
+  <string name="noir_domains">Alan adı listeleri</string>
+  <string name="noir_about">KINQ NOIR hakkında</string>
+  <string name="noir_status_starting">Bağlanıyor…</string>
+  <string name="noir_status_stopped">Bağlı değil</string>
+  <string name="noir_status_active">Yerel motor çalışıyor</string>
+  <string name="noir_credit">ByeByeDPI / ByeDPI / HevSocks5Tunnel (GPL-3.0 ve ilgili lisanslar) temel alınmıştır. Android VPN izni yerel bir tünel oluşturur; IP adresinizi gizlemez ve trafiği şifrelemez. Root gerekmez. Kaynak kodu ve lisanslar dağıtıma dahildir.</string>
+  <string name="noir_tv_hint">OK: bağlan / bağlantıyı kes</string>
+  <string name="noir_choose_device">Arayüzünüzü seçin</string>
+  <string name="noir_choose_phone">Telefon / tablet</string>
+  <string name="noir_choose_tv">Android TV / TV kutusu</string>
+  <string name="noir_ui_mode">Arayüz modu</string>
+  <string name="noir_choose_apply">Uygula</string>
+  <string name="noir_recommended"> (önerilen)</string>
+</resources>

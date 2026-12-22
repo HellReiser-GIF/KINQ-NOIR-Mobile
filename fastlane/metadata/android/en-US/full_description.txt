@@ -1,0 +1,1 @@
+Local network traffic processing via ByeDPI and Android VpnService. No remote VPN server or IP masking. Phone and Android TV interface options, app routing, profiles and diagnostics. GPL-3.0. Pre-release: real-device testing is pending.

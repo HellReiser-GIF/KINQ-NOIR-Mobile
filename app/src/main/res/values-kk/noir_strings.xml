@@ -1,0 +1,22 @@
+<resources>
+  <string name="noir_edition">MOBILE / 1.0</string>
+  <string name="noir_local">ЖЕРГІЛІКТІ ЖЕЛІ ҚОЗҒАЛТҚЫШЫ</string>
+  <string name="noir_hint">Іске қосу немесе тоқтату үшін басыңыз · қашықтағы сервер жоқ</string>
+  <string name="noir_tools">ҚҰРАЛДАР</string>
+  <string name="noir_profiles">Профильдер</string>
+  <string name="noir_route">Бағыттау</string>
+  <string name="noir_test">Қосылымды тексеру</string>
+  <string name="noir_domains">Домендер тізімі</string>
+  <string name="noir_about">KINQ NOIR туралы</string>
+  <string name="noir_status_starting">Қосылуда…</string>
+  <string name="noir_status_stopped">Қосылмаған</string>
+  <string name="noir_status_active">Жергілікті қозғалтқыш жұмыс істеп тұр</string>
+  <string name="noir_credit">ByeByeDPI / ByeDPI / HevSocks5Tunnel (GPL-3.0 және тиісті лицензиялар) негізінде. Android VPN рұқсаты жергілікті туннель жасайды; IP мекенжайды жасырмайды және трафикті шифрламайды. Root қажет емес. Бастапқы код пен лицензиялар жинақта берілген.</string>
+  <string name="noir_tv_hint">OK: қосу / тоқтату</string>
+  <string name="noir_choose_device">Интерфейсті таңдаңыз</string>
+  <string name="noir_choose_phone">Телефон / планшет</string>
+  <string name="noir_choose_tv">Android TV / ТВ құрылғысы</string>
+  <string name="noir_ui_mode">Интерфейс режимі</string>
+  <string name="noir_choose_apply">Қолдану</string>
+  <string name="noir_recommended"> (ұсынылады)</string>
+</resources>
