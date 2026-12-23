@@ -113,9 +113,9 @@ class LocalHttp(http.server.BaseHTTPRequestHandler):
 
 
 class QA:
-    def __init__(self,form,out,seconds):
-        self.form=form; self.tv=form=='tv'; self.out=Path(out);self.out.mkdir(parents=True,exist_ok=True)
-        self.seconds=seconds;self.result={'form':form,'started':time.time(),'checks':[],'failures':[],'warnings':[],'screens':[],'probe_samples':[],'tv_input':'D-pad only' if self.tv else 'accessible touch targets'}
+    def __init__(self,form,out,seconds,suite='full'):
+        self.form=form; self.tv=form=='tv'; self.suite=suite; self.out=Path(out);self.out.mkdir(parents=True,exist_ok=True)
+        self.seconds=seconds;self.result={'form':form,'suite':suite,'started':time.time(),'checks':[],'failures':[],'warnings':[],'screens':[],'probe_samples':[],'tv_input':'D-pad only' if self.tv else 'accessible touch targets'}
         self.counter=0; self.monitor=None
     def note(self,name,status='pass',**details):
         r={'name':name,'status':status,**details};self.result['checks'].append(r);print(json.dumps(r,ensure_ascii=False),flush=True)
@@ -147,8 +147,9 @@ class QA:
             if n is not None:return t,n
             time.sleep(.4)
         raise AssertionError('Timed out waiting for '+desc)
-    def click(self,pred,desc,steps=32):
+    def click(self,pred,desc,steps=32,activate=True):
         if not self.tv:
+            if not activate:raise ValueError('Focus-only method is for TV D-pad')
             for i in range(13):
                 t=self.tree();n=t.find(pred)
                 if n is not None:
@@ -160,10 +161,12 @@ class QA:
             raise AssertionError('Phone target unavailable: '+desc)
         # Learn reachable focus states. Prefer direct geometry when target visible, use unexplored
         # directional transitions when off-screen. No touch/input injection on TV apart from keyevents.
-        transitions={};seen={};last=None
+        transitions={};seen={};last=None;trace=[]
         for i in range(steps):
             t=self.tree();n=t.find(pred);f=t.focus()
-            if t.matches_focus(n,f): key('center');return
+            if t.matches_focus(n,f):
+                if activate:key('center')
+                return
             ident=t.identity(f);seen[ident]=seen.get(ident,0)+1
             if last is not None: transitions[last]=ident
             order=['down','right','up','left']
@@ -173,7 +176,9 @@ class QA:
                 order=major+[k for k in order if k not in major]
             # Unexplored transition from current focus first. Otherwise take least visited destination.
             choices=sorted(order,key=lambda k: (0 if (ident,k) not in transitions else 1,seen.get(transitions.get((ident,k)),0),order.index(k)))
-            chosen=choices[0];last=(ident,chosen);print('D-pad',desc,ident,chosen,flush=True);key(chosen)
+            chosen=choices[0];last=(ident,chosen);trace.append({'focus':ident,'direction':chosen});print('D-pad',desc,ident,chosen,flush=True);key(chosen)
+        trace_name=re.sub(r'[^a-zA-Z0-9_-]+','-',desc)[:80]
+        (self.out/('dpad-fail-'+trace_name+'.json')).write_text(json.dumps(trace,ensure_ascii=False,indent=2))
         raise AssertionError('TV target not reachable through D-pad: '+desc)
     def size(self):
         x=re.findall(r'(\d+)x(\d+)',shell('wm','size'));return tuple(map(int,x[-1]))
@@ -324,13 +329,78 @@ class QA:
     def about(self):
         self.click(id_is('noir_about'),'about logo'); t=self.wait(id_is('button1'),desc='about dialog')[0];self.capture('about-dialog',t);self.click(id_is('button1'),'about OK');self.back_main()
     def diagnostics(self):
-        self.click(text_is('More options','Дополнительные параметры','Другие параметры'),'toolbar overflow');
+        self.back_main()
+        overflow=text_is('More options','Дополнительные параметры','Другие параметры')
+        if self.tv:
+            # New TV layout provides an explicit Diagnostics button inside the ScrollView, so
+            # D-pad-only remotes need not reach the platform overflow outside it. Test route
+            # via power UP, also the About LEFT route as a fallback, without toggling power.
+            self.click(id_is('status_button_card'),'focus power without toggling',activate=False,steps=40)
+            t=self.tree();direct=id_is('noir_diagnostics_button')
+            if t.find(direct) is None:
+                self.click(id_is('noir_about'),'navigate to About below toolbar',activate=False,steps=24)
+                t=self.tree()
+            if t.find(direct) is not None:
+                if t.matches_focus(t.find(id_is('status_button_card')),t.focus()):
+                    key('up');t=self.tree();self.capture('tv-diagnostics-power-up-focus',t)
+                else:
+                    key('left');t=self.tree();self.capture('tv-diagnostics-about-left-focus',t)
+                if not t.matches_focus(t.find(direct),t.focus()):self.click(direct,'dedicated TV Diagnostics',steps=32,activate=False)
+                t=self.tree()
+                if not t.matches_focus(t.find(direct),t.focus()):raise AssertionError('Dedicated TV Diagnostics button not actually focused')
+                self.capture('tv-diagnostics-button-focused',t);key('center')
+                t=self.wait(id_is('button1'),desc='diagnostic dialog via dedicated TV button')[0]
+                self.capture('diagnostics-dialog',t);key('back');self.back_main();return
+            # Old builds lack the dedicated button. Try the suspected overflow route with
+            # captured Up transitions rather than claiming success from an unavailable shortcut.
+            self.capture('tv-about-focused-below-toolbar',t)
+            try:
+                for i in range(4):
+                    key('up');t=self.tree();self.capture('tv-toolbar-up-'+str(i+1),t)
+                    if t.matches_focus(t.find(overflow),t.focus()):break
+                if not t.matches_focus(t.find(overflow),t.focus()):
+                    self.click(overflow,'toolbar overflow exhaustive focus search',steps=52,activate=False)
+                t=self.tree()
+                if not t.matches_focus(t.find(overflow),t.focus()): raise AssertionError('Overflow not actually focused')
+                self.capture('tv-toolbar-overflow-focused',t);key('center')
+            except Exception:
+                with contextlib.suppress(Exception):self.capture('tv-toolbar-overflow-not-reachable')
+                raise
+        else:self.click(overflow,'toolbar overflow')
+        t=self.wait(text_is('Diagnostics','Диагностика'),desc='Diagnostics menu')[0];self.capture('diagnostics-menu-open',t)
         self.click(text_is('Diagnostics','Диагностика'),'Diagnostics menu');t=self.wait(id_is('button1'),desc='diagnostic dialog')[0];self.capture('diagnostics-dialog',t);key('back');self.back_main()
     def domain_list_dialog(self):
         self.back_main();self.click(id_is('domain_lists_button'),'domain lists');self.wait(id_is('add_new_list_button'),desc='domain lists');self.capture('domain-lists')
         self.click(id_is('add_new_list_button'),'Add list');t=self.wait(id_is('button1'),desc='Add list dialog')[0]; self.capture('domain-lists-add-dialog',t)
-        # Cancel without modifying potentially active domain lists.
-        self.click(id_is('button2'),'Cancel new list');self.back_main()
+        modal=lambda tree:tree.find(id_is('button2')) is not None and tree.find(lambda n:rid(n)=='alertTitle' and n.get('text') in {'Add new list','Добавить список'}) is not None
+        if self.tv:
+            # Actual API31/API36 TV screenshots show the soft keyboard has the D-pad while the
+            # app hierarchy still reports EditText focused. BACK is the remote-native IME exit.
+            # It may instead cancel the whole dialog on another IME; distinguish explicitly.
+            f=t.focus()
+            if f is not None and f.get('class')=='android.widget.EditText':
+                # Record real OS IME state where available, but don't depend on OS-specific field names.
+                with contextlib.suppress(Exception):
+                    im=shell('dumpsys','input_method',timeout=12);(self.out/'domain-list-ime-before.txt').write_text(im)
+                key('back');t=self.tree();self.capture('tv-domain-after-ime-back',t)
+            if modal(t):
+                try:
+                    self.click(id_is('button2'),'Cancel new list after IME dismissed',steps=14)
+                    t=self.tree();self.capture('tv-domain-after-button-cancel',t)
+                    if modal(t):raise AssertionError('Cancel button did not dismiss modal')
+                    self.note('tv-domain-explicit-cancel-button',method='D-pad focus and CENTER after keyboard dismissal')
+                except Exception as e:
+                    # No masking: explicit button navigation still failed. Report independently,
+                    # then check the normal remote Back path so functional cancel isn't lost.
+                    self.note('tv-domain-explicit-cancel-button','warning',details=str(e))
+                    key('back');t=self.tree();self.capture('tv-domain-remote-back-cancel',t)
+                    if modal(t):raise AssertionError('Remote Back failed to cancel list dialog after IME dismissal')
+                    self.note('tv-domain-remote-cancel',method='BACK',details='Cancel-button D-pad reachability not established')
+            else:self.note('tv-domain-remote-cancel',method='BACK',details='Android dismissed modal from EditText/IME state')
+            self.wait(id_is('add_new_list_button'),desc='domain list screen after cancel')
+        else:
+            self.click(id_is('button2'),'Cancel new list'); self.wait(id_is('add_new_list_button'),desc='domain list screen after cancel')
+        self.back_main()
     def profile_picker(self):
         self.back_main();self.click(id_is('strategy_button'),'strategy chooser');t=self.wait(text_is('Change strategy','Choose strategy','Сменить стратегию'),desc='strategy picker')[0]
         if not any(rid(x) in {'strategyName','strategyText'} for x in t.nodes):raise AssertionError('No seeded profile choices in picker')
@@ -341,16 +411,29 @@ class QA:
         self.note('strategy-test-scope-visible','warning',details='No live provider test triggered; domain-specific bypass and video/voice require real networks.')
     def update_check(self):
         self.back_main();self.click(id_is('noir_update_button'),'Check updates');self.wait(id_is('noir_update_status'),desc='update screen');self.capture('update-check-started')
-        deadline=time.monotonic()+75
-        while time.monotonic()<deadline:
-            t=self.tree();n=t.find(id_is('noir_update_status'));a=t.find(id_is('noir_update_action'))
-            if n is not None and a is not None and enabled(a) and t.find(id_is('noir_update_progress')) is None:
-                outcome=n.get('text',''); self.capture('update-check-result',t)
-                if re.search(r'(latest|current version|up to date|up-to-date|актуальн|свежая|установлена последняя|новых версий нет|новых стабильных обновлений нет|no newer stable updates)',outcome,re.I):self.note('update-check-real-github',status_text=outcome)
-                else:self.note('update-check-real-github','fail',status_text=outcome)
-                break
-            time.sleep(.8)
-        else:raise AssertionError('Update check failed to complete or unexpectedly opened installation')
+        attempts=[]
+        for retry in range(3):
+            deadline=time.monotonic()+80
+            while time.monotonic()<deadline:
+                t=self.tree();n=t.find(id_is('noir_update_status'));a=t.find(id_is('noir_update_action'))
+                if n is not None and a is not None and enabled(a) and t.find(id_is('noir_update_progress')) is None:
+                    outcome=n.get('text',''); self.capture('update-check-result-attempt-'+str(retry+1),t);attempts.append(outcome)
+                    if re.search(r'(latest|current version|up to date|up-to-date|актуальн|свежая|установлена последняя|новых версий нет|новых стабильных обновлений нет|no newer stable updates)',outcome,re.I):
+                        self.note('update-check-real-github',status_text=outcome,attempts=attempts)
+                        self.back_main();return
+                    action=a.get('text','')
+                    retryable=bool(re.search(r'(could not connect to github|check your connection|try again|retry|не удалось подключиться|проверьте соединение|повторите)',outcome,re.I))
+                    # An unexpected available update/install state must never be clicked silently.
+                    if not retryable or not re.search(r'(check for updates|проверить обновления)',action,re.I):
+                        self.note('update-check-real-github','fail',status_text=outcome,attempts=attempts,details='Not an expected retryable network result')
+                        self.back_main();return
+                    self.note('update-check-network-retryable','warning',status_text=outcome,attempt=retry+1,action=action)
+                    break
+                time.sleep(.8)
+            else:raise AssertionError('Update check failed to complete or unexpectedly opened installation')
+            if retry<2:
+                time.sleep(8+retry*5);self.click(id_is('noir_update_action'),'Retry check GitHub '+str(retry+2));time.sleep(.8)
+        self.note('update-check-real-github','fail',status_text=attempts[-1],attempts=attempts,details='Graceful retryable network error; real API accessibility unresolved after three attempts')
         self.back_main()
     def soak(self):
         # Sustained actual VPN uptime with independent local HTTP sample every 60s,
@@ -400,6 +483,22 @@ class QA:
         else:self.note('theme-upgrade-persistence','fail',details='No reliable baseline theme value was observable')
         self.run_step('restore-dark-theme',lambda:self.settings_theme(make_light=False))
         self.force_restart();self.assert_form()
+    def targeted_retry(self):
+        file=os.getenv('NOIR_QA_UPGRADE_APK'); self.result['signing_mode']=os.getenv('NOIR_QA_SIGNING_MODE','no-upgrade-apk')
+        # Reproduce candidate identity without rerunning the earlier successful full soak. Prior
+        # run 51276614280 contains 909s+two restart cycles+21 local HTTP probes for every form.
+        if file:
+            shell('am','force-stop',PKG);raw=adb('install','-r',file,timeout=80);assert 'Success' in raw,raw
+        info=shell('dumpsys','package',PKG);assert 'versionCode=130' in info and 'versionName=1.3.0' in info
+        self.launch();self.wait(id_is('status_button_card'),desc='candidate main for targeted checks');self.assert_form();self.capture('targeted-candidate-main')
+        self.note('targeted-candidate-identity',version='130 / 1.3.0',prior_full_run='51276614280')
+        if self.tv:
+            self.run_step('domain-lists',self.domain_list_dialog)
+            # Reproduce prior focus state after coming back from the Telegram screen.
+            self.run_step('position-from-telegram',lambda:self.screen('telegram_proxy_button','telegram_scan','telegram-before-diagnostics'))
+            self.run_step('diagnostics',self.diagnostics)
+        else:self.run_step('updater',self.update_check)
+        self.note('targeted-regression-only','warning',details='No VPN soak repeated; use previously completed full-run evidence from 51276614280. This run establishes only listed regression checks.')
     def crashes(self):
         logs=adb('logcat','-d','-b','all','-v','threadtime',timeout=25);(self.out/'logcat-app-session.txt').write_text(logs)
         bad=[];lines=logs.splitlines()
@@ -412,18 +511,20 @@ class QA:
         srv=http.server.ThreadingHTTPServer(('127.0.0.1',8998),LocalHttp); threading.Thread(target=srv.serve_forever,daemon=True).start()
         try:
             self.launch();self.select_first_presentation();self.capture('main-dark-default');self.probe('before-vpn')
-            self.run_step('settings-and-upgrade',self.upgrade,critical=True)
-            self.run_step('about',self.about)
-            self.run_step('profile-editor',lambda:self.screen('editor_button','btn_clear','profile-editor'))
-            self.run_step('profile-picker',self.profile_picker)
-            self.run_step('domain-lists',self.domain_list_dialog)
-            self.run_step('strategy-test-ui',self.test_scope)
-            self.run_step('telegram-proxy-ui',lambda:self.screen('telegram_proxy_button','telegram_scan','telegram-proxy'))
-            self.run_step('diagnostics',self.diagnostics)
-            self.run_step('updater',self.update_check)
-            self.start_vpn(first=True);self.probe('first-active-vpn');self.stop_vpn();self.probe('after-first-vpn')
-            self.run_step('sustained-vpn',self.soak,critical=True)
-            self.probe('final-stopped');self.capture('main-final')
+            if self.suite=='targeted-retry':self.targeted_retry()
+            else:
+                self.run_step('settings-and-upgrade',self.upgrade,critical=True)
+                self.run_step('about',self.about)
+                self.run_step('profile-editor',lambda:self.screen('editor_button','btn_clear','profile-editor'))
+                self.run_step('profile-picker',self.profile_picker)
+                self.run_step('domain-lists',self.domain_list_dialog)
+                self.run_step('strategy-test-ui',self.test_scope)
+                self.run_step('telegram-proxy-ui',lambda:self.screen('telegram_proxy_button','telegram_scan','telegram-proxy'))
+                self.run_step('diagnostics',self.diagnostics)
+                self.run_step('updater',self.update_check)
+                self.start_vpn(first=True);self.probe('first-active-vpn');self.stop_vpn();self.probe('after-first-vpn')
+                self.run_step('sustained-vpn',self.soak,critical=True)
+                self.probe('final-stopped');self.capture('main-final')
         except Exception as e:
             self.note('critical-run','fail',details=str(e),traceback=traceback.format_exc(limit=8));
             with contextlib.suppress(Exception):self.capture('FAIL-critical')
@@ -433,4 +534,4 @@ class QA:
         return self.result['passed']
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--form',choices=['phone','tv'],required=True);parser.add_argument('--seconds',type=int,default=900);parser.add_argument('--out',required=True);args=parser.parse_args();raise SystemExit(0 if QA(args.form,args.out,args.seconds).run() else 1)
+    parser=argparse.ArgumentParser();parser.add_argument('--form',choices=['phone','tv'],required=True);parser.add_argument('--seconds',type=int,default=900);parser.add_argument('--out',required=True);parser.add_argument('--suite',choices=['full','targeted-retry'],default='full');args=parser.parse_args();raise SystemExit(0 if QA(args.form,args.out,args.seconds,args.suite).run() else 1)

@@ -118,4 +118,4 @@ adb install qa-apks/probe-qa.apk
 # Notification permission only, not VPN consent. VPN authorization must be handled through actual OS dialog.
 adb shell pm grant com.kinq.noir.mobile android.permission.POST_NOTIFICATIONS 2>/dev/null || true
 adb logcat -c
-python3 qa/android/ui_qa.py --form "$NOIR_QA_FORM" --seconds "${NOIR_QA_SOAK_SECONDS:-900}" --out qa-results
+python3 qa/android/ui_qa.py --form "$NOIR_QA_FORM" --seconds "${NOIR_QA_SOAK_SECONDS:-900}" --suite "${NOIR_QA_SUITE:-full}" --out qa-results
