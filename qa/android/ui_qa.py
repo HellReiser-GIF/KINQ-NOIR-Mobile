@@ -60,13 +60,34 @@ class Tree:
     def focus(self):
         focus=next((n for n in self.nodes if n.get('focused')=='true' and visible(n)),None)
         # Android ListView may focus the container while selecting a child row for D-pad activation.
-        if focus is not None and focus.get('scrollable')=='true':
+        if focus is not None and (focus.get('scrollable')=='true' or focus.get('class') in {'android.widget.ListView','androidx.appcompat.app.AlertController$RecycleListView'} or rid(focus)=='select_dialog_listview'):
             selected=next((n for n in focus.iter('node') if n is not focus and n.get('selected')=='true' and visible(n)),None)
             if selected is not None:return selected
         return focus
     def clickable(self,node):
+        # Never activate the whole ListView for a child row. A tap at the list centre would
+        # choose its middle row, and TV focus on the list container is not row focus.
+        original=node
         while node is not None and node.tag=='node':
+            if node is not original and (node.get('scrollable')=='true' or node.get('class') in {'android.widget.ListView','androidx.recyclerview.widget.RecyclerView'} or rid(node)=='select_dialog_listview'):
+                return None
             if enabled(node) and (node.get('clickable')=='true' or node.get('focusable')=='true'): return node
+            node=self.parents.get(node)
+        return None
+    def list_rows(self):
+        parent=self.find(id_is('select_dialog_listview'))
+        if parent is None:return parent,[]
+        # Dialog ListPreference is single-choice. Use real checkable row identity, not
+        # a background summary or the center coordinates of the entire ListView.
+        return parent,[n for n in parent.iter('node') if n is not parent and visible(n) and rid(n)=='text1' and n.get('checkable')=='true']
+    def preference_summary(self,label):
+        title=self.find(lambda n:rid(n)=='title' and label(n))
+        row=self.ancestor_match(title,lambda n:n.get('clickable')=='true') if title is not None else None
+        if row is None:return None
+        return next((n.get('text','') for n in row.iter('node') if rid(n)=='summary' and visible(n)),None)
+    def ancestor_match(self,node,pred):
+        while node is not None and node.tag=='node':
+            if pred(node):return node
             node=self.parents.get(node)
         return None
     def ancestor(self,a,b):
@@ -80,7 +101,8 @@ class Tree:
     def matches_focus(self,node,focus):
         if node is None or focus is None:return False
         click=self.clickable(node)
-        return focus is node or self.ancestor(node,focus) or (click is not None and focus is click) or (focus.get('clickable')=='true' and self.ancestor(focus,node))
+        is_collection=focus.get('scrollable')=='true' or focus.get('class') in {'android.widget.ListView','androidx.recyclerview.widget.RecyclerView'} or rid(focus)=='select_dialog_listview'
+        return focus is node or self.ancestor(node,focus) or (click is not None and focus is click) or (not is_collection and focus.get('clickable')=='true' and self.ancestor(focus,node))
 
 
 class LocalHttp(http.server.BaseHTTPRequestHandler):
@@ -130,7 +152,7 @@ class QA:
             for i in range(13):
                 t=self.tree();n=t.find(pred)
                 if n is not None:
-                    n=t.clickable(n) or n; x,y=center(n); shell('input','tap',x,y);time.sleep(.45);return
+                    target=t.clickable(n); target=n if target is None else target; x,y=center(target); shell('input','tap',x,y);time.sleep(.45);return
                 # Search both directions; returning to main preserves scroll offset.
                 w,h=self.size(); top,bottom=int(h*.25),int(h*.8)
                 a,b=(bottom,top) if i<6 else (top,bottom)
@@ -187,18 +209,77 @@ class QA:
         t=self.tree(); tv_marker=t.find(lambda n:'ANDROID TV /' in n.get('text',''))
         if self.tv and tv_marker is None:raise AssertionError('Actual TV image did not select TV layout')
         if not self.tv and tv_marker is not None: raise AssertionError('Phone loaded TV layout')
-    def settings_theme(self,make_light=True,check_only=False):
-        self.click(id_is('settings_button'),'settings')
+    def read_theme(self):
+        label=text_is('Theme','Тема'); deadline=time.monotonic()+15
+        while time.monotonic()<deadline:
+            t=self.tree(); actual=t.preference_summary(label)
+            if t.find(id_is('select_dialog_listview')) is None and actual is not None:return t,actual
+            time.sleep(.4)
+        raise AssertionError('Could not read real Theme preference row summary')
+    def wait_theme(self,expected,seconds=25):
+        deadline=time.monotonic()+seconds; last=None
+        while time.monotonic()<deadline:
+            t=self.tree(); last=t.preference_summary(text_is('Theme','Тема'))
+            if t.find(id_is('select_dialog_listview')) is None and last in expected:return t,last
+            time.sleep(.4)
+        raise AssertionError(f'Theme row summary did not become {expected}; observed {last!r}')
+    def choose_dialog_row(self,expected,desc):
+        # The modal has actual android:id/text1 CheckedTextView rows. The phone must tap
+        # the chosen row itself, not its parent ListView (middle item would be activated).
+        # TV must observe the exact selected/focused row before pressing CENTER.
+        t=self.tree(); parent,rows=t.list_rows()
+        if parent is None or not rows:raise AssertionError('Expected single-choice modal list is not visible: '+desc)
+        print('Dialog rows',[(n.get('text'),n.get('checked'),n.get('selected'),bounds(n)) for n in rows],flush=True)
+        target=next((x for x in rows if x.get('text') in expected),None)
+        if target is None:raise AssertionError(f'Exact requested option missing: {expected}')
+        if target.get('checked')=='true':
+            self.capture(desc+'-already-checked',t);key('back');return
+        if not self.tv:
+            self.capture(desc+'-target-before-tap',t);shell('input','tap',*center(target));time.sleep(.65);return
+        for i in range(10):
+            t=self.tree();parent,rows=t.list_rows()
+            if parent is None or not rows:raise AssertionError('Modal disappeared before selecting target')
+            target=next((x for x in rows if x.get('text') in expected),None)
+            if target is None:raise AssertionError('Target row disappeared')
+            # ListView is often not scrollable for three choices but reports selected="true"
+            # on the currently D-pad-highlighted child, as observed in the real TV hierarchy.
+            focus=t.focus(); selected=next((n for n in rows if n.get('selected')=='true' or n.get('focused')=='true'),None)
+            list_focused=parent.get('focused')=='true' or (focus is not None and t.ancestor(parent,focus))
+            if list_focused and selected is target:
+                self.capture(desc+'-exact-dpad-focus',t);key('center');return
+            if not list_focused:
+                # Dialogue action buttons may have focus. Navigate up to the list, no tap fallback.
+                key('up');continue
+            if selected is None:
+                # Some Android TV ListViews only expose a checked item until the first key movement.
+                # Use checked as direction hint but never press CENTER before selected is observed.
+                selected=next((n for n in rows if n.get('checked')=='true'),None)
+                if selected is None or selected is target:
+                    key('down' if rows.index(target)==0 else 'up');continue
+            key('down' if rows.index(selected)<rows.index(target) else 'up')
+        raise AssertionError('Exact requested D-pad dialog row was not confirmed; no arbitrary row activated')
+    def settings_theme(self,make_light=True,check_only=False,expected_values=None):
+        self.back_main(); self.click(id_is('settings_button'),'settings')
         label=text_is('Theme','Тема'); self.wait(label,desc='Theme')
-        expected=text_is('Light','Светлая') if make_light else text_is('Dark','Темная','Тёмная')
+        expected=tuple(expected_values) if expected_values is not None else (('Light','Светлая') if make_light else ('Dark','Темная','Тёмная'))
+        name='light' if make_light else 'dark'
         if check_only:
-            self.wait(expected,desc='persisted theme summary');self.capture('persisted-theme-settings');self.note('settings-persistence')
+            t,actual=self.wait_theme(expected);self.capture('persisted-theme-settings',t);self.note('settings-persistence',value=actual)
         else:
-            self.capture('settings-before-theme-'+('light' if make_light else 'dark'))
-            self.click(label,'Theme preference');self.wait(expected,desc='theme choice');self.click(expected,'Theme choice')
-            self.wait(label,desc='Theme screen after recreation');self.wait(expected,desc='theme summary after recreation')
-            self.capture('settings-'+('light' if make_light else 'dark')); self.note('settings-theme-'+('light' if make_light else 'dark'))
-        self.back_main()
+            t,before=self.read_theme(); self.capture('settings-before-theme-'+name,t)
+            if before not in expected:
+                self.click(label,'Theme preference')
+                t,_=self.wait(id_is('select_dialog_listview'),desc='Theme single-choice modal')
+                self.capture('theme-'+name+'-dialog-open',t)
+                try:self.choose_dialog_row(expected,'theme-'+name)
+                except Exception:
+                    with contextlib.suppress(Exception):self.capture('theme-'+name+'-dialog-selection-failed')
+                    raise
+                with contextlib.suppress(Exception):self.capture('theme-'+name+'-immediately-after-selection')
+            t,actual=self.wait_theme(expected);self.capture('settings-'+name,t);self.note('settings-theme-'+name,before=before,after=actual)
+        self.back_main();return actual
+    def observe_current_theme(self):
+        self.back_main();self.click(id_is('settings_button'),'settings');t,actual=self.read_theme();self.capture('theme-observed-for-upgrade',t);self.back_main();return actual
     def status(self,expected,seconds=45):
         t,n=self.wait(lambda n:rid(n)=='noir_state' and n.get('text') in expected,seconds,'VPN status '+str(expected));return t
     def start_vpn(self,first=False):
@@ -288,15 +369,37 @@ class QA:
         if self.seconds>=600 and cycles<2:self.note('soak-restart-cycles','fail',details='Expected at least two restarts')
     def upgrade(self):
         file=os.getenv('NOIR_QA_UPGRADE_APK'); self.result['signing_mode']=os.getenv('NOIR_QA_SIGNING_MODE','no-upgrade-apk')
-        self.settings_theme(make_light=True);self.force_restart();self.settings_theme(check_only=True)
-        if not file:self.note('signed-upgrade','warning',details='Production-signed draft not configured; exercised process restart only.');self.settings_theme(make_light=False);return
+        baseline_theme=None
+        # Theme is a separate QA assertion. A failure is preserved but must not prevent
+        # upgrading and testing the rest of the app when it remains usable.
+        try: baseline_theme=self.settings_theme(make_light=True)
+        except Exception as e:
+            self.note('settings-theme-light','fail',details=str(e),traceback=traceback.format_exc(limit=5))
+            with contextlib.suppress(Exception):self.capture('FAIL-theme-light')
+            self.force_restart()
+            try: baseline_theme=self.observe_current_theme()
+            except Exception as recovery:
+                self.note('observe-baseline-theme','fail',details=str(recovery));self.force_restart()
+        self.force_restart();self.assert_form()
+        if baseline_theme is not None:
+            self.run_step('theme-process-restart-persistence',lambda:self.settings_theme(check_only=True,expected_values=(baseline_theme,)))
+        else:self.note('theme-process-restart-persistence','fail',details='No reliable baseline theme value was observable')
+        if not file:
+            self.note('signed-upgrade','warning',details='No candidate upgrade APK configured; exercised process restart only.')
+            self.run_step('restore-dark-theme',lambda:self.settings_theme(make_light=False)); self.force_restart();return
+        # APK upgrade and successful candidate launch are release gate checks. Do not exercise
+        # remaining screens on the old version if candidate installation or presentation fails.
         self.force_restart();shell('am','force-stop',PKG)
         raw=adb('install','-r',file,timeout=80);assert 'Success' in raw,raw
         info=shell('dumpsys','package',PKG);assert 'versionCode=130' in info and 'versionName=1.3.0' in info,'Installed app does not match signed candidate'
         self.launch();self.wait(id_is('status_button_card'),desc='candidate main after upgrade');self.assert_form()
-        # A first-launch dialog after upgrade means app data/presentation was lost.
         t=self.tree();assert t.find(text_is('Choose your interface','Выберите интерфейс')) is None
-        self.capture('candidate-upgrade-main',t);self.settings_theme(check_only=True);self.settings_theme(make_light=False);self.note('1.2-to-1.3-upgrade',version='130 / 1.3.0',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
+        self.capture('candidate-upgrade-main',t);self.note('1.2-to-1.3-upgrade',version='130 / 1.3.0',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
+        if baseline_theme is not None:
+            self.run_step('theme-upgrade-persistence',lambda:self.settings_theme(check_only=True,expected_values=(baseline_theme,)))
+        else:self.note('theme-upgrade-persistence','fail',details='No reliable baseline theme value was observable')
+        self.run_step('restore-dark-theme',lambda:self.settings_theme(make_light=False))
+        self.force_restart();self.assert_form()
     def crashes(self):
         logs=adb('logcat','-d','-b','all','-v','threadtime',timeout=25);(self.out/'logcat-app-session.txt').write_text(logs)
         bad=[];lines=logs.splitlines()
