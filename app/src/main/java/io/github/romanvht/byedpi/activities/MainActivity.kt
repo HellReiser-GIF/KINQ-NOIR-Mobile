@@ -238,6 +238,12 @@ class MainActivity : BaseActivity() {
             startActivity(Intent(this, NoirUpdateActivity::class.java))
         }
 
+        // TV ScrollView can retain directional focus inside its content; diagnostics must
+        // remain available with a remote that has only D-pad, OK and Back.
+        findViewById<View>(R.id.noir_diagnostics_button)?.setOnClickListener {
+            showDiagnostics()
+        }
+
         findViewById<View>(R.id.telegram_proxy_button).setOnClickListener {
             startActivity(Intent(this, TelegramProxyActivity::class.java))
         }
@@ -480,6 +486,15 @@ class MainActivity : BaseActivity() {
     private fun updateStrategyButton() {
         val useCmdSettings = getPreferences().getCmdEnable()
 
+        val tvDiagnostics = findViewById<View>(R.id.noir_diagnostics_button)
+        if (tvDiagnostics != null) {
+            val nextCard = if (useCmdSettings) R.id.strategy_button else R.id.editor_button
+            val rowUp = if (useCmdSettings) R.id.strategy_button else R.id.noir_diagnostics_button
+            tvDiagnostics.nextFocusDownId = nextCard
+            binding.statusButtonCard.nextFocusRightId = nextCard
+            binding.editorButton.nextFocusUpId = rowUp
+            binding.settingsButton.nextFocusUpId = rowUp
+        }
         if (!useCmdSettings) {
             binding.cmdButtonsRow.visibility = View.GONE
             binding.strategyButton.visibility = View.GONE
