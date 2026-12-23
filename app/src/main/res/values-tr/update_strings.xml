@@ -1,0 +1,28 @@
+<resources>
+    <string name="noir_update_check">Güncellemeleri denetle</string>
+    <string name="noir_update_title">KINQ NOIR güncellemesi</string>
+    <string name="noir_update_current_version">Yüklü sürüm %1$s</string>
+    <string name="noir_update_safety">Güncellemeler yalnızca resmi GitHub deposundan indirilir. NOIR sağlama toplamını, paketi ve imzayı doğrular. Kurulumu her zaman Android sistem penceresinde siz onaylarsınız.</string>
+    <string name="noir_update_checking">Resmi GitHub denetleniyor…</string>
+    <string name="noir_update_downloading">%1$s sürümü indiriliyor — %2$d%%</string>
+    <string name="noir_update_verifying">APK sağlama toplamı ve imza doğrulanıyor…</string>
+    <string name="noir_update_latest">Güncel sürüm yüklü.</string>
+    <string name="noir_update_cancel">İptal</string>
+    <string name="noir_update_cancelled">Denetim iptal edildi.</string>
+    <string name="noir_update_install">Kuruluma devam et</string>
+    <string name="noir_update_verified">APK doğrulandı. Kuruluma devam edebilirsiniz.</string>
+    <string name="noir_update_permission_required">Android bu kaynaktan yükleme izni istiyor. İzin verin veya iptal edin.</string>
+    <string name="noir_update_permission_denied">İzin verilmedi. Kurulum başlatılmadı.</string>
+    <string name="noir_update_confirm_system">Kurulumu Android sistem penceresinde onaylayın.</string>
+    <string name="noir_update_installed">Android kurulumun başarılı olduğunu bildirdi.</string>
+    <string name="noir_update_install_not_done">Kurulum tamamlanmadı. Yeniden deneyin veya çıkın.</string>
+    <string name="noir_update_rate_limit">GitHub istek sınırına ulaştı. Daha sonra tekrar deneyin.</string>
+    <string name="noir_update_metadata_error">Sürüm bilgisi eksik veya geçersiz. Güncelleme yüklenmedi.</string>
+    <string name="noir_update_checksum_error">Sağlama toplamı eşleşmedi. APK reddedildi.</string>
+    <string name="noir_update_signature_error">APK imzası yüklü uygulama ile eşleşmiyor.</string>
+    <string name="noir_update_package_error">APK KINQ NOIR paketi değil veya bozuk.</string>
+    <string name="noir_update_version_error">APK sürümü yayınla eşleşmiyor veya daha yeni değil.</string>
+    <string name="noir_update_storage_error">Güncelleme kaydedilemedi. Boş alanı kontrol edin.</string>
+    <string name="noir_update_installer_unavailable">Sistem yükleyicisi veya izin ayarları bu cihazda kullanılamıyor.</string>
+    <string name="noir_update_network_error">GitHub bağlantısı kurulamadı. Bağlantınızı kontrol edip tekrar deneyin.</string>
+</resources>

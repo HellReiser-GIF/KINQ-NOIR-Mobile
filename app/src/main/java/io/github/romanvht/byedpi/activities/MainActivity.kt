@@ -234,6 +234,10 @@ class MainActivity : BaseActivity() {
             startActivity(intent)
         }
 
+        findViewById<View>(R.id.noir_update_button).setOnClickListener {
+            startActivity(Intent(this, NoirUpdateActivity::class.java))
+        }
+
         findViewById<View>(R.id.telegram_proxy_button).setOnClickListener {
             startActivity(Intent(this, TelegramProxyActivity::class.java))
         }
@@ -296,6 +300,10 @@ class MainActivity : BaseActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
+            R.id.action_noir_update -> {
+                startActivity(Intent(this, NoirUpdateActivity::class.java))
+                true
+            }
             R.id.action_telegram_proxy -> {
                 startActivity(Intent(this, TelegramProxyActivity::class.java))
                 true

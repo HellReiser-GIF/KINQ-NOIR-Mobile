@@ -1,0 +1,28 @@
+<resources>
+    <string name="noir_update_check">Kiểm tra cập nhật</string>
+    <string name="noir_update_title">Cập nhật KINQ NOIR</string>
+    <string name="noir_update_current_version">Phiên bản đã cài đặt %1$s</string>
+    <string name="noir_update_safety">Chỉ tải cập nhật từ kho GitHub chính thức. NOIR xác minh tổng kiểm, gói và chữ ký. Bạn luôn xác nhận cài đặt trong hộp thoại hệ thống Android.</string>
+    <string name="noir_update_checking">Đang kiểm tra GitHub chính thức…</string>
+    <string name="noir_update_downloading">Đang tải phiên bản %1$s — %2$d%%</string>
+    <string name="noir_update_verifying">Đang xác minh tổng kiểm và chữ ký APK…</string>
+    <string name="noir_update_latest">Bạn đang dùng phiên bản mới nhất.</string>
+    <string name="noir_update_cancel">Hủy</string>
+    <string name="noir_update_cancelled">Đã hủy kiểm tra cập nhật.</string>
+    <string name="noir_update_install">Tiếp tục cài đặt</string>
+    <string name="noir_update_verified">APK đã xác minh. Bạn có thể tiếp tục cài đặt.</string>
+    <string name="noir_update_permission_required">Android yêu cầu quyền cài đặt từ nguồn này. Hãy cho phép hoặc hủy.</string>
+    <string name="noir_update_permission_denied">Chưa cấp quyền. Cài đặt chưa bắt đầu.</string>
+    <string name="noir_update_confirm_system">Xác nhận cài đặt trong hộp thoại hệ thống Android.</string>
+    <string name="noir_update_installed">Android báo cài đặt thành công.</string>
+    <string name="noir_update_install_not_done">Cài đặt chưa hoàn tất. Hãy thử lại hoặc thoát.</string>
+    <string name="noir_update_rate_limit">GitHub giới hạn số yêu cầu. Hãy thử lại sau.</string>
+    <string name="noir_update_metadata_error">Dữ liệu bản phát hành thiếu hoặc không hợp lệ. Không cài đặt cập nhật.</string>
+    <string name="noir_update_checksum_error">Tổng kiểm không khớp. APK bị từ chối.</string>
+    <string name="noir_update_signature_error">Chữ ký APK không khớp với ứng dụng đã cài.</string>
+    <string name="noir_update_package_error">APK không phải gói KINQ NOIR hoặc bị hỏng.</string>
+    <string name="noir_update_version_error">Phiên bản APK không khớp bản phát hành hoặc không mới hơn.</string>
+    <string name="noir_update_storage_error">Không lưu được bản cập nhật. Hãy kiểm tra dung lượng trống.</string>
+    <string name="noir_update_installer_unavailable">Trình cài đặt hệ thống hoặc phần cài quyền không có trên thiết bị này.</string>
+    <string name="noir_update_network_error">Không kết nối được GitHub. Kiểm tra mạng và thử lại.</string>
+</resources>

@@ -3,6 +3,7 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:ignore="ForegroundServicesPolicy" />
@@ -54,6 +55,11 @@
             android:taskAffinity=""
             android:launchMode="singleTask">
         </activity>
+
+        <activity android:name=".activities.NoirUpdateActivity" android:exported="false" android:label="@string/noir_update_check" android:launchMode="singleTop" />
+        <provider android:name=".utility.NoirUpdateProvider" android:authorities="${applicationId}.noirupdates" android:exported="false" android:grantUriPermissions="true">
+            <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/noir_update_paths" />
+        </provider>
 
         <activity android:name=".activities.TelegramProxyActivity" android:exported="false" android:label="@string/noir_tg_title" />
 
