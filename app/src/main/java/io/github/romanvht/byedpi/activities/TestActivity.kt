@@ -13,6 +13,7 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.annotation.StringRes
+import androidx.appcompat.app.AlertDialog
 import androidx.core.content.edit
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -24,6 +25,7 @@ import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.adapters.StrategyResultAdapter
 import io.github.romanvht.byedpi.data.AppStatus
 import io.github.romanvht.byedpi.data.Mode
+import io.github.romanvht.byedpi.data.NoirTestScope
 import io.github.romanvht.byedpi.data.StrategyResult
 import io.github.romanvht.byedpi.data.TestState
 import io.github.romanvht.byedpi.services.ServiceManager
@@ -103,7 +105,8 @@ class TestActivity : BaseActivity() {
                 TestService.stop()
             } else {
                 val commands = requestedCommands
-                TestService.start(this, commands, appendResults = commands != null)
+                if (commands != null) TestService.start(this, commands, appendResults = true)
+                else chooseTestScope()
             }
 
             startStopButton.postDelayed({ startStopButton.isClickable = true }, 1000)
@@ -160,6 +163,27 @@ class TestActivity : BaseActivity() {
         }
     }
 
+    private fun chooseTestScope() {
+        val options = NoirTestScope.entries.toTypedArray()
+        AlertDialog.Builder(this)
+            .setTitle(R.string.noir_test_scope_title)
+            .setItems(options.map { getString(scopeLabel(it)) }.toTypedArray()) { _, index ->
+                if (!isTesting) TestService.start(this, targetScope = options[index])
+            }
+            .setNegativeButton(android.R.string.cancel, null)
+            .show()
+    }
+
+    @StringRes private fun scopeLabel(scope: NoirTestScope): Int = when (scope) {
+        NoirTestScope.YOUTUBE_QUICK -> R.string.noir_scope_youtube_quick
+        NoirTestScope.DISCORD_QUICK -> R.string.noir_scope_discord_quick
+        NoirTestScope.BOTH_QUICK -> R.string.noir_scope_both_quick
+        NoirTestScope.YOUTUBE_FULL -> R.string.noir_scope_youtube_full
+        NoirTestScope.DISCORD_FULL -> R.string.noir_scope_discord_full
+        NoirTestScope.BOTH_FULL -> R.string.noir_scope_both_full
+        NoirTestScope.ACTIVE -> R.string.noir_scope_active
+    }
+
     private fun renderState(state: TestState) {
         val commands = requestedCommands
 
@@ -190,8 +214,12 @@ class TestActivity : BaseActivity() {
             hasResults -> getString(R.string.test_complete)
             else -> ""
         }
-        disclaimerTextView.visibility = if (state.wasInterrupted || (!state.isRunning && !hasResults)) View.VISIBLE else View.GONE
-        disclaimerTextView.text = getString(if (state.wasInterrupted) R.string.test_crash else R.string.test_disclaimer)
+        disclaimerTextView.visibility = View.VISIBLE
+        disclaimerTextView.text = when {
+            state.wasInterrupted -> getString(R.string.test_crash)
+            state.isRunning || hasResults -> getString(R.string.noir_test_reachability_disclaimer)
+            else -> getString(R.string.test_disclaimer)
+        }
 
         strategyAdapter.setTestingState(state.isRunning)
         val replace = renderedRunId != state.runId || strategies.map { it.command } != visibleStrategies.map { it.command }
@@ -220,7 +248,11 @@ class TestActivity : BaseActivity() {
     private fun addToHistory(command: String) {
         if (isTesting) return
 
-        prefs.edit(commit = true) { putString("byedpi_cmd_args", command) }
+        prefs.edit(commit = true) {
+            // Applying a tested command is an explicit switch to the exact tested command mode.
+            putBoolean("byedpi_enable_cmd_settings", true)
+            putString("byedpi_cmd_args", command)
+        }
         lifecycleScope.launch(Dispatchers.IO) {
             cmdHistoryUtils.addCommand(command)
 

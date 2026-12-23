@@ -1,0 +1,11 @@
+<resources>
+    <string name="noir_test_scope_title">Что проверяем?</string>
+    <string name="noir_scope_youtube_quick">YouTube — быстрый тест</string>
+    <string name="noir_scope_discord_quick">Discord — быстрый тест</string>
+    <string name="noir_scope_both_quick">YouTube + Discord — быстрый тест</string>
+    <string name="noir_scope_youtube_full">YouTube — полный перебор</string>
+    <string name="noir_scope_discord_full">Discord — полный перебор</string>
+    <string name="noir_scope_both_full">YouTube + Discord — полный перебор</string>
+    <string name="noir_scope_active">Мои списки доменов — полный перебор</string>
+    <string name="noir_test_reachability_disclaimer">HTTPS-проверка показывает доступность страниц и API, а не качество видео, звонков или UDP. Полный перебор может занять несколько минут. Результаты зависят от текущей сети.</string>
+</resources>

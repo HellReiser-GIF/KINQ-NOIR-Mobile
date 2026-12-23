@@ -2,6 +2,7 @@ package io.github.romanvht.byedpi.utility
 
 import android.util.Log
 import io.github.romanvht.byedpi.data.SiteResult
+import io.github.romanvht.byedpi.data.NoirHttpResponse
 import io.github.romanvht.byedpi.data.median
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -11,7 +12,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
-import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
 import java.net.Proxy
@@ -89,45 +89,28 @@ class SiteCheckUtils(
                 }
                 connection.connectTimeout = (timeout * 1000).toInt()
                 connection.readTimeout = (timeout * 1000).toInt()
-                connection.instanceFollowRedirects = true
+                connection.instanceFollowRedirects = false
                 connection.setRequestProperty("Connection", "close")
 
                 val responseCode = connection.responseCode
-                val declaredLength = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
-                    connection.contentLengthLong
-                } else {
-                    connection.contentLength.toLong()
-                }
-
-                var actualLength = 0L
-                try {
-                    val inputStream = if (responseCode in 200..299) connection.inputStream else connection.errorStream
-                    if (inputStream != null) {
-                        val buffer = ByteArray(8192)
-                        var bytesRead: Int
-
-                        val limit = if (declaredLength > 0) declaredLength else 1024L * 1024
-
-                        while (actualLength < limit) {
-                            coroutineContext.ensureActive()
-                            val remaining = limit - actualLength
-                            val toRead = if (remaining > buffer.size) buffer.size else remaining.toInt()
-                            bytesRead = inputStream.read(buffer, 0, toRead)
-                            if (bytesRead == -1) break
-                            actualLength += bytesRead
-                        }
+                val reachable = NoirHttpResponse.reachable(responseCode, url, connection.getHeaderField("Location"))
+                // Download at most a small initial fragment. Never read a full video/CDN body.
+                // A failed read on an expected nonempty body is not a successful check.
+                var valid = reachable
+                if (reachable && responseCode in 200..299 && responseCode != 204 && responseCode != 205) {
+                    val declaredLength = connection.contentLengthLong
+                    if (declaredLength != 0L) {
+                        val count = connection.inputStream.use { it.read(ByteArray(4096)) }
+                        if (declaredLength > 0L && count <= 0) valid = false
                     }
-                } catch (_: IOException) {
-                    // Stream reading failed
                 }
-
-                if (declaredLength <= 0L || actualLength >= declaredLength) {
+                if (valid) {
                     val responseTime = (System.nanoTime() - startTime) / 1_000_000
-                    Log.i("SiteChecker", "Response for $site: $responseCode, Declared: $declaredLength, Actual: $actualLength, Time: $responseTime ms")
+                    Log.i("SiteChecker", "Reachable $site: HTTP $responseCode in $responseTime ms")
                     responseTimes.add(responseTime)
                     responseCount++
                 } else {
-                    Log.w("SiteChecker", "Block detected for $site, Declared: $declaredLength, Actual: $actualLength")
+                    Log.w("SiteChecker", "Not reachable for $site: HTTP $responseCode")
                 }
 
             } catch (e: CancellationException) {

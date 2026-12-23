@@ -1,0 +1,11 @@
+<resources>
+    <string name="noir_test_scope_title">Neyi test edelim?</string>
+    <string name="noir_scope_youtube_quick">YouTube — hızlı test</string>
+    <string name="noir_scope_discord_quick">Discord — hızlı test</string>
+    <string name="noir_scope_both_quick">YouTube + Discord — hızlı test</string>
+    <string name="noir_scope_youtube_full">YouTube — genişletilmiş test</string>
+    <string name="noir_scope_discord_full">Discord — genişletilmiş test</string>
+    <string name="noir_scope_both_full">YouTube + Discord — genişletilmiş test</string>
+    <string name="noir_scope_active">Alan adı listelerim — genişletilmiş test</string>
+    <string name="noir_test_reachability_disclaimer">HTTPS testi sayfa ve API erişimini gösterir; video, sesli arama veya UDP kalitesini göstermez. Genişletilmiş test birkaç dakika sürebilir. Sonuçlar mevcut ağa bağlıdır.</string>
+</resources>

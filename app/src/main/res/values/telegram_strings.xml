@@ -1,0 +1,35 @@
+<resources>
+    <string name="noir_tg_title">Telegram · прокси</string>
+    <string name="noir_tg_tile_hint">Найти, проверить и подключить</string>
+    <string name="noir_tg_heading">Быстрое подключение</string>
+    <string name="noir_tg_description">Нажмите «Найти прокси», затем выберите подходящий сервер. Адрес, порт и секрет заполнятся в Telegram автоматически.</string>
+    <string name="noir_tg_disclosure">Публичные прокси сторонних владельцев могут видеть IP и показывать рекламный канал. Источники: iwizard7, tgmtproxy, kort0881, ALIILAPRO. Перепроверяйте связь в Telegram.</string>
+    <string name="noir_tg_scan">Найти прокси</string>
+    <string name="noir_tg_refresh">Найти ещё / обновить</string>
+    <string name="noir_tg_cancel">Остановить поиск</string>
+    <string name="noir_tg_ready">Поиск запускается только по вашему нажатию.</string>
+    <string name="noir_tg_fetching">Загружаем свежий список…</string>
+    <string name="noir_tg_testing">Проверено %1$d из %2$d…</string>
+    <string name="noir_tg_done">MTProto подтверждён: %1$d · TCP доступен (Fake TLS): %2$d</string>
+    <string name="noir_tg_verified">MTProto отвечает · %1$d мс</string>
+    <string name="noir_tg_partial">TCP доступен · %1$d мс · MTProto не подтверждён</string>
+    <string name="noir_tg_best">РЕКОМЕНДУЕМ · быстрый ответ MTProto</string>
+    <string name="noir_tg_open">Подключить в Telegram</string>
+    <string name="noir_tg_feed_error">Список недоступен. Проверьте интернет и повторите поиск позднее.</string>
+    <string name="noir_tg_none">Доступные прокси не найдены в проверенной выборке. Попробуйте позже или через другое подключение.</string>
+    <string name="noir_tg_stopped">Поиск остановлен.</string>
+    <string name="noir_tg_missing">Telegram не установлен</string>
+    <string name="noir_tg_missing_hint">Скопируйте ссылку, чтобы открыть её в приложении Telegram на поддерживаемом устройстве.</string>
+    <string name="noir_tg_copy">Копировать ссылку</string>
+    <string name="noir_tg_copied">Ссылка скопирована</string>
+    <string name="noir_tg_catalog">Каталог: %1$d · источников: %2$d</string>
+    <string name="noir_tg_cached">сохранённый список</string>
+    <string name="noir_tg_checked">Проверено: %1$d</string>
+    <string name="noir_tg_counts">MTProto: %1$d · Fake TLS: %2$d · только TCP: %3$d</string>
+    <string name="noir_tg_failures">Ошибки: DNS %1$d · TCP %2$d · протокол %3$d</string>
+    <string name="noir_tg_no_local">Нет локально доступных прокси. Повторный поиск проверит другие адреса.</string>
+    <string name="noir_tg_fallback">Резервные варианты из публичных списков. NOIR не смог связаться с этими серверами; при желании попробуйте прямо в Telegram.</string>
+    <string name="noir_tg_unverified">Не подтверждён локально</string>
+    <string name="noir_tg_confirm_fallback">NOIR не смог проверить этот сервер. Telegram может использовать другое сетевое подключение. Попробовать?</string>
+    <string name="noir_tg_tls_verified">Fake TLS подтверждён · %1$d мс · проверьте соединение в Telegram</string>
+</resources>

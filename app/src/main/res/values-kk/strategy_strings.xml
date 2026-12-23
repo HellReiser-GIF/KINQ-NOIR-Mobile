@@ -1,0 +1,11 @@
+<resources>
+    <string name="noir_test_scope_title">Нені тексереміз?</string>
+    <string name="noir_scope_youtube_quick">YouTube — жылдам тексеру</string>
+    <string name="noir_scope_discord_quick">Discord — жылдам тексеру</string>
+    <string name="noir_scope_both_quick">YouTube + Discord — жылдам тексеру</string>
+    <string name="noir_scope_youtube_full">YouTube — толық тексеру</string>
+    <string name="noir_scope_discord_full">Discord — толық тексеру</string>
+    <string name="noir_scope_both_full">YouTube + Discord — толық тексеру</string>
+    <string name="noir_scope_active">Домен тізімдерім — толық тексеру</string>
+    <string name="noir_test_reachability_disclaimer">HTTPS сынағы беттер мен API қолжетімділігін көрсетеді, бейне, қоңырау немесе UDP сапасын емес. Толық тексеру бірнеше минутқа созылуы мүмкін. Нәтиже желіге байланысты.</string>
+</resources>

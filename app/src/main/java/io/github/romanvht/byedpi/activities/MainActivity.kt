@@ -234,6 +234,10 @@ class MainActivity : BaseActivity() {
             startActivity(intent)
         }
 
+        findViewById<View>(R.id.telegram_proxy_button).setOnClickListener {
+            startActivity(Intent(this, TelegramProxyActivity::class.java))
+        }
+
         binding.testProxyButton.setOnClickListener {
             startActivity(Intent(this, TestActivity::class.java))
         }
@@ -292,6 +296,10 @@ class MainActivity : BaseActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
+            R.id.action_telegram_proxy -> {
+                startActivity(Intent(this, TelegramProxyActivity::class.java))
+                true
+            }
             R.id.action_noir_ui_mode -> {
                 showPresentationPicker(firstLaunch = false)
                 true
@@ -493,12 +501,15 @@ class MainActivity : BaseActivity() {
 
     private fun seedMobileProfiles() {
         val preferences = getPreferences()
-        if (preferences.getBoolean("noir_profiles_initialized", false)) return
-        if (historyUtils.getHistory().isEmpty()) {
-            val items = assets.open("proxytest_strategies.list").bufferedReader().use { it.readLines() }
-            historyUtils.saveHistory(NoirProfiles.initial(items))
+        if (preferences.getBoolean("noir_profiles_v12", false)) return
+        val items = assets.open("proxytest_strategies.list").bufferedReader().use { it.readLines() }
+        val history = historyUtils.getHistory()
+        // Add new built-in choices without altering the active command, user labels or pins.
+        historyUtils.saveHistory(NoirProfiles.mergeInitial(history, items))
+        preferences.edit {
+            putBoolean("noir_profiles_initialized", true)
+            putBoolean("noir_profiles_v12", true)
         }
-        preferences.edit { putBoolean("noir_profiles_initialized", true) }
     }
 
     private fun showStrategyPicker() {

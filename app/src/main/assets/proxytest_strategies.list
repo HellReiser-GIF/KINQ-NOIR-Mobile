@@ -1,3 +1,61 @@
+-s1 -a1
+-s1+s -a1
+-s0+sm -a1
+-r1+s -a1
+-r0+sm -a1
+-r1+s -s3+s -a1
+-d1 -a1
+-d1+s -a1
+-o1 -a1
+-o1+s -a1
+-q1 -a1
+-q0+sm -a1
+-s1 -s3+s -s5+s -a1
+-d1 -r1+s -a1
+-f-1 -t4 -a1
+-f-1 -t8 -a1
+-s2+s -s5+s -a1
+-s1+s -s4+s -s8+s -a1
+-s0+sm -s0+se -a1
+-r1 -s2 -a1
+-r5+s -a1
+-r-1+se -a1
+-r1+s -r0+se -a1
+-r0+sm -s1 -a1
+-d3+s -a1
+-d0+sm -a1
+-d1 -s3+s -a1
+-d1 -s1+s -s5+s -a1
+-d1 -r0+sm -a1
+-o3+s -a1
+-o0+sm -a1
+-o1 -s0+sm -a1
+-o1 -r1+s -a1
+-q1+s -a1
+-q3+s -a1
+-q1 -r1+s -a1
+-f1 -t3 -a1
+-f1 -t6 -a1
+-f1 -t10 -a1
+-f1+s -t4 -a1
+-f1+s -t8 -a1
+-f-1 -t2 -a1
+-f-1 -t6 -a1
+-f-1 -t12 -a1
+-f-1 -t16 -a1
+-f-1 -S -a1
+-f-1 -Qr -t6 -a1
+-f-1 -Qr -t12 -a1
+-n {sni} -Qr -f-1 -t4 -a1
+-n {sni} -Qr -f-1 -t8 -a1
+-n {sni} -Qr -f-1 -t12 -a1
+-s1 -a1 -At,r,s,c -r1+s -a1
+-s1+s -a1 -At,r,s,c -d1 -a1
+-r1+s -a1 -At,r,s,c -d1 -a1
+-d1 -a1 -At,r,s,c -o1 -a1
+-o1 -a1 -At,r,s,c -r1+s -s3+s -a1
+-q1 -a1 -At,r,s,c -s0+sm -a1
+-s1 -a1 -At,r,s,c -f-1 -t6 -a1
 -s3:5:2+sm -f-200 -Qr -a1 -At,r,s,c -d1 -s4+sm -s8+sm -d10:3:4+sm -a1 -At,r,s,c -o2 -f-30 -At,r,s,c -Mh -r6+s -s2:7:2+sm -s16:6:3+sm -f-250 -a1 -At,r,s,c -s3+sm -s6+sm -s7+sm -q30+sm -a1
 -d1 -d3:5:3+s -r1+s -a1
 -q2 -s4 -s3+s -r3+s -s5+s -s6+s -s7+s -s9+s -Mh,d,r -a1 -At,r,s,c -s2+s -r2+s -d4+s -d5+s -s6+s -s7+s -d8+s -a1
@@ -42,7 +100,6 @@
 -n {sni} -Qr -d1 -f-1 -a1
 -s1 -d3+s -a1 -At,r,s,c -r1+s -a1
 -f-1 -t8 -n {sni} -a1
--n {sni} -Qr -d1 -f-1 -a1
 -f64+se -n {sni} -t5 -a1
 -o1 -a1 -At,r,s,c -d1 -a1
 -d1+s -r6 -a1
@@ -55,6 +112,5 @@
 -o1+s -d3+s -a1
 -o1 -s4 -s6 -a1
 -q1 -r25+s -a1
--d1 -s3+s -a1
 -o3 -d7 -a1
 -d7 -a1

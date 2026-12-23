@@ -1,0 +1,35 @@
+<resources>
+    <string name="noir_tg_title">Telegram · proxy</string>
+    <string name="noir_tg_tile_hint">Tìm, kiểm tra và kết nối</string>
+    <string name="noir_tg_heading">Kết nối nhanh</string>
+    <string name="noir_tg_description">Nhấn Tìm proxy rồi chọn máy chủ. Telegram tự động điền máy chủ, cổng và khóa bí mật.</string>
+    <string name="noir_tg_disclosure">Proxy bên thứ ba có thể thấy IP của bạn và hiển thị kênh tài trợ. Nguồn: iwizard7, tgmtproxy, kort0881, ALIILAPRO. Xác nhận kết nối trong Telegram.</string>
+    <string name="noir_tg_scan">Tìm proxy</string>
+    <string name="noir_tg_refresh">Tìm thêm / làm mới</string>
+    <string name="noir_tg_cancel">Dừng tìm kiếm</string>
+    <string name="noir_tg_ready">Chỉ tìm kiếm khi bạn nhấn nút.</string>
+    <string name="noir_tg_fetching">Đang tải danh sách mới…</string>
+    <string name="noir_tg_testing">Đã kiểm tra %1$d / %2$d…</string>
+    <string name="noir_tg_done">MTProto xác minh: %1$d · TCP truy cập được (Fake TLS): %2$d</string>
+    <string name="noir_tg_verified">MTProto phản hồi · %1$d ms</string>
+    <string name="noir_tg_partial">TCP truy cập được · %1$d ms · chưa xác minh MTProto</string>
+    <string name="noir_tg_best">ĐỀ XUẤT · MTProto phản hồi nhanh</string>
+    <string name="noir_tg_open">Kết nối trong Telegram</string>
+    <string name="noir_tg_feed_error">Không thể tải danh sách. Kiểm tra mạng và thử lại sau.</string>
+    <string name="noir_tg_none">Không tìm thấy proxy truy cập được trong mẫu đã kiểm tra. Hãy thử lại sau hoặc dùng mạng khác.</string>
+    <string name="noir_tg_stopped">Đã dừng tìm kiếm.</string>
+    <string name="noir_tg_missing">Chưa cài Telegram</string>
+    <string name="noir_tg_missing_hint">Sao chép liên kết để mở bằng ứng dụng Telegram trên thiết bị được hỗ trợ.</string>
+    <string name="noir_tg_copy">Sao chép liên kết</string>
+    <string name="noir_tg_copied">Đã sao chép liên kết</string>
+    <string name="noir_tg_catalog">Danh mục: %1$d · nguồn: %2$d</string>
+    <string name="noir_tg_cached">danh sách đã lưu</string>
+    <string name="noir_tg_checked">Đã kiểm tra: %1$d</string>
+    <string name="noir_tg_counts">MTProto: %1$d · Fake TLS: %2$d · chỉ TCP: %3$d</string>
+    <string name="noir_tg_failures">Lỗi: DNS %1$d · TCP %2$d · giao thức %3$d</string>
+    <string name="noir_tg_no_local">Không có proxy truy cập được tại đây. Tìm lại để kiểm tra các địa chỉ khác.</string>
+    <string name="noir_tg_fallback">Máy chủ thay thế từ danh sách công khai. NOIR không truy cập được; bạn có thể thử trực tiếp trong Telegram.</string>
+    <string name="noir_tg_unverified">Chưa xác minh tại đây</string>
+    <string name="noir_tg_confirm_fallback">NOIR không xác minh được máy chủ. Telegram có thể dùng tuyến mạng khác. Thử không?</string>
+    <string name="noir_tg_tls_verified">Fake TLS đã xác minh · %1$d ms · xác nhận kết nối trong Telegram</string>
+</resources>

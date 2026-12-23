@@ -1,0 +1,11 @@
+<resources>
+    <string name="noir_test_scope_title">What should be tested?</string>
+    <string name="noir_scope_youtube_quick">YouTube — quick test</string>
+    <string name="noir_scope_discord_quick">Discord — quick test</string>
+    <string name="noir_scope_both_quick">YouTube + Discord — quick test</string>
+    <string name="noir_scope_youtube_full">YouTube — extended test</string>
+    <string name="noir_scope_discord_full">Discord — extended test</string>
+    <string name="noir_scope_both_full">YouTube + Discord — extended test</string>
+    <string name="noir_scope_active">My domain lists — extended test</string>
+    <string name="noir_test_reachability_disclaimer">HTTPS checks indicate reachability of pages and APIs, not video, voice calls or UDP quality. Extended testing may take several minutes. Results depend on the current network.</string>
+</resources>

@@ -55,6 +55,8 @@
             android:launchMode="singleTask">
         </activity>
 
+        <activity android:name=".activities.TelegramProxyActivity" android:exported="false" android:label="@string/noir_tg_title" />
+
         <activity
             android:name=".activities.SettingsActivity"
             android:label="@string/title_settings"

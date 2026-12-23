@@ -1,0 +1,35 @@
+<resources>
+    <string name="noir_tg_title">Telegram · прокси</string>
+    <string name="noir_tg_tile_hint">Табу, тексеру және қосу</string>
+    <string name="noir_tg_heading">Жылдам қосылу</string>
+    <string name="noir_tg_description">Прокси табуды басыңыз, серверді таңдаңыз. Telegram мекенжай, порт және құпияны автоматты толтырады.</string>
+    <string name="noir_tg_disclosure">Үшінші тараптың проксилері IP көріп, жарнамалық арна көрсетуі мүмкін. Дереккөздер: iwizard7, tgmtproxy, kort0881, ALIILAPRO. Telegram ішінде байланысты растаңыз.</string>
+    <string name="noir_tg_scan">Прокси табу</string>
+    <string name="noir_tg_refresh">Басқа іздеу / жаңарту</string>
+    <string name="noir_tg_cancel">Іздеуді тоқтату</string>
+    <string name="noir_tg_ready">Іздеу түймені басқанда ғана басталады.</string>
+    <string name="noir_tg_fetching">Жаңа тізім жүктелуде…</string>
+    <string name="noir_tg_testing">Тексерілді: %1$d / %2$d…</string>
+    <string name="noir_tg_done">MTProto расталды: %1$d · TCP қолжетімді (Fake TLS): %2$d</string>
+    <string name="noir_tg_verified">MTProto жауап берді · %1$d мс</string>
+    <string name="noir_tg_partial">TCP қолжетімді · %1$d мс · MTProto расталмаған</string>
+    <string name="noir_tg_best">ҰСЫНЫЛАДЫ · MTProto жылдам жауабы</string>
+    <string name="noir_tg_open">Telegram ішінде қосу</string>
+    <string name="noir_tg_feed_error">Тізім қолжетімсіз. Интернетті тексеріп, кейін қайталаңыз.</string>
+    <string name="noir_tg_none">Тексерілген тізімде қолжетімді прокси табылмады. Кейін немесе басқа желіде қайталаңыз.</string>
+    <string name="noir_tg_stopped">Іздеу тоқтатылды.</string>
+    <string name="noir_tg_missing">Telegram орнатылмаған</string>
+    <string name="noir_tg_missing_hint">Сілтемені көшіріп, қолдау көрсетілетін құрылғыда Telegram қолданбасында ашыңыз.</string>
+    <string name="noir_tg_copy">Сілтемені көшіру</string>
+    <string name="noir_tg_copied">Сілтеме көшірілді</string>
+    <string name="noir_tg_catalog">Каталог: %1$d · дереккөз: %2$d</string>
+    <string name="noir_tg_cached">сақталған тізім</string>
+    <string name="noir_tg_checked">Тексерілді: %1$d</string>
+    <string name="noir_tg_counts">MTProto: %1$d · Fake TLS: %2$d · тек TCP: %3$d</string>
+    <string name="noir_tg_failures">Қателер: DNS %1$d · TCP %2$d · протокол %3$d</string>
+    <string name="noir_tg_no_local">Жергілікті жерден қолжетімді прокси жоқ. Қайта іздеу басқа мекенжайларды тексереді.</string>
+    <string name="noir_tg_fallback">Ашық тізімдердегі балама серверлер. NOIR оларды тексере алмады; Telegram ішінде жеке тексеруге болады.</string>
+    <string name="noir_tg_unverified">Жергілікті тексерілмеді</string>
+    <string name="noir_tg_confirm_fallback">NOIR серверді тексере алмады. Telegram басқа желілік жолды пайдалануы мүмкін. Байқап көресіз бе?</string>
+    <string name="noir_tg_tls_verified">Fake TLS расталды · %1$d мс · Telegram ішінде қосылымды растаңыз</string>
+</resources>

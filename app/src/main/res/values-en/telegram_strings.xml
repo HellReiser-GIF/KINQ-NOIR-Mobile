@@ -1,0 +1,35 @@
+<resources>
+    <string name="noir_tg_title">Telegram · proxies</string>
+    <string name="noir_tg_tile_hint">Find, test and connect</string>
+    <string name="noir_tg_heading">Quick connection</string>
+    <string name="noir_tg_description">Tap Find proxies, then choose a server. Telegram fills server, port and secret automatically.</string>
+    <string name="noir_tg_disclosure">Third-party public proxies may see your IP and show a sponsored channel. Sources: iwizard7, tgmtproxy, kort0881, ALIILAPRO. Confirm connectivity in Telegram.</string>
+    <string name="noir_tg_scan">Find proxies</string>
+    <string name="noir_tg_refresh">Find more / refresh</string>
+    <string name="noir_tg_cancel">Stop search</string>
+    <string name="noir_tg_ready">Search starts only when you tap the button.</string>
+    <string name="noir_tg_fetching">Loading fresh list…</string>
+    <string name="noir_tg_testing">Checked %1$d of %2$d…</string>
+    <string name="noir_tg_done">MTProto verified: %1$d · TCP reachable (Fake TLS): %2$d</string>
+    <string name="noir_tg_verified">MTProto responds · %1$d ms</string>
+    <string name="noir_tg_partial">TCP reachable · %1$d ms · MTProto not verified</string>
+    <string name="noir_tg_best">RECOMMENDED · fast MTProto response</string>
+    <string name="noir_tg_open">Connect in Telegram</string>
+    <string name="noir_tg_feed_error">Unable to load proxy list. Check your connection and try again later.</string>
+    <string name="noir_tg_none">No reachable proxies in the tested sample. Try again later or on another network.</string>
+    <string name="noir_tg_stopped">Search stopped.</string>
+    <string name="noir_tg_missing">Telegram not installed</string>
+    <string name="noir_tg_missing_hint">Copy the link to open it in the Telegram app on a supported device.</string>
+    <string name="noir_tg_copy">Copy link</string>
+    <string name="noir_tg_copied">Link copied</string>
+    <string name="noir_tg_catalog">Catalog: %1$d · sources: %2$d</string>
+    <string name="noir_tg_cached">saved list</string>
+    <string name="noir_tg_checked">Checked: %1$d</string>
+    <string name="noir_tg_counts">MTProto: %1$d · Fake TLS: %2$d · TCP only: %3$d</string>
+    <string name="noir_tg_failures">Failures: DNS %1$d · TCP %2$d · protocol %3$d</string>
+    <string name="noir_tg_no_local">No locally reachable proxies. Search again to check different addresses.</string>
+    <string name="noir_tg_fallback">Alternatives from public lists. NOIR could not reach these servers; you can independently try them in Telegram.</string>
+    <string name="noir_tg_unverified">Not verified locally</string>
+    <string name="noir_tg_confirm_fallback">NOIR could not verify this server. Telegram may use a different network path. Try it?</string>
+    <string name="noir_tg_tls_verified">Fake TLS verified · %1$d ms · confirm connection in Telegram</string>
+</resources>

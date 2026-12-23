@@ -41,6 +41,7 @@ class TestService : Service() {
         private const val NOTIFICATION_ID = 4
         private const val EXTRA_COMMANDS = "test_commands"
         private const val EXTRA_APPEND_RESULTS = "test_append_results"
+        private const val EXTRA_TARGET_SCOPE = "test_target_scope"
         private val mutableState = MutableStateFlow(TestState())
         private val resultsLock = Any()
         private val gson = Gson()
@@ -48,7 +49,7 @@ class TestService : Service() {
         val isRunning: Boolean
             get() = state.value.isRunning
 
-        fun start(context: Context, commands: List<String>? = null, appendResults: Boolean = false) {
+        fun start(context: Context, commands: List<String>? = null, appendResults: Boolean = false, targetScope: NoirTestScope = NoirTestScope.ACTIVE) {
             if (isRunning) return
             ServiceManager.refresh(context)
             val previous = state.value
@@ -64,6 +65,7 @@ class TestService : Service() {
                 val intent = Intent(context, TestService::class.java).setAction(START_ACTION)
                 if (commands != null) intent.putStringArrayListExtra(EXTRA_COMMANDS, ArrayList(commands))
                 intent.putExtra(EXTRA_APPEND_RESULTS, appendResults)
+                intent.putExtra(EXTRA_TARGET_SCOPE, targetScope.id)
                 ContextCompat.startForegroundService(context, intent)
             } catch (e: Exception) {
                 mutableState.value = previous.copy(failed = true)
@@ -146,6 +148,7 @@ class TestService : Service() {
                         startTesting(
                             intent.getStringArrayListExtra(EXTRA_COMMANDS),
                             intent.getBooleanExtra(EXTRA_APPEND_RESULTS, false),
+                            NoirTestScope.fromId(intent.getStringExtra(EXTRA_TARGET_SCOPE)),
                         )
                     }
                 } catch (e: Exception) {
@@ -174,7 +177,7 @@ class TestService : Service() {
         super.onDestroy()
     }
 
-    private fun startTesting(commands: List<String>?, appendResults: Boolean) {
+    private fun startTesting(commands: List<String>?, appendResults: Boolean, targetScope: NoirTestScope) {
         val previous = state.value.copy(isRunning = false, isStopping = false)
         testJob = scope.launch(start = CoroutineStart.LAZY) {
             val testingJob = coroutineContext.job
@@ -196,7 +199,7 @@ class TestService : Service() {
                 if (state.value.isStopping) {
                     throw CancellationException("Proxy test stopped")
                 }
-                val options = withContext(Dispatchers.IO) { loadSettings(commands) }
+                val options = withContext(Dispatchers.IO) { loadSettings(commands, targetScope) }
                 settings = options
                 if (options.sites.isEmpty()) {
                     Toast.makeText(this@TestService, R.string.test_settings_domain_empty, Toast.LENGTH_LONG).show()
@@ -356,23 +359,25 @@ class TestService : Service() {
         }
     }
 
-    private fun loadSettings(requestedCommands: List<String>?): TestSettings {
+    private fun loadSettings(requestedCommands: List<String>?, targetScope: NoirTestScope): TestSettings {
         val prefs = getPreferences()
         val commands = requestedCommands ?: run {
             val userCommands = prefs.getBoolean("byedpi_proxytest_usercommands", false)
             val sniValue = prefs.getStringNotNull("byedpi_proxytest_sni", "google.com")
             val content = if (userCommands) prefs.getStringNotNull("byedpi_proxytest_commands", "")
             else assets.open("proxytest_strategies.list").bufferedReader().use { it.readText() }
-            content.replace("{sni}", "\"${sniValue}\"").lines().map { it.trim() }.filter { it.isNotEmpty() }
+            val parsed = content.replace("{sni}", "\"${sniValue}\"").lines()
+                .map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.distinct()
+            if (!userCommands && targetScope.builtinLimit != null) parsed.take(targetScope.builtinLimit) else parsed
         }
         val host = prefs.getStringNotNull("byedpi_proxy_ip", "127.0.0.1")
         val port = prefs.getIntStringNotNull("byedpi_proxy_port", 1080)
-        val delaySec = prefs.getIntStringNotNull("byedpi_proxytest_delay", 1).coerceAtLeast(0)
-        val requestsCount = prefs.getIntStringNotNull("byedpi_proxytest_requests", 1).coerceAtLeast(1)
-        val requestTimeout = prefs.getLongStringNotNull("byedpi_proxytest_timeout", 5).coerceAtLeast(1)
-        val requestLimit = prefs.getIntStringNotNull("byedpi_proxytest_limit", 20).coerceAtLeast(1)
+        val delaySec = prefs.getIntStringNotNull("byedpi_proxytest_delay", 1).coerceIn(0, 10)
+        val requestsCount = prefs.getIntStringNotNull("byedpi_proxytest_requests", 1).coerceIn(1, 20)
+        val requestTimeout = prefs.getLongStringNotNull("byedpi_proxytest_timeout", 5).coerceIn(1, 15)
+        val requestLimit = prefs.getIntStringNotNull("byedpi_proxytest_limit", 20).coerceIn(1, 50)
         DomainListUtils.syncLists(this)
-        return TestSettings(DomainListUtils.getActiveDomains(this).toList(), commands, host, port,
+        return TestSettings(targetScope.sites ?: DomainListUtils.getActiveDomains(this).toList(), commands, host, port,
             delaySec, requestsCount, requestTimeout, requestLimit)
     }
 

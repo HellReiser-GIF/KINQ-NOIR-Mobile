@@ -1,0 +1,35 @@
+<resources>
+    <string name="noir_tg_title">Telegram · proxy</string>
+    <string name="noir_tg_tile_hint">Bul, sına ve bağlan</string>
+    <string name="noir_tg_heading">Hızlı bağlantı</string>
+    <string name="noir_tg_description">Proxy bul seçeneğine dokunun, ardından sunucuyu seçin. Telegram sunucu, port ve anahtarı otomatik doldurur.</string>
+    <string name="noir_tg_disclosure">Üçüncü taraf proxy sunucuları IP adresinizi görebilir ve sponsorlu kanal gösterebilir. Kaynaklar: iwizard7, tgmtproxy, kort0881, ALIILAPRO. Telegram içinde bağlantıyı doğrulayın.</string>
+    <string name="noir_tg_scan">Proxy bul</string>
+    <string name="noir_tg_refresh">Daha fazla bul / yenile</string>
+    <string name="noir_tg_cancel">Aramayı durdur</string>
+    <string name="noir_tg_ready">Arama yalnızca düğmeye dokunduğunuzda başlar.</string>
+    <string name="noir_tg_fetching">Güncel liste yükleniyor…</string>
+    <string name="noir_tg_testing">%1$d / %2$d denetlendi…</string>
+    <string name="noir_tg_done">MTProto doğrulandı: %1$d · TCP erişilebilir (Fake TLS): %2$d</string>
+    <string name="noir_tg_verified">MTProto yanıtlıyor · %1$d ms</string>
+    <string name="noir_tg_partial">TCP erişilebilir · %1$d ms · MTProto doğrulanmadı</string>
+    <string name="noir_tg_best">ÖNERİLEN · hızlı MTProto yanıtı</string>
+    <string name="noir_tg_open">Telegram içinde bağlan</string>
+    <string name="noir_tg_feed_error">Liste yüklenemedi. İnternetinizi denetleyip daha sonra tekrar deneyin.</string>
+    <string name="noir_tg_none">Sınanan örnekte erişilebilir proxy yok. Daha sonra veya başka ağda tekrar deneyin.</string>
+    <string name="noir_tg_stopped">Arama durduruldu.</string>
+    <string name="noir_tg_missing">Telegram yüklü değil</string>
+    <string name="noir_tg_missing_hint">Bağlantıyı kopyalayıp desteklenen bir cihazda Telegram uygulamasında açın.</string>
+    <string name="noir_tg_copy">Bağlantıyı kopyala</string>
+    <string name="noir_tg_copied">Bağlantı kopyalandı</string>
+    <string name="noir_tg_catalog">Katalog: %1$d · kaynak: %2$d</string>
+    <string name="noir_tg_cached">kayıtlı liste</string>
+    <string name="noir_tg_checked">Denetlenen: %1$d</string>
+    <string name="noir_tg_counts">MTProto: %1$d · Fake TLS: %2$d · yalnız TCP: %3$d</string>
+    <string name="noir_tg_failures">Hatalar: DNS %1$d · TCP %2$d · protokol %3$d</string>
+    <string name="noir_tg_no_local">Yerelden erişilebilir proxy yok. Tekrar arama başka adresleri sınar.</string>
+    <string name="noir_tg_fallback">Açık listelerden alternatifler. NOIR bu sunuculara erişemedi; Telegram içinde ayrı olarak deneyebilirsiniz.</string>
+    <string name="noir_tg_unverified">Yerelden doğrulanmadı</string>
+    <string name="noir_tg_confirm_fallback">NOIR sunucuyu doğrulayamadı. Telegram başka ağ yolu kullanabilir. Denensin mi?</string>
+    <string name="noir_tg_tls_verified">Fake TLS doğrulandı · %1$d ms · Telegram içinde bağlantıyı doğrulayın</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="noir_test_scope_title">Kiểm tra nội dung nào?</string>
+    <string name="noir_scope_youtube_quick">YouTube — kiểm tra nhanh</string>
+    <string name="noir_scope_discord_quick">Discord — kiểm tra nhanh</string>
+    <string name="noir_scope_both_quick">YouTube + Discord — kiểm tra nhanh</string>
+    <string name="noir_scope_youtube_full">YouTube — kiểm tra mở rộng</string>
+    <string name="noir_scope_discord_full">Discord — kiểm tra mở rộng</string>
+    <string name="noir_scope_both_full">YouTube + Discord — kiểm tra mở rộng</string>
+    <string name="noir_scope_active">Danh sách miền của tôi — kiểm tra mở rộng</string>
+    <string name="noir_test_reachability_disclaimer">Kiểm tra HTTPS thể hiện khả năng truy cập trang và API, không phải chất lượng video, cuộc gọi hay UDP. Kiểm tra mở rộng có thể mất vài phút. Kết quả phụ thuộc vào mạng hiện tại.</string>
+</resources>

@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="?attr/colorSurface">
+    <include layout="@layout/app_toolbar" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:fillViewport="true">
+      <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+        <com.google.android.material.card.MaterialCardView android:layout_width="match_parent" android:layout_height="wrap_content" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="24dp" app:strokeWidth="1dp" app:strokeColor="?attr/colorOutline">
+         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:padding="18dp" android:orientation="vertical">
+          <ImageView android:layout_width="42dp" android:layout_height="42dp" android:src="@drawable/noir_tg_plane" android:contentDescription="@null" app:tint="?attr/colorPrimary" />
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_heading" android:textSize="23sp" android:textStyle="bold" android:layout_marginTop="12dp" />
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_description" android:textSize="15sp" android:layout_marginTop="8dp" />
+          <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_disclosure" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="13sp" android:layout_marginTop="10dp" />
+          <com.google.android.material.button.MaterialButton android:id="@+id/telegram_scan" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_scan" android:layout_marginTop="16dp" android:focusable="true" />
+          <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/telegram_progress" android:layout_width="match_parent" android:layout_height="wrap_content" android:indeterminate="true" android:visibility="gone" android:layout_marginTop="12dp" />
+          <TextView android:id="@+id/telegram_status" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_ready" android:textSize="14sp" android:layout_marginTop="10dp" android:accessibilityLiveRegion="polite" />
+         </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+        <LinearLayout android:id="@+id/telegram_results" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:layout_marginTop="16dp" />
+      </LinearLayout>
+    </ScrollView>
+</LinearLayout>

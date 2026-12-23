@@ -1,3 +1,7 @@
-KINQ NOIR Mobile 1.0.0 — modified fork
+KINQ NOIR Mobile 1.2.0 — modified fork
  Android UI and app packaging are customized. Network engine is based on ByeByeDPI Android (GPL-3.0), https://github.com/romanvht/ByeByeDPI, commit 0815998d9ed00b9a4e44fde3642a7110b166d8fe. Based on dovecoteescapee/ByeDPIAndroid, https://github.com/dovecoteescapee/ByeDPIAndroid. Native dependencies: hufrea/byedpi and heiher/hev-socks5-tunnel with their original licenses in source. GPL terms and authorship preserved. No affiliation or endorsement implied.
  Build with JDK 17 or 21, Android SDK Platform 36, NDK 27.0.12077973, CMake 3.22.1 and Gradle wrapper 8.14.3. Run ./gradlew :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease. Unsigned APK can be aligned and signed using own signing key; distributor signing key is intentionally not included. Use the normal official Maven repositories. All native source submodules are vendored in this bundle; do not overwrite them. 
+
+Telegram MTProxy directory: https://github.com/iwizard7/MTProxy_list (downloaded at user request; not bundled). Protocol and proxy deep links: https://core.telegram.org/mtproto/mtproto-transports and https://core.telegram.org/api/links#proxy-links. No third-party code copied.
+
+Additional catalog sources: https://github.com/tgmtproxy/mtproxy, https://github.com/kort0881/telegram-proxy-collector, https://github.com/ALIILAPRO/MTProtoProxy. Fake TLS handshake protocol reference: https://github.com/gotd/td/tree/main/mtproxy/faketls (MIT, Aleksandr Razumov); Kotlin implementation uses platform SSLEngine, HMAC and independent framing. No third-party proxy endpoints embedded in APK.
