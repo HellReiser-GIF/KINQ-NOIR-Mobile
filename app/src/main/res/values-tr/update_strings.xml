@@ -2,11 +2,11 @@
     <string name="noir_update_check">Güncellemeleri denetle</string>
     <string name="noir_update_title">KINQ NOIR güncellemesi</string>
     <string name="noir_update_current_version">Yüklü sürüm %1$s</string>
-    <string name="noir_update_safety">Güncellemeler yalnızca resmi GitHub deposundan indirilir. NOIR sağlama toplamını, paketi ve imzayı doğrular. Kurulumu her zaman Android sistem penceresinde siz onaylarsınız.</string>
+    <string name="noir_update_safety">Yalnızca resmi GitHub deposundaki kararlı sürümler indirilir. NOIR sağlama toplamını, paketi ve imzayı doğrular. Kurulumu her zaman Android sistem penceresinde siz onaylarsınız.</string>
     <string name="noir_update_checking">Resmi GitHub denetleniyor…</string>
     <string name="noir_update_downloading">%1$s sürümü indiriliyor — %2$d%%</string>
     <string name="noir_update_verifying">APK sağlama toplamı ve imza doğrulanıyor…</string>
-    <string name="noir_update_latest">Güncel sürüm yüklü.</string>
+    <string name="noir_update_latest">Daha yeni kararlı güncelleme yok.</string>
     <string name="noir_update_cancel">İptal</string>
     <string name="noir_update_cancelled">Denetim iptal edildi.</string>
     <string name="noir_update_install">Kuruluma devam et</string>

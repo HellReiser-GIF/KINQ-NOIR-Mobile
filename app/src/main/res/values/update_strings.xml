@@ -2,11 +2,11 @@
     <string name="noir_update_check">Проверить обновления</string>
     <string name="noir_update_title">Обновление KINQ NOIR</string>
     <string name="noir_update_current_version">Установлена версия %1$s</string>
-    <string name="noir_update_safety">Обновление загружается только с официального GitHub. NOIR проверяет контрольную сумму, пакет и подпись. Установку всегда подтверждаете вы в системном окне Android.</string>
+    <string name="noir_update_safety">Загружаются только стабильные релизы с официального GitHub. NOIR проверяет контрольную сумму, пакет и подпись. Установку всегда подтверждаете вы в системном окне Android.</string>
     <string name="noir_update_checking">Проверяем официальный GitHub…</string>
     <string name="noir_update_downloading">Загружаем версию %1$s — %2$d%%</string>
     <string name="noir_update_verifying">Проверяем контрольную сумму и подпись APK…</string>
-    <string name="noir_update_latest">У вас установлена актуальная версия.</string>
+    <string name="noir_update_latest">Новых стабильных обновлений нет.</string>
     <string name="noir_update_cancel">Отменить</string>
     <string name="noir_update_cancelled">Проверка отменена.</string>
     <string name="noir_update_install">Продолжить установку</string>

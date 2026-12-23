@@ -16,7 +16,7 @@ class NoirUpdatePolicyTest {
         val hash = if (manifest) ", {\"name\":\"SHA256SUMS.txt\",\"state\":\"uploaded\",\"size\":78,\"browser_download_url\":\"${prefix}SHA256SUMS.txt\"}" else ""
         return """{"tag_name":"$tag","draft":$draft,"prerelease":${suffix.isNotEmpty()},"published_at":"2026-01-01T00:00:00Z","assets":[{"name":"$name","state":"uploaded","size":$size,"browser_download_url":"$prefix$name","digest":"$digestValue"}$hash]}"""
     }
-    private fun pick(vararg rows: String) = NoirUpdateReleasePolicy.select(rows.joinToString(",", "[", "]"), current)
+    private fun pick(vararg rows: String) = NoirUpdateReleasePolicy.select(rows.joinToString(",", "[", "]"), current, includePrereleases = true)
     private fun expectReason(reason: NoirUpdateException.Reason, block: () -> Unit) {
         val ex = assertThrows(NoirUpdateException::class.java) { block() }
         assertEquals(reason, ex.reason)
@@ -30,6 +30,12 @@ class NoirUpdatePolicyTest {
         assertEquals("v1.3.0", pick(release("1.2.0"), release("1.3.0","-rc.2"), release("1.9.0", draft=true), release("1.3.0",""))!!.tag)
         assertEquals("v1.3.0-rc.3", pick(release("1.3.0","-rc.3"), release("1.3.0","-rc.2"))!!.tag)
         assertNull(pick(release("1.2.0",""), release("1.1.0"), release("1.5.0", draft=true)))
+    }
+    @Test fun productionDefaultNeverOffersPrereleases() {
+        fun stableOnly(vararg rows: String) = NoirUpdateReleasePolicy.select(rows.joinToString(",", "[", "]"), current)
+        assertNull(stableOnly(release("1.9.0", "-rc.3"), release("1.2.0", "")))
+        assertEquals("v1.3.0", stableOnly(release("1.9.0", "-rc.3"), release("1.3.0", ""))!!.tag)
+        assertNull(stableOnly(release("1.9.0", "", draft=true)))
     }
     @Test fun blocksArbitraryDownloadsAndOversizedMetadata() {
         expectReason(NoirUpdateException.Reason.INVALID_METADATA) { pick(release("1.3.0", foreign=true)) }

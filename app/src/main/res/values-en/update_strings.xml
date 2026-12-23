@@ -2,11 +2,11 @@
     <string name="noir_update_check">Check for updates</string>
     <string name="noir_update_title">KINQ NOIR update</string>
     <string name="noir_update_current_version">Installed version %1$s</string>
-    <string name="noir_update_safety">Updates are downloaded only from the official GitHub repo. NOIR verifies the checksum, package and signature. You always confirm installation in Android’s system dialog.</string>
+    <string name="noir_update_safety">Only stable releases are downloaded from the official GitHub repo. NOIR verifies the checksum, package and signature. You always confirm installation in Android’s system dialog.</string>
     <string name="noir_update_checking">Checking the official GitHub…</string>
     <string name="noir_update_downloading">Downloading version %1$s — %2$d%%</string>
     <string name="noir_update_verifying">Verifying APK checksum and signature…</string>
-    <string name="noir_update_latest">You have the current version.</string>
+    <string name="noir_update_latest">No newer stable updates are available.</string>
     <string name="noir_update_cancel">Cancel</string>
     <string name="noir_update_cancelled">Update check cancelled.</string>
     <string name="noir_update_install">Continue installation</string>

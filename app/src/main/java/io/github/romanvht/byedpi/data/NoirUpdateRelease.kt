@@ -36,7 +36,8 @@ object NoirUpdateReleasePolicy {
 
     private data class Candidate(val json: JsonObject, val tag: String, val version: NoirVersion, val rc: Int?)
 
-    fun select(json: String, installed: NoirVersion): NoirUpdateRelease? {
+    /** Public in-app updater is stable-only. Prerelease opt-in is available to offline test fixtures only. */
+    fun select(json: String, installed: NoirVersion, includePrereleases: Boolean = false): NoirUpdateRelease? {
         try {
             val candidates = JsonParser.parseString(json).asJsonArray.mapNotNull { entry ->
                 val r = entry.asJsonObject
@@ -46,6 +47,7 @@ object NoirUpdateReleasePolicy {
                 val version = NoirVersion.parse(m.groupValues[1]) ?: return@mapNotNull null
                 val rc = m.groupValues[2].takeIf(String::isNotEmpty)?.toIntOrNull()
                 if (r.get("prerelease")?.asBoolean != (rc != null) || version <= installed) return@mapNotNull null
+                if (rc != null && !includePrereleases) return@mapNotNull null
                 Candidate(r, tag, version, rc)
             }
             // Stable wins over RC of the same version; among RCs prefer highest suffix.

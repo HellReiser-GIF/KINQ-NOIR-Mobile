@@ -2,11 +2,11 @@
     <string name="noir_update_check">Kiểm tra cập nhật</string>
     <string name="noir_update_title">Cập nhật KINQ NOIR</string>
     <string name="noir_update_current_version">Phiên bản đã cài đặt %1$s</string>
-    <string name="noir_update_safety">Chỉ tải cập nhật từ kho GitHub chính thức. NOIR xác minh tổng kiểm, gói và chữ ký. Bạn luôn xác nhận cài đặt trong hộp thoại hệ thống Android.</string>
+    <string name="noir_update_safety">Chỉ tải bản phát hành ổn định từ kho GitHub chính thức. NOIR xác minh tổng kiểm, gói và chữ ký. Bạn luôn xác nhận cài đặt trong hộp thoại hệ thống Android.</string>
     <string name="noir_update_checking">Đang kiểm tra GitHub chính thức…</string>
     <string name="noir_update_downloading">Đang tải phiên bản %1$s — %2$d%%</string>
     <string name="noir_update_verifying">Đang xác minh tổng kiểm và chữ ký APK…</string>
-    <string name="noir_update_latest">Bạn đang dùng phiên bản mới nhất.</string>
+    <string name="noir_update_latest">Không có bản cập nhật ổn định mới hơn.</string>
     <string name="noir_update_cancel">Hủy</string>
     <string name="noir_update_cancelled">Đã hủy kiểm tra cập nhật.</string>
     <string name="noir_update_install">Tiếp tục cài đặt</string>

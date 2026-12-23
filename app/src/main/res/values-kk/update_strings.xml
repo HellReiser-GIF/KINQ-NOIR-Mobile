@@ -2,11 +2,11 @@
     <string name="noir_update_check">Жаңартуларды тексеру</string>
     <string name="noir_update_title">KINQ NOIR жаңартуы</string>
     <string name="noir_update_current_version">Орнатылған нұсқа %1$s</string>
-    <string name="noir_update_safety">Жаңарту тек ресми GitHub қоймасынан жүктеледі. NOIR бақылау сомасын, пакетті және қолтаңбаны тексереді. Орнатуды Android жүйелік терезесінде әрқашан өзіңіз растайсыз.</string>
+    <string name="noir_update_safety">Тек ресми GitHub қоймасындағы тұрақты релиздер жүктеледі. NOIR бақылау сомасын, пакетті және қолтаңбаны тексереді. Орнатуды Android жүйелік терезесінде әрқашан өзіңіз растайсыз.</string>
     <string name="noir_update_checking">Ресми GitHub тексерілуде…</string>
     <string name="noir_update_downloading">%1$s нұсқасы жүктелуде — %2$d%%</string>
     <string name="noir_update_verifying">APK бақылау сомасы мен қолтаңбасы тексерілуде…</string>
-    <string name="noir_update_latest">Сізде соңғы нұсқа орнатылған.</string>
+    <string name="noir_update_latest">Жаңа тұрақты жаңартулар жоқ.</string>
     <string name="noir_update_cancel">Бас тарту</string>
     <string name="noir_update_cancelled">Тексеру тоқтатылды.</string>
     <string name="noir_update_install">Орнатуды жалғастыру</string>
