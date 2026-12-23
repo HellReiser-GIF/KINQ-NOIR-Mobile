@@ -25,4 +25,5 @@ done
 grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='130' versionName='1\.3\.0'" qa-apks/noir-badging.txt
 mv "$tmp/KINQ-NOIR-Mobile-1.3.0.apk" qa-apks/noir-qa.apk
 mv "$tmp/prior.apk" qa-apks/noir-prior.apk
+printf '%s\n' 'exact-production-signed-draft-upgrade' > qa-apks/signing-mode.txt
 (cd qa-apks && sha256sum noir-qa.apk noir-prior.apk probe-qa.apk > SHA256SUMS.txt)

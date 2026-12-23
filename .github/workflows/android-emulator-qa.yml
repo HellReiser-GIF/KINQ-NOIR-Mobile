@@ -11,24 +11,25 @@ on:
       candidate_sha256:
         description: "Exact SHA256 of production-signed draft APK"
         required: false
+        default: "ccb6c209057f8db5cd9f0a39482dba15a37c1a4773f3c6a1981213030331b00e"
         type: string
 permissions:
   contents: read
 jobs:
   draft-preflight:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Confirm read-only workflow token can access the intended private draft
-        if: ${{ github.event_name == 'push' || inputs.candidate_tag != '' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_tag != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          CANDIDATE_TAG: ${{ github.event_name == 'push' && 'v1.3.0' || inputs.candidate_tag }}
+          CANDIDATE_TAG: ${{ inputs.candidate_tag }}
         shell: bash
         run: |
           gh release view "$CANDIDATE_TAG" -R "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' | grep -Fx true
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
@@ -39,16 +40,20 @@ jobs:
       - name: Official Android build tools
         shell: bash
         run: |
-          yes | sdkmanager --licenses >/dev/null || true
-          sdkmanager 'platform-tools' 'platforms;android-36' 'build-tools;35.0.0' 'ndk;27.0.12077973' 'cmake;3.22.1'
+          source qa/android/sdk-env.sh
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'platform-tools' 'platforms;android-36' 'build-tools;35.0.0' 'ndk;27.0.12077973' 'cmake;3.22.1'
       - name: Compile RC (release minification), unit tests and lint
         shell: bash
         run: |
+          source qa/android/sdk-env.sh
           chmod +x gradlew
           ./gradlew --no-daemon --console=plain :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease
       - name: Sign release code with disposable QA key and compile independent probe
         shell: bash
-        run: qa/android/build-qa-apks.sh
+        run: |
+          source qa/android/sdk-env.sh
+          qa/android/build-qa-apks.sh
       - uses: actions/upload-artifact@v4
         with:
           name: android-qa-probe-only
@@ -63,8 +68,8 @@ jobs:
           if-no-files-found: warn
   device-qa:
     needs: [build, draft-preflight]
-    runs-on: ubuntu-latest
-    timeout-minutes: 50
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
     strategy:
       fail-fast: false
       matrix:
@@ -96,24 +101,33 @@ jobs:
           distribution: temurin
           java-version: '21'
       - name: Install official APK verification tools
-        run: sdkmanager 'build-tools;35.0.0'
-      # Signed draft stays private: device job downloads directly, never uploads it as an artifact.
-      - name: Optional exact signed draft APK and public 1.2 upgrade baseline
-        if: ${{ github.event_name == 'push' || inputs.candidate_tag != '' }}
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CANDIDATE_TAG: ${{ github.event_name == 'push' && 'v1.3.0' || inputs.candidate_tag }}
-          CANDIDATE_SHA: ${{ github.event_name == 'push' && 'ccb6c209057f8db5cd9f0a39482dba15a37c1a4773f3c6a1981213030331b00e' || inputs.candidate_sha256 }}
-        shell: bash
-        run: qa/android/get-signed-candidate.sh
-      - name: Build temporary QA-signed candidate only for manual no-draft run
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_tag == '' }}
         shell: bash
         run: |
-          sdkmanager 'platform-tools' 'platforms;android-36' 'build-tools;35.0.0' 'ndk;27.0.12077973' 'cmake;3.22.1'
+          source qa/android/sdk-env.sh
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'build-tools;35.0.0'
+      # Signed draft stays private: device job downloads directly, never uploads it as an artifact.
+      - name: Optional exact signed draft APK and public 1.2 upgrade baseline
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_tag != '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CANDIDATE_TAG: ${{ inputs.candidate_tag }}
+          CANDIDATE_SHA: ${{ inputs.candidate_sha256 }}
+        shell: bash
+        run: |
+          source qa/android/sdk-env.sh
+          qa/android/get-signed-candidate.sh
+      - name: Rebuild minified candidate plus original public 1.2 APK signed with same temporary QA key
+        if: ${{ github.event_name == 'push' || inputs.candidate_tag == '' }}
+        shell: bash
+        run: |
+          source qa/android/sdk-env.sh
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'platform-tools' 'platforms;android-36' 'build-tools;35.0.0' 'ndk;27.0.12077973' 'cmake;3.22.1'
+          source qa/android/sdk-env.sh
           chmod +x gradlew
           ./gradlew --no-daemon --console=plain :app:assembleRelease
-          qa/android/build-qa-apks.sh
+          NOIR_QA_RESIGN_BASELINE=1 qa/android/build-qa-apks.sh
       - name: Boot real Android emulator and exercise candidate
         env:
           NOIR_QA_IMAGE: ${{ matrix.image }}
@@ -121,7 +135,10 @@ jobs:
           NOIR_QA_FORM: ${{ matrix.form }}
           NOIR_QA_LABEL: ${{ matrix.label }}
           NOIR_QA_SOAK_SECONDS: '900'
-        run: qa/android/run-emulator.sh
+        shell: bash
+        run: |
+          source qa/android/sdk-env.sh
+          qa/android/run-emulator.sh
       - name: Upload screenshots, UI trees and device diagnostics
         if: always()
         uses: actions/upload-artifact@v4

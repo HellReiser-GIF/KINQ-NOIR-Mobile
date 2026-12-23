@@ -287,7 +287,7 @@ class QA:
         self.capture('soak-complete');self.stop_vpn();self.result['soak_seconds']=round(time.monotonic()-start);self.result['soak_restart_cycles']=cycles
         if self.seconds>=600 and cycles<2:self.note('soak-restart-cycles','fail',details='Expected at least two restarts')
     def upgrade(self):
-        file=os.getenv('NOIR_QA_UPGRADE_APK')
+        file=os.getenv('NOIR_QA_UPGRADE_APK'); self.result['signing_mode']=os.getenv('NOIR_QA_SIGNING_MODE','no-upgrade-apk')
         self.settings_theme(make_light=True);self.force_restart();self.settings_theme(check_only=True)
         if not file:self.note('signed-upgrade','warning',details='Production-signed draft not configured; exercised process restart only.');self.settings_theme(make_light=False);return
         self.force_restart();shell('am','force-stop',PKG)
@@ -296,7 +296,7 @@ class QA:
         self.launch();self.wait(id_is('status_button_card'),desc='candidate main after upgrade');self.assert_form()
         # A first-launch dialog after upgrade means app data/presentation was lost.
         t=self.tree();assert t.find(text_is('Choose your interface','Выберите интерфейс')) is None
-        self.capture('candidate-upgrade-main',t);self.settings_theme(check_only=True);self.settings_theme(make_light=False);self.note('signed-1.2-to-1.3-upgrade',version='130 / 1.3.0')
+        self.capture('candidate-upgrade-main',t);self.settings_theme(check_only=True);self.settings_theme(make_light=False);self.note('1.2-to-1.3-upgrade',version='130 / 1.3.0',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
     def crashes(self):
         logs=adb('logcat','-d','-b','all','-v','threadtime',timeout=25);(self.out/'logcat-app-session.txt').write_text(logs)
         bad=[];lines=logs.splitlines()

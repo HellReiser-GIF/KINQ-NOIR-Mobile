@@ -19,16 +19,16 @@ trap cleanup EXIT
 # Only adjust access to the emulator device on this disposable VM, not production networking/security.
 if [[ ! -e /dev/kvm ]]; then echo 'Infrastructure blocker: /dev/kvm is absent' | tee qa-results/infra-error.txt; exit 2; fi
 sudo chmod a+rw /dev/kvm
-sdkmanager --list > qa-results/sdk-list.txt
+"${SDKMANAGER:-sdkmanager}" --sdk_root="$sdk" --list > qa-results/sdk-list.txt
 # Check that the exact official requested form-factor/architecture image exists before downloading.
 grep -F "$NOIR_QA_IMAGE" qa-results/sdk-list.txt >/dev/null || { echo "Image missing: $NOIR_QA_IMAGE" | tee qa-results/infra-error.txt; exit 2; }
-yes | sdkmanager --licenses >/dev/null || true
-sdkmanager 'platform-tools' 'emulator' "$NOIR_QA_IMAGE"
-avdmanager list device > qa-results/avd-devices.txt
+yes | "${SDKMANAGER:-sdkmanager}" --sdk_root="$sdk" --licenses >/dev/null || true
+"${SDKMANAGER:-sdkmanager}" --sdk_root="$sdk" 'platform-tools' 'emulator' "$NOIR_QA_IMAGE"
+"${AVDMANAGER:-avdmanager}" list device > qa-results/avd-devices.txt
 if ! grep -F "\"$NOIR_QA_DEVICE\"" qa-results/avd-devices.txt >/dev/null; then
   echo "Required device profile missing: $NOIR_QA_DEVICE" | tee qa-results/infra-error.txt; exit 2
 fi
-printf 'no\n' | avdmanager create avd --force -n noirqa -k "$NOIR_QA_IMAGE" -d "$NOIR_QA_DEVICE"
+printf 'no\n' | "${AVDMANAGER:-avdmanager}" create avd --force -n noirqa -k "$NOIR_QA_IMAGE" -d "$NOIR_QA_DEVICE"
 # Keep AVD data across app process restarts, not across test runs.
 emulator -avd noirqa -port 5554 -accel on -gpu swiftshader_indirect -no-window -no-snapshot -no-boot-anim -no-audio -no-metrics -memory 2048 > qa-results/emulator.log 2>&1 &
 emupid=$!
@@ -56,6 +56,7 @@ adb shell wm density > qa-results/display-density.txt
 if [[ -f qa-apks/noir-prior.apk ]]; then
   adb install qa-apks/noir-prior.apk
   export NOIR_QA_UPGRADE_APK="$PWD/qa-apks/noir-qa.apk"
+  export NOIR_QA_SIGNING_MODE="$(cat qa-apks/signing-mode.txt)"
 else
   adb install qa-apks/noir-qa.apk
 fi
