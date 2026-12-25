@@ -10,7 +10,7 @@ KINQ NOIR Mobile позволяет управлять локальной обр
 
 | Платформа | Версия | Загрузка |
 | :--- | :--- | :--- |
-| **Android 12+ / Android TV 12+** | 1.2.0 RC | [**Скачать APK**](https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/download/v1.2.0-rc.1/KINQ-NOIR-Mobile-1.2.0.apk) · [Релиз](https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/tag/v1.2.0-rc.1) |
+| **Android 12+ / Android TV 12+** | 1.2.0 RC1 | [**Скачать APK**](https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/download/v1.2.0-rc.1/KINQ-NOIR-Mobile-1.2.0.apk) · [Релиз](https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/tag/v1.2.0-rc.1) |
 | **Windows 10 / 11 x64** | 1.1 Public RC | [**Скачать ZIP**](https://github.com/HellReiser-GIF/KINQ-NOIR/releases/download/windows-v1.1.0-rc.1/KINQ-NOIR-Windows-1.1-PUBLIC.zip) · [Общий проект](https://github.com/HellReiser-GIF/KINQ-NOIR) |
 
 Версия 1.2.0 RC1 — предварительное обновление с расширенным поиском Telegram-прокси и профилями. [Предыдущая версия 1.0.0 RC1](https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/tag/v1.0.0-rc.1) по-прежнему доступна.
