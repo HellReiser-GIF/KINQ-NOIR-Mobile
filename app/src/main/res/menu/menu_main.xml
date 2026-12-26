@@ -4,6 +4,8 @@
     xmlns:tools="http://schemas.android.com/tools"
     tools:context=".activities.MainActivity">
 
+    <item android:id="@+id/action_noir_service_diagnostics" android:orderInCategory="0" android:title="@string/noir_service_diagnostics" app:showAsAction="never"/>
+    <item android:id="@+id/action_strategy_catalog" android:orderInCategory="0" android:title="@string/noir_catalog_title" app:showAsAction="never"/>
     <item android:id="@+id/action_noir_update" android:orderInCategory="0" android:title="@string/noir_update_check" app:showAsAction="never"/>
     <item android:id="@+id/action_telegram_proxy" android:orderInCategory="0" android:title="@string/noir_tg_title" app:showAsAction="never"/>
     <item android:id="@+id/action_noir_ui_mode" android:orderInCategory="0" android:title="@string/noir_ui_mode" app:showAsAction="never"/>

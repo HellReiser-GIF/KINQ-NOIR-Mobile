@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_service_diagnostics">YouTube ve Discord tanılama</string>
+    <string name="noir_service_explanation">Her hizmet için dört genel uç nokta, her biri en fazla 7 saniye ve aynı anda en fazla iki istek. VPN, stratejiler ve ayarlar değişmez. Giriş ve medya indirme olmadan yalnızca TLS/HTTP başlıkları ve bir WebSocket Upgrade denetlenir.</string>
+    <string name="noir_service_baseline">Doğrudan temel denetim (yerel SOCKS yok)</string>
+    <string name="noir_service_check_youtube">YouTube denetle</string>
+    <string name="noir_service_check_discord">Discord denetle</string>
+    <string name="noir_service_busy">Strateji testinin tamamlanmasını bekleyin.</string>
+    <string name="noir_service_route_unknown">Etkin yerel SOCKS uç noktası doğrulanmadı. İstek gönderilmedi. İsterseniz doğrudan temel denetimi seçebilirsiniz.</string>
+    <string name="noir_service_direct">Uygulamanın doğrudan yolu; diğer uygulamalar test edilmez.</string>
+    <string name="noir_service_proxy">Geçerli yerel SOCKS, uygulama DNS sistemi; diğer uygulamalar test edilmez.</string>
+    <string name="noir_service_running">Denetleniyor: %1$s</string>
+    <string name="noir_service_route_changed">Denetim sırasında yol değişti. Sonuçlar atıldı.</string>
+    <string name="noir_service_cancelled">Denetim iptal edildi. Kısmi sonuçlar kaydedilmedi.</string>
+    <string name="noir_service_youtube_site">YouTube: web sitesi</string>
+    <string name="noir_service_youtube_connectivity">YouTube: HTTP isteği</string>
+    <string name="noir_service_youtube_cdn">YouTube: görsel CDN</string>
+    <string name="noir_service_youtube_redirector">YouTube: video yönlendiricisi (TLS/HTTP)</string>
+    <string name="noir_service_discord_web">Discord: web sitesi</string>
+    <string name="noir_service_discord_discovery">Discord: genel Gateway API</string>
+    <string name="noir_service_discord_gateway">Discord: Gateway WebSocket</string>
+    <string name="noir_service_discord_cdn">Discord: medya CDN (TLS/HTTP)</string>
+    <string name="noir_service_https_response">HTTPS yanıt veriyor</string>
+    <string name="noir_service_http_error">HTTP yanıtı (sunucu hatası)</string>
+    <string name="noir_service_ws_ok">WebSocket Upgrade 101 doğrulandı; oturum açma test edilmedi</string>
+    <string name="noir_service_ws_rejected">HTTP yanıtı; WebSocket doğrulanmadı</string>
+    <string name="noir_service_timeout">Zaman aşımı</string>
+    <string name="noir_service_dns">DNS hatası</string>
+    <string name="noir_service_tls">TLS / sertifika hatası</string>
+    <string name="noir_service_restricted">Genel olmayan adres; istek gönderilmedi</string>
+    <string name="noir_service_protocol">Geçersiz protokol yanıtı</string>
+    <string name="noir_service_network">Bağlantı başarısız</string>
+    <string name="noir_service_code_time">Kod %1$s / %2$s ms</string>
+    <string name="noir_service_limits">HTTP 4xx/5xx veya yönlendirmeler yalnızca aktarım yanıtını doğrular, hizmetin işlevselliğini değil. Süre başlıklara kadar ölçülür; video aktarım hızını göstermez. KINQ NOIR kendi VPN bağlantısından hariç tutulur; yerel SOCKS sonuçları diğer uygulamaların yönlendirmesini kanıtlamaz.</string>
+    <string name="noir_service_manual_youtube">YouTube: oynatma / arabelleğe alma test edilmedi. Kendi istemcinizde izleme yetkiniz olan bir videoyu seçtiğiniz kalitede 60 saniye oynatın. Başlangıcı ve duraklamaları kendiniz kaydedin. HTTPS ve video yönlendiricisi akışın çalıştığını kanıtlamaz.</string>
+    <string name="noir_service_manual_discord">Discord: sohbet / ses (UDP) / yayın test edilmedi. Kendi istemcinizde sohbeti açın, erişim yetkiniz olan bir ses kanalına katılın ve sesi ve izinli yayını ayrı ayrı denetleyin. WebSocket Upgrade oturum açmayı veya UDP bağlantısını kanıtlamaz. Hesaplara erişmiyoruz ve aramaları kaydetmiyoruz.</string>
+</resources>

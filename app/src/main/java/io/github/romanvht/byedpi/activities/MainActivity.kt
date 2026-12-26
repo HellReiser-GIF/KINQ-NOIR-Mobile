@@ -242,6 +242,14 @@ class MainActivity : BaseActivity() {
             startActivity(Intent(this, NoirUpdateActivity::class.java))
         }
 
+        findViewById<View>(R.id.noir_service_diagnostics_button).setOnClickListener {
+            startActivity(Intent(this, NoirServiceDiagnosticsActivity::class.java))
+        }
+
+        findViewById<View>(R.id.noir_strategy_catalog_button).setOnClickListener {
+            showStrategyCatalog()
+        }
+
         // TV ScrollView can retain directional focus inside its content; diagnostics must
         // remain available with a remote that has only D-pad, OK and Back.
         findViewById<View>(R.id.noir_diagnostics_button)?.setOnClickListener {
@@ -310,6 +318,14 @@ class MainActivity : BaseActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
+            R.id.action_noir_service_diagnostics -> {
+                startActivity(Intent(this, NoirServiceDiagnosticsActivity::class.java))
+                true
+            }
+            R.id.action_strategy_catalog -> {
+                showStrategyCatalog()
+                true
+            }
             R.id.action_noir_update -> {
                 startActivity(Intent(this, NoirUpdateActivity::class.java))
                 true
@@ -540,8 +556,56 @@ class MainActivity : BaseActivity() {
         }
     }
 
+    private fun showStrategyCatalog() {
+        val store = NoirStrategyCatalogStore(this)
+        if(!NoirStrategyCatalog.available){
+            AlertDialog.Builder(this).setTitle(R.string.noir_catalog_title)
+                .setMessage(R.string.noir_catalog_unpublished).setPositiveButton(android.R.string.ok,null).show()
+            return
+        }
+        val state = try { store.load()?.first } catch(_:Exception){
+            Toast.makeText(this,R.string.noir_catalog_error,Toast.LENGTH_LONG).show();return
+        }
+        val message=if(state?.enabled==true)getString(R.string.noir_catalog_active,state.sequence)
+            else getString(R.string.noir_catalog_bundled)
+        val builder=AlertDialog.Builder(this).setTitle(R.string.noir_catalog_title).setMessage(message)
+            .setPositiveButton(R.string.noir_catalog_check){_,_->
+                val progress=AlertDialog.Builder(this).setTitle(R.string.noir_catalog_check)
+                    .setMessage(R.string.noir_catalog_wait).setNegativeButton(android.R.string.cancel,null).create()
+                val job=lifecycleScope.launch {
+                    try {
+                        val candidate=store.check();progress.dismiss()
+                        if(candidate==null){
+                            Toast.makeText(this@MainActivity,R.string.noir_catalog_current,Toast.LENGTH_SHORT).show()
+                            return@launch
+                        }
+                        AlertDialog.Builder(this@MainActivity).setTitle(R.string.noir_catalog_apply)
+                            .setMessage(getString(R.string.noir_catalog_candidate,candidate.sequence,candidate.commands.size))
+                            .setPositiveButton(R.string.noir_catalog_apply){_,_->
+                                try { store.apply(candidate);updateStrategyButton();Toast.makeText(this@MainActivity,R.string.noir_catalog_saved,Toast.LENGTH_SHORT).show() }
+                                catch(_:Exception){Toast.makeText(this@MainActivity,R.string.noir_catalog_error,Toast.LENGTH_LONG).show()}
+                            }.setNegativeButton(android.R.string.cancel,null).show()
+                    } catch(e:kotlinx.coroutines.CancellationException){throw e}
+                    catch(_:NoirStrategyCatalogStore.Unpublished){progress.dismiss();Toast.makeText(this@MainActivity,R.string.noir_catalog_unpublished,Toast.LENGTH_LONG).show()}
+                    catch(_:Exception){progress.dismiss();Toast.makeText(this@MainActivity,R.string.noir_catalog_error,Toast.LENGTH_LONG).show()}
+                }
+                progress.setOnCancelListener{job.cancel()}
+                progress.show()
+                progress.getButton(AlertDialog.BUTTON_NEGATIVE).setOnClickListener{job.cancel();progress.dismiss()}
+            }.setNegativeButton(android.R.string.cancel,null)
+        if(state?.enabled==true)builder.setNeutralButton(R.string.noir_catalog_restore){_,_->
+            AlertDialog.Builder(this).setTitle(R.string.noir_catalog_restore).setMessage(R.string.noir_catalog_restore_confirmation)
+                .setPositiveButton(android.R.string.ok){_,_->try{store.restoreBundled();updateStrategyButton()}catch(_:Exception){Toast.makeText(this,R.string.noir_catalog_error,Toast.LENGTH_LONG).show()}}
+                .setNegativeButton(android.R.string.cancel,null).show()
+        }
+        builder.show()
+    }
+
     private fun showStrategyPicker() {
-        val pinned = historyUtils.getPinnedHistory()
+        val history = historyUtils.getPinnedHistory()
+        val extra = NoirStrategyCatalogStore(this).commands().filter { value -> history.none { it.text == value } }
+            .mapIndexed { index, value -> Command(value,true,getString(R.string.noir_catalog_profile,index+1)) }
+        val pinned = history + extra
 
         if (pinned.isEmpty()) {
             Toast.makeText(this, R.string.main_strategy_no_pinned, Toast.LENGTH_SHORT).show()

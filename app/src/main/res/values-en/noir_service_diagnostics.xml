@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_service_diagnostics">YouTube and Discord diagnostics</string>
+    <string name="noir_service_explanation">Four public endpoints per service, up to 7 seconds each and at most two concurrently. Does not change VPN, strategies or settings. TLS/HTTP headers and one WebSocket upgrade only, without login or media downloads.</string>
+    <string name="noir_service_baseline">Direct baseline (no local SOCKS)</string>
+    <string name="noir_service_check_youtube">Check YouTube</string>
+    <string name="noir_service_check_discord">Check Discord</string>
+    <string name="noir_service_busy">Wait until the strategy test has finished.</string>
+    <string name="noir_service_route_unknown">The active local SOCKS endpoint is not confirmed. No requests were made. You may explicitly choose the direct baseline instead.</string>
+    <string name="noir_service_direct">Application direct path; other apps are not tested.</string>
+    <string name="noir_service_proxy">Current local SOCKS, application DNS; other apps are not tested.</string>
+    <string name="noir_service_running">Checking… %1$s</string>
+    <string name="noir_service_route_changed">The route changed during the check. Results discarded.</string>
+    <string name="noir_service_cancelled">Check cancelled. Partial results were not saved.</string>
+    <string name="noir_service_youtube_site">YouTube: website</string>
+    <string name="noir_service_youtube_connectivity">YouTube: HTTP request</string>
+    <string name="noir_service_youtube_cdn">YouTube: image CDN</string>
+    <string name="noir_service_youtube_redirector">YouTube: video redirector (TLS/HTTP)</string>
+    <string name="noir_service_discord_web">Discord: website</string>
+    <string name="noir_service_discord_discovery">Discord: public Gateway API</string>
+    <string name="noir_service_discord_gateway">Discord: Gateway WebSocket</string>
+    <string name="noir_service_discord_cdn">Discord: media CDN (TLS/HTTP)</string>
+    <string name="noir_service_https_response">HTTPS responds</string>
+    <string name="noir_service_http_error">HTTP response (server error)</string>
+    <string name="noir_service_ws_ok">WebSocket Upgrade 101 verified; login not tested</string>
+    <string name="noir_service_ws_rejected">HTTP response; WebSocket not verified</string>
+    <string name="noir_service_timeout">Timed out</string>
+    <string name="noir_service_dns">DNS error</string>
+    <string name="noir_service_tls">TLS / certificate error</string>
+    <string name="noir_service_restricted">Non-public address; request not sent</string>
+    <string name="noir_service_protocol">Invalid protocol response</string>
+    <string name="noir_service_network">Connection failed</string>
+    <string name="noir_service_code_time">Status %1$s / %2$s ms</string>
+    <string name="noir_service_limits">HTTP 4xx/5xx or redirects confirm only a transport response, not service functionality. Timing is to headers, not video throughput. KINQ NOIR is excluded from its own VPN; local SOCKS results do not prove other apps are routed.</string>
+    <string name="noir_service_manual_youtube">YouTube: playback / buffering — not tested. In your own client, play a video you are authorized to watch at your chosen quality for 60 seconds. Note playback start and any stalls manually. HTTPS and the redirector do not prove a stream.</string>
+    <string name="noir_service_manual_discord">Discord: chat / voice (UDP) / streams — not tested. In your own client open chat, join a voice channel you have access to and separately check audio and an authorized stream. WebSocket Upgrade does not prove login or UDP. We do not access accounts or record calls.</string>
+</resources>

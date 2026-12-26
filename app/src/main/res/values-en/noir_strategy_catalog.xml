@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_catalog_title">Strategy catalogue</string>
+    <string name="noir_catalog_unpublished">The signed catalogue has not been published yet. Existing strategies are unchanged.</string>
+    <string name="noir_catalog_error">Catalogue check or verification failed. Existing strategies are unchanged.</string>
+    <string name="noir_catalog_active">Signed catalogue #%1$d is active.</string>
+    <string name="noir_catalog_bundled">Bundled strategies are available.</string>
+    <string name="noir_catalog_check">Check catalogue</string>
+    <string name="noir_catalog_wait">Checking signature and compatibility…</string>
+    <string name="noir_catalog_apply">Apply catalogue</string>
+    <string name="noir_catalog_candidate">Catalogue #%1$d: %2$d validated local recipes. Add to strategy picker and tests? Current connection will not change.</string>
+    <string name="noir_catalog_saved">Catalogue saved. Current connection is unchanged.</string>
+    <string name="noir_catalog_restore">Return to bundled strategies</string>
+    <string name="noir_catalog_restore_confirmation">Disable additional catalogue recipes in picker and tests? The selected strategy and active connection are unchanged.</string>
+    <string name="noir_catalog_profile">Signed catalogue %1$d</string>
+    <string name="noir_catalog_current">Current signed catalogue is installed.</string>
+</resources>

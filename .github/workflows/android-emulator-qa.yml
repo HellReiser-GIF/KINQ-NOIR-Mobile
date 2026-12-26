@@ -1,11 +1,11 @@
 name: Android + Android TV release emulator QA
 on:
   push:
-    branches: [qa/android-1.3-rc, release-prep/mobile-1.3.2]
+    branches: [qa/android-1.3-rc, release-prep/mobile-1.3.3]
   workflow_dispatch:
     inputs:
       candidate_tag:
-        description: "Optional authenticated draft tag (v1.3.2 or v1.3.2-rc.N) containing signed candidate APK"
+        description: "Optional authenticated draft tag (v1.3.3 or v1.3.3-rc.N) containing signed candidate APK"
         required: false
         type: string
       candidate_sha256:
@@ -40,6 +40,13 @@ jobs:
       - name: Self-test stable catalog generator
         shell: bash
         run: node qa/android/generate-stable-release-catalog.mjs --self-test
+      - name: Self-test signed strategy catalog tool and native recipes
+        shell: bash
+        run: |
+          node qa/sign-strategy-catalog.mjs --self-test
+          make -C app/src/main/cpp/byedpi
+          python3 qa/android/strategy-catalog-native.py app/src/main/cpp/byedpi/ciadpi app/src/main/assets/proxytest_strategies.list
+          make -C app/src/main/cpp/byedpi clean
       - name: Official Android build tools
         shell: bash
         run: |
@@ -56,7 +63,7 @@ jobs:
       - name: Retain unsigned universal build for authorized release maintainer
         uses: actions/upload-artifact@v4
         with:
-          name: KINQ-NOIR-Mobile-1.3.2-UNSIGNED-NOT-FOR-INSTALL
+          name: KINQ-NOIR-Mobile-1.3.3-UNSIGNED-NOT-FOR-INSTALL
           path: app/build/outputs/apk/release/*universal*unsigned.apk
           if-no-files-found: error
           retention-days: 7
@@ -118,7 +125,7 @@ jobs:
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'build-tools;35.0.0'
       # Signed draft stays private: device job downloads directly, never uploads it as an artifact.
-      - name: Optional exact signed draft APK and public 1.3.1 upgrade baseline
+      - name: Optional exact signed draft APK and public 1.3.2 upgrade baseline
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_tag != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -128,7 +135,7 @@ jobs:
         run: |
           source qa/android/sdk-env.sh
           qa/android/get-signed-candidate.sh
-      - name: Rebuild minified candidate plus original public 1.3.1 APK signed with same temporary QA key
+      - name: Rebuild minified candidate plus original public 1.3.2 APK signed with same temporary QA key
         if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.candidate_tag == '') }}
         shell: bash
         run: |

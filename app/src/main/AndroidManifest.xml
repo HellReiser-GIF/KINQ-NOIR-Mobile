@@ -56,6 +56,7 @@
             android:launchMode="singleTask">
         </activity>
 
+        <activity android:name=".activities.NoirServiceDiagnosticsActivity" android:exported="false" android:label="@string/noir_service_diagnostics" />
         <activity android:name=".activities.NoirUpdateActivity" android:exported="false" android:label="@string/noir_update_check" android:launchMode="singleTop" />
         <provider android:name=".utility.NoirUpdateProvider" android:authorities="${applicationId}.noirupdates" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/noir_update_paths" />

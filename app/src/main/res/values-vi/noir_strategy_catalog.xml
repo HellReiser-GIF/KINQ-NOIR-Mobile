@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_catalog_title">Danh mục chiến lược</string>
+    <string name="noir_catalog_unpublished">Danh mục có chữ ký chưa được công bố. Các chiến lược hiện có không thay đổi.</string>
+    <string name="noir_catalog_error">Không thể kiểm tra hoặc xác minh danh mục. Các chiến lược hiện có không thay đổi.</string>
+    <string name="noir_catalog_active">Danh mục có chữ ký số %1$d đang hoạt động.</string>
+    <string name="noir_catalog_bundled">Các chiến lược tích hợp có sẵn.</string>
+    <string name="noir_catalog_check">Kiểm tra danh mục</string>
+    <string name="noir_catalog_wait">Đang kiểm tra chữ ký và khả năng tương thích:</string>
+    <string name="noir_catalog_apply">Áp dụng danh mục</string>
+    <string name="noir_catalog_candidate">Danh mục %1$d: %2$d cấu hình cục bộ đã xác minh. Thêm vào danh sách chọn chiến lược và kiểm tra? Kết nối hiện tại sẽ không thay đổi.</string>
+    <string name="noir_catalog_saved">Đã lưu danh mục. Kết nối hiện tại không thay đổi.</string>
+    <string name="noir_catalog_restore">Quay về chiến lược tích hợp</string>
+    <string name="noir_catalog_restore_confirmation">Tắt cấu hình bổ sung của danh mục trong danh sách chọn và kiểm tra? Chiến lược đã chọn và kết nối đang hoạt động sẽ không thay đổi.</string>
+    <string name="noir_catalog_profile">Danh mục có chữ ký %1$d</string>
+    <string name="noir_catalog_current">Danh mục có chữ ký hiện tại đã được cài đặt.</string>
+</resources>

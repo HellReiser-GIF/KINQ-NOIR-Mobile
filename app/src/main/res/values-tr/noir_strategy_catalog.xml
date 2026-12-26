@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_catalog_title">Strateji kataloğu</string>
+    <string name="noir_catalog_unpublished">İmzalı katalog henüz yayımlanmadı. Mevcut stratejiler değişmedi.</string>
+    <string name="noir_catalog_error">Katalog denetimi veya doğrulaması başarısız oldu. Mevcut stratejiler değişmedi.</string>
+    <string name="noir_catalog_active">İmzalı #%1$d katalog etkin.</string>
+    <string name="noir_catalog_bundled">Yerleşik stratejiler kullanılabilir.</string>
+    <string name="noir_catalog_check">Kataloğu denetle</string>
+    <string name="noir_catalog_wait">İmza ve uyumluluk denetleniyor:</string>
+    <string name="noir_catalog_apply">Kataloğu uygula</string>
+    <string name="noir_catalog_candidate">Katalog #%1$d: %2$d doğrulanmış yerel seçenek. Strateji seçimine ve testlere eklensin mi? Mevcut bağlantı değişmez.</string>
+    <string name="noir_catalog_saved">Katalog kaydedildi. Mevcut bağlantı değişmedi.</string>
+    <string name="noir_catalog_restore">Yerleşik stratejilere dön</string>
+    <string name="noir_catalog_restore_confirmation">Seçim ve testlerde ek katalog seçenekleri devre dışı bırakılsın mı? Seçili strateji ve etkin bağlantı değişmez.</string>
+    <string name="noir_catalog_profile">İmzalı katalog %1$d</string>
+    <string name="noir_catalog_current">Güncel imzalı katalog yüklü.</string>
+</resources>

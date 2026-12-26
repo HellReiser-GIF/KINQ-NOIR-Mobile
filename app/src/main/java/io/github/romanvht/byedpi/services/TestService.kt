@@ -368,7 +368,10 @@ class TestService : Service() {
             else assets.open("proxytest_strategies.list").bufferedReader().use { it.readText() }
             val parsed = content.replace("{sni}", "\"${sniValue}\"").lines()
                 .map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.distinct()
-            if (!userCommands) NoirProfiles.testCommands(parsed, targetScope.builtinLimit) else parsed
+            if (!userCommands) {
+                val bundled=NoirProfiles.testCommands(parsed,targetScope.builtinLimit)
+                NoirStrategyCatalog.prioritize(bundled,NoirStrategyCatalogStore(this).commands(),targetScope.builtinLimit)
+            } else parsed
         }
         val host = prefs.getStringNotNull("byedpi_proxy_ip", "127.0.0.1")
         val port = prefs.getIntStringNotNull("byedpi_proxy_port", 1080)

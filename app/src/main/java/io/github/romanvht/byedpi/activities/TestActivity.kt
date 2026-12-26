@@ -163,6 +163,11 @@ class TestActivity : BaseActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
+            R.id.action_noir_service_diagnostics -> {
+                if (!isTesting) startActivity(Intent(this, NoirServiceDiagnosticsActivity::class.java))
+                else Toast.makeText(this, R.string.test_unavailable, Toast.LENGTH_SHORT).show()
+                true
+            }
             R.id.action_copy_log -> {
                 copyLog()
                 true
