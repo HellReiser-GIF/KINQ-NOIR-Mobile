@@ -1,6 +1,6 @@
 # Android release gate (phone + Android TV)
 
-QA branch push builds and exercises version 1.3.3/code133 with the disposable QA signer. Manual dispatch may request the exact signed private draft (v1.3.3 or RC) and must supply its real SHA256. A denied private draft causes an explicit blocked run, never extra token permissions or a silent fallback. Future releases must update expected version and draft tag. The workflow never publishes.
+QA branch push builds and exercises version 1.3.4/code134 with the disposable QA signer. Manual dispatch may request the exact signed private draft (v1.3.4 or RC) and must supply its real SHA256. A denied private draft causes an explicit blocked run, never extra token permissions or a silent fallback. Future releases must update expected version and draft tag. The workflow never publishes.
 
 ## Runtime matrix and evidence
 
@@ -29,6 +29,6 @@ and a separate QA-signed 1.3.1→1.3.2 HTTPS in-app upgrade succeeded by user co
 uses a distinct package and certificate, and it does not prove a production-signed upgrade or another
 physical TV test.
 
-### 1.3.3 candidate additions (not published)
+### 1.3.3 historical QA additions
 
 Full device QA opens the separate YouTube/Discord diagnostics and checks the refusal to use an unknown engine route; it then focuses the dedicated strategy catalog button via D-pad and checks the honest unpublished state, or declines the network check if a production trust anchor has been provisioned. Catalog cryptography and all supported native recipes have their own bounded, local fixture tests; no production key or live provider action is required. The exact signed public 1.3.2 APK is the fixed compatibility baseline. The standard emulator run verifies its digest and original certificate before QA re-signing. The optional draft run uses the production-signed 1.3.2 and candidate APKs unchanged. A 1.3.2 run does not substitute for a full 1.3.3 soak.
