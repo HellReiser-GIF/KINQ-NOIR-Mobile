@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_service_diagnostics">YouTube және Discord диагностикасы</string>
+    <string name="noir_service_explanation">Әр сервиске төрт ашық мекенжай, әрқайсысына 7 секундқа дейін және бір мезгілде ең көбі екі сұрау. VPN, стратегиялар мен параметрлер өзгермейді. Кірусіз және медианы жүктемей TLS/HTTP тақырыптары және бір WebSocket Upgrade тексеріледі.</string>
+    <string name="noir_service_baseline">Тікелей бастапқы тексеріс (жергілікті SOCKS жоқ)</string>
+    <string name="noir_service_check_youtube">YouTube тексеру</string>
+    <string name="noir_service_check_discord">Discord тексеру</string>
+    <string name="noir_service_busy">Стратегия сынағы аяқталғанша күтіңіз.</string>
+    <string name="noir_service_route_unknown">Белсенді жергілікті SOCKS мекенжайы расталмаған. Сұрау жіберілген жоқ. Тікелей бастапқы тексерісті таңдауға болады.</string>
+    <string name="noir_service_direct">Қолданбаның тікелей жолы; басқа қолданбалар тексерілмейді.</string>
+    <string name="noir_service_proxy">Ағымдағы жергілікті SOCKS, қолданбаның DNS жүйесі; басқа қолданбалар тексерілмейді.</string>
+    <string name="noir_service_running">Тексерілуде: %1$s</string>
+    <string name="noir_service_route_changed">Тексеру кезінде жол өзгерді. Нәтижелер жойылды.</string>
+    <string name="noir_service_cancelled">Тексеру тоқтатылды. Ішінара нәтижелер сақталмады.</string>
+    <string name="noir_service_youtube_site">YouTube: сайт</string>
+    <string name="noir_service_youtube_connectivity">YouTube: HTTP сұрауы</string>
+    <string name="noir_service_youtube_cdn">YouTube: суреттер CDN</string>
+    <string name="noir_service_youtube_redirector">YouTube: бейне бағыттаушы (TLS/HTTP)</string>
+    <string name="noir_service_discord_web">Discord: сайт</string>
+    <string name="noir_service_discord_discovery">Discord: ашық Gateway API</string>
+    <string name="noir_service_discord_gateway">Discord: Gateway WebSocket</string>
+    <string name="noir_service_discord_cdn">Discord: медиа CDN (TLS/HTTP)</string>
+    <string name="noir_service_https_response">HTTPS жауап береді</string>
+    <string name="noir_service_http_error">HTTP жауабы (сервер қатесі)</string>
+    <string name="noir_service_ws_ok">WebSocket Upgrade 101 расталды; кіру тексерілмеді</string>
+    <string name="noir_service_ws_rejected">HTTP жауабы; WebSocket расталмады</string>
+    <string name="noir_service_timeout">Күту уақыты аяқталды</string>
+    <string name="noir_service_dns">DNS қатесі</string>
+    <string name="noir_service_tls">TLS / сертификат қатесі</string>
+    <string name="noir_service_restricted">Ашық емес мекенжай; сұрау жіберілмеді</string>
+    <string name="noir_service_protocol">Жарамсыз протокол жауабы</string>
+    <string name="noir_service_network">Қосылу сәтсіз аяқталды</string>
+    <string name="noir_service_code_time">Код %1$s / %2$s мс</string>
+    <string name="noir_service_limits">HTTP 4xx/5xx немесе қайта бағыттаулар тек көлік деңгейінің жауабын растайды, сервистің жұмысын емес. Уақыт тақырыптарға дейін өлшенеді, бейне өткізу жылдамдығын көрсетпейді. KINQ NOIR өз VPN желісінен шығарылған; жергілікті SOCKS нәтижелері басқа қолданбалардың бағытын дәлелдемейді.</string>
+    <string name="noir_service_manual_youtube">YouTube: ойнату / буферлеу тексерілмеді. Өз қолданбаңызда көруге рұқсатыңыз бар бейнені таңдалған сапада 60 секунд ойнатыңыз. Ойнатудың басталуын және тоқтауларын қолмен белгілеңіз. HTTPS және бейне бағыттаушы ағынның жұмысын дәлелдемейді.</string>
+    <string name="noir_service_manual_discord">Discord: чат / дауыс (UDP) / ағын тексерілмеді. Өз қолданбаңызда чатты ашыңыз, рұқсатыңыз бар дауыс арнасына қосылыңыз және дыбысты, рұқсат етілген ағынды бөлек тексеріңіз. WebSocket Upgrade кіруді немесе UDP жұмысын дәлелдемейді. Біз аккаунттарға кірмейміз және қоңырауларды жазбаймыз.</string>
+</resources>

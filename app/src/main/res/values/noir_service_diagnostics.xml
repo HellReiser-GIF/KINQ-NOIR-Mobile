@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+<resources>
     <string name="noir_service_diagnostics">Диагностика YouTube и Discord</string>
     <string name="noir_service_explanation">Четыре публичные цели на сервис, до 7 с на цель, не более двух одновременно. Проверка не меняет VPN, стратегии и настройки. Только TLS/HTTP-заголовки и один WebSocket Upgrade без авторизации или загрузки медиаданных.</string>
     <string name="noir_service_baseline">Прямая базовая проверка (без локального SOCKS)</string>

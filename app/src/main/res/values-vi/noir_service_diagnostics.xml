@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_service_diagnostics">Chẩn đoán YouTube và Discord</string>
+    <string name="noir_service_explanation">Bốn điểm cuối công khai cho mỗi dịch vụ, tối đa 7 giây mỗi điểm và không quá hai yêu cầu đồng thời. Không thay đổi VPN, chiến lược hay cài đặt. Chỉ kiểm tra tiêu đề TLS/HTTP và một WebSocket Upgrade, không đăng nhập hoặc tải nội dung đa phương tiện.</string>
+    <string name="noir_service_baseline">Kiểm tra trực tiếp cơ sở (không dùng SOCKS cục bộ)</string>
+    <string name="noir_service_check_youtube">Kiểm tra YouTube</string>
+    <string name="noir_service_check_discord">Kiểm tra Discord</string>
+    <string name="noir_service_busy">Chờ kiểm tra chiến lược hoàn tất.</string>
+    <string name="noir_service_route_unknown">Chưa xác nhận điểm cuối SOCKS cục bộ đang hoạt động. Chưa gửi yêu cầu. Bạn có thể chủ động chọn kiểm tra trực tiếp cơ sở.</string>
+    <string name="noir_service_direct">Đường kết nối trực tiếp của ứng dụng; không kiểm tra ứng dụng khác.</string>
+    <string name="noir_service_proxy">SOCKS cục bộ hiện tại, DNS của ứng dụng; không kiểm tra ứng dụng khác.</string>
+    <string name="noir_service_running">Đang kiểm tra: %1$s</string>
+    <string name="noir_service_route_changed">Đường kết nối thay đổi trong khi kiểm tra. Đã loại bỏ kết quả.</string>
+    <string name="noir_service_cancelled">Đã hủy kiểm tra. Không lưu kết quả từng phần.</string>
+    <string name="noir_service_youtube_site">YouTube: trang web</string>
+    <string name="noir_service_youtube_connectivity">YouTube: yêu cầu HTTP</string>
+    <string name="noir_service_youtube_cdn">YouTube: CDN hình ảnh</string>
+    <string name="noir_service_youtube_redirector">YouTube: chuyển hướng video (TLS/HTTP)</string>
+    <string name="noir_service_discord_web">Discord: trang web</string>
+    <string name="noir_service_discord_discovery">Discord: Gateway API công khai</string>
+    <string name="noir_service_discord_gateway">Discord: Gateway WebSocket</string>
+    <string name="noir_service_discord_cdn">Discord: CDN đa phương tiện (TLS/HTTP)</string>
+    <string name="noir_service_https_response">HTTPS phản hồi</string>
+    <string name="noir_service_http_error">Phản hồi HTTP (lỗi máy chủ)</string>
+    <string name="noir_service_ws_ok">Đã xác minh WebSocket Upgrade 101; chưa kiểm tra đăng nhập</string>
+    <string name="noir_service_ws_rejected">Phản hồi HTTP; chưa xác minh WebSocket</string>
+    <string name="noir_service_timeout">Hết thời gian chờ</string>
+    <string name="noir_service_dns">Lỗi DNS</string>
+    <string name="noir_service_tls">Lỗi TLS / chứng chỉ</string>
+    <string name="noir_service_restricted">Địa chỉ không công khai; không gửi yêu cầu</string>
+    <string name="noir_service_protocol">Phản hồi giao thức không hợp lệ</string>
+    <string name="noir_service_network">Kết nối thất bại</string>
+    <string name="noir_service_code_time">Mã %1$s / %2$s ms</string>
+    <string name="noir_service_limits">HTTP 4xx/5xx hoặc chuyển hướng chỉ xác nhận phản hồi truyền tải, không xác nhận dịch vụ hoạt động. Thời gian tính đến tiêu đề, không phải tốc độ video. KINQ NOIR không đi qua VPN của chính nó; kết quả SOCKS cục bộ không chứng minh ứng dụng khác được định tuyến.</string>
+    <string name="noir_service_manual_youtube">YouTube: chưa kiểm tra phát video / bộ đệm. Trong ứng dụng của bạn, phát video mà bạn có quyền xem ở chất lượng đã chọn trong 60 giây. Ghi lại thời điểm bắt đầu phát và các lần dừng. HTTPS và chuyển hướng video không chứng minh luồng hoạt động.</string>
+    <string name="noir_service_manual_discord">Discord: chưa kiểm tra trò chuyện / thoại (UDP) / phát trực tiếp. Trong ứng dụng của bạn, mở cuộc trò chuyện, tham gia kênh thoại mà bạn có quyền truy cập, sau đó kiểm tra âm thanh và luồng được phép riêng biệt. WebSocket Upgrade không chứng minh đăng nhập hoặc UDP. Chúng tôi không truy cập tài khoản hoặc ghi âm cuộc gọi.</string>
+</resources>

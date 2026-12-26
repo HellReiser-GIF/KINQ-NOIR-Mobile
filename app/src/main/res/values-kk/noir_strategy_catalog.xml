@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_catalog_title">Стратегиялар каталогы</string>
+    <string name="noir_catalog_unpublished">Қолтаңбасы бар каталог әлі жарияланған жоқ. Қолданыстағы стратегиялар өзгермейді.</string>
+    <string name="noir_catalog_error">Каталогты тексеру немесе қолтаңбасын растау сәтсіз аяқталды. Қолданыстағы стратегиялар өзгермейді.</string>
+    <string name="noir_catalog_active">Қолтаңбасы бар №%1$d каталог белсенді.</string>
+    <string name="noir_catalog_bundled">Кірістірілген стратегиялар қолжетімді.</string>
+    <string name="noir_catalog_check">Каталогты тексеру</string>
+    <string name="noir_catalog_wait">Қолтаңба мен үйлесімділік тексерілуде:</string>
+    <string name="noir_catalog_apply">Каталогты қолдану</string>
+    <string name="noir_catalog_candidate">№%1$d каталог: %2$d расталған жергілікті нұсқа. Стратегия таңдау тізіміне және сынақтарға қосу керек пе? Ағымдағы қосылым өзгермейді.</string>
+    <string name="noir_catalog_saved">Каталог сақталды. Ағымдағы қосылым өзгермейді.</string>
+    <string name="noir_catalog_restore">Кірістірілген стратегияларға қайту</string>
+    <string name="noir_catalog_restore_confirmation">Таңдау тізімінде және сынақтарда қосымша каталог нұсқаларын өшіру керек пе? Таңдалған стратегия мен белсенді қосылым өзгермейді.</string>
+    <string name="noir_catalog_profile">Қолтаңбасы бар каталог %1$d</string>
+    <string name="noir_catalog_current">Қолтаңбасы бар ағымдағы каталог орнатылған.</string>
+</resources>
