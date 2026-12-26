@@ -8,4 +8,6 @@
     <string name="noir_scope_both_full">YouTube + Discord — полный перебор</string>
     <string name="noir_scope_active">Мои списки доменов — полный перебор</string>
     <string name="noir_test_reachability_disclaimer">HTTPS-проверка показывает доступность страниц и API, а не качество видео, звонков или UDP. Полный перебор может занять несколько минут. Результаты зависят от текущей сети.</string>
+    <string name="noir_best_strategy">Применить лучший профиль</string>
+    <string name="noir_best_strategy_confirmation">Этот профиль прошёл все выбранные HTTPS-проверки. Результат зависит от текущей сети. Применить профиль?\n\n%1$s</string>
 </resources>

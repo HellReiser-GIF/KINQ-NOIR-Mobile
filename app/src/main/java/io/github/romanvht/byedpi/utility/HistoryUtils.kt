@@ -22,7 +22,7 @@ class HistoryUtils(context: Context) {
 
         if (search == null) {
             history.add(0, Command(command))
-            if (history.size > maxHistorySize) {
+            if (unpinned.size + 1 > maxHistorySize) {
                 if (unpinned.isNotEmpty()) {
                     history.remove(unpinned.last())
                 }

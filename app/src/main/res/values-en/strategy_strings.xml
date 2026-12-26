@@ -8,4 +8,6 @@
     <string name="noir_scope_both_full">YouTube + Discord — extended test</string>
     <string name="noir_scope_active">My domain lists — extended test</string>
     <string name="noir_test_reachability_disclaimer">HTTPS checks indicate reachability of pages and APIs, not video, voice calls or UDP quality. Extended testing may take several minutes. Results depend on the current network.</string>
+    <string name="noir_best_strategy">Apply best tested profile</string>
+    <string name="noir_best_strategy_confirmation">This profile passed every selected HTTPS check. Results depend on the current network. Apply it?\n\n%1$s</string>
 </resources>

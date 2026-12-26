@@ -55,6 +55,7 @@ class TestActivity : BaseActivity() {
     private lateinit var progressTextView: TextView
     private lateinit var disclaimerTextView: TextView
     private lateinit var startStopButton: MaterialButton
+    private lateinit var recommendationButton: MaterialButton
     private lateinit var strategyAdapter: StrategyResultAdapter
     private lateinit var cmdHistoryUtils: HistoryUtils
 
@@ -77,6 +78,26 @@ class TestActivity : BaseActivity() {
         cmdHistoryUtils = HistoryUtils(this)
         strategiesRecyclerView = findViewById(R.id.strategiesRecyclerView)
         startStopButton = findViewById(R.id.startStopButton)
+        recommendationButton = findViewById(R.id.recommendationButton)
+        recommendationButton.setOnClickListener {
+            val state = TestService.state.value
+            val best = if (!state.isRunning && !state.failed && !state.wasInterrupted && requestedCommands == null)
+                StrategyResult.bestVerified(state.strategies) else null
+            if (best != null) {
+                AlertDialog.Builder(this)
+                    .setTitle(R.string.noir_best_strategy)
+                    .setMessage(getString(R.string.noir_best_strategy_confirmation, best.command))
+                    .setPositiveButton(R.string.cmd_history_apply) { _, _ ->
+                        val latest = TestService.state.value
+                        if (!latest.isRunning && !latest.failed && !latest.wasInterrupted &&
+                            StrategyResult.bestVerified(latest.strategies)?.command == best.command) {
+                            addToHistory(best.command)
+                        }
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+        }
         progressTextView = findViewById(R.id.progressTextView)
         disclaimerTextView = findViewById(R.id.disclaimerTextView)
 
@@ -204,6 +225,9 @@ class TestActivity : BaseActivity() {
 
         startStopButton.text = getString(if (state.isRunning) R.string.test_stop else R.string.test_start)
         startStopButton.isEnabled = !state.isStopping
+        val recommendation = if (!state.isRunning && !state.failed && !state.wasInterrupted && requestedCommands == null)
+            StrategyResult.bestVerified(state.strategies) else null
+        recommendationButton.visibility = if (recommendation != null) View.VISIBLE else View.GONE
         if (state.isRunning) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 

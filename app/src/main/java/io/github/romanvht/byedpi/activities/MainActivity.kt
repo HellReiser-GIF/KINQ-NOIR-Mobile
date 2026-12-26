@@ -528,14 +528,15 @@ class MainActivity : BaseActivity() {
 
     private fun seedMobileProfiles() {
         val preferences = getPreferences()
-        if (preferences.getBoolean("noir_profiles_v12", false)) return
+        if (preferences.getBoolean("noir_profiles_v132", false)) return
         val items = assets.open("proxytest_strategies.list").bufferedReader().use { it.readLines() }
         val history = historyUtils.getHistory()
         // Add new built-in choices without altering the active command, user labels or pins.
-        historyUtils.saveHistory(NoirProfiles.mergeInitial(history, items))
+        historyUtils.saveHistory(NoirProfiles.mergeInitial(history, items, preferences.getBoolean("noir_profiles_v12", false)))
         preferences.edit {
             putBoolean("noir_profiles_initialized", true)
             putBoolean("noir_profiles_v12", true)
+            putBoolean("noir_profiles_v132", true)
         }
     }
 
