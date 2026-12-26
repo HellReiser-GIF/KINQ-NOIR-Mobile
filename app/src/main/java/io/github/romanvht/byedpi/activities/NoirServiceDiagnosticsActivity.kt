@@ -77,7 +77,12 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
                     status.text = label
                     val name = if (service == NoirService.YOUTUBE) "YouTube" else "Discord"
                     val time = java.text.DateFormat.getDateTimeInstance().format(java.util.Date())
-                    reports[service] = "$name · $time\n$label\n\n" + rows.joinToString("\n\n") { row -> format(row) }
+                    val hostCount = rows.map { it.target.host }.distinct().size
+                    val responding = rows.filter { it.httpStatus != null }.map { it.target.host }.distinct().size
+                    val wss = rows.filter { it.target.websocket }
+                    val summary = getString(R.string.noir_service_summary, responding, hostCount, rows.count { it.status == "ok" }, rows.size - wss.size, rows.count { it.status == "http-error" })
+                    val websocket = if (wss.isNotEmpty()) " · WSS ${wss.count { it.status == "ws-ok" }}/${wss.size}" else ""
+                    reports[service] = "$name · $time\n$label\n$summary$websocket\n\n" + rows.joinToString("\n\n") { row -> format(row) }
                     renderReports()
                 }
             } catch (e: CancellationException) {
@@ -104,7 +109,8 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
             "discord-web" -> R.string.noir_service_discord_web
             "discord-discovery" -> R.string.noir_service_discord_discovery
             "discord-gateway" -> R.string.noir_service_discord_gateway
-            else -> R.string.noir_service_discord_cdn
+            "discord-cdn" -> R.string.noir_service_discord_cdn
+            else -> null
         }
         val outcome = when (row.status) {
             "ok" -> R.string.noir_service_https_response
@@ -118,7 +124,7 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
             "protocol-error" -> R.string.noir_service_protocol
             else -> R.string.noir_service_network
         }
-        return getString(label) + "\n" + row.target.endpoint + "\n" +
+        return (label?.let { getString(it) } ?: row.target.host) + "\n" + row.target.endpoint + "\n" +
             getString(outcome) + " · " + getString(R.string.noir_service_code_time, row.httpStatus?.toString() ?: "—", row.elapsedMs?.toString() ?: "—")
     }
 

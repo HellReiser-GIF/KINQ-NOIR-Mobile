@@ -515,11 +515,11 @@ class QA:
         # remaining screens on the old version if candidate installation or presentation fails.
         self.force_restart();shell('am','force-stop',PKG)
         raw=adb('install','-r',file,timeout=80);assert 'Success' in raw,raw
-        info=shell('dumpsys','package',PKG);assert 'versionCode=133' in info and 'versionName=1.3.3' in info,'Installed app does not match signed candidate'
+        info=shell('dumpsys','package',PKG);assert 'versionCode=134' in info and 'versionName=1.3.4' in info,'Installed app does not match signed candidate'
         self.launch();self.wait(id_is('status_button_card'),desc='candidate main after upgrade');self.assert_form()
         t=self.tree();assert t.find(text_is('Choose your interface','Выберите интерфейс')) is None
-        assert t.find(text_is('ANDROID TV / 1.3.3' if self.tv else 'MOBILE / 1.3.3')) is not None, 'Dashboard version does not match APK version'
-        self.capture('candidate-upgrade-main',t);self.note('1.3.2-to-1.3.3-upgrade',version='133 / 1.3.3',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
+        assert t.find(text_is('ANDROID TV / 1.3.4' if self.tv else 'MOBILE / 1.3.4')) is not None, 'Dashboard version does not match APK version'
+        self.capture('candidate-upgrade-main',t);self.note('1.3.3-to-1.3.4-upgrade',version='134 / 1.3.4',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
         if baseline_theme is not None:
             self.run_step('theme-upgrade-persistence',lambda:self.settings_theme(check_only=True,expected_values=(baseline_theme,)))
         else:self.note('theme-upgrade-persistence','fail',details='No reliable baseline theme value was observable')
@@ -530,9 +530,9 @@ class QA:
         # Targeted troubleshooting is not evidence of full candidate qualification.
         if file:
             shell('am','force-stop',PKG);raw=adb('install','-r',file,timeout=80);assert 'Success' in raw,raw
-        info=shell('dumpsys','package',PKG);assert 'versionCode=133' in info and 'versionName=1.3.3' in info
+        info=shell('dumpsys','package',PKG);assert 'versionCode=134' in info and 'versionName=1.3.4' in info
         self.launch();self.wait(id_is('status_button_card'),desc='candidate main for targeted checks');self.assert_form();self.capture('targeted-candidate-main')
-        self.note('targeted-candidate-identity',version='133 / 1.3.3')
+        self.note('targeted-candidate-identity',version='134 / 1.3.4')
         if self.tv:
             self.run_step('domain-lists',self.domain_list_dialog)
             # Reproduce prior focus state after coming back from the Telegram screen.
@@ -541,7 +541,7 @@ class QA:
         else:self.run_step('updater',self.update_check)
         self.run_step('service-diagnostics',self.service_diagnostics)
         self.run_step('strategy-catalog',self.strategy_catalog)
-        self.note('targeted-regression-only','warning',details='No VPN soak repeated; this run establishes only listed regression checks. Full 1.3.3 qualification is required.')
+        self.note('targeted-regression-only','warning',details='No VPN soak repeated; this run establishes only listed regression checks. Full 1.3.4 qualification is required.')
     def crashes(self):
         logs=adb('logcat','-d','-b','all','-v','threadtime',timeout=25);(self.out/'logcat-app-session.txt').write_text(logs)
         bad=[];lines=logs.splitlines()

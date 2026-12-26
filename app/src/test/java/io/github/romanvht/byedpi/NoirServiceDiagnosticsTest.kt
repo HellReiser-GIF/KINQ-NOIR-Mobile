@@ -10,9 +10,12 @@ class NoirServiceDiagnosticsTest {
     @Test fun targetsSeparateServiceAndHaveOneExplicitWss() {
         val yt = NoirServiceDiagnostics.targets(NoirService.YOUTUBE)
         val discord = NoirServiceDiagnostics.targets(NoirService.DISCORD)
-        assertEquals(4, yt.size)
-        assertEquals(4, discord.size)
-        assertEquals(8, (yt + discord).map { it.id }.distinct().size)
+        assertEquals(15, yt.size)
+        assertEquals(13, discord.size)
+        assertEquals(28, (yt + discord).map { it.id }.distinct().size)
+        assertEquals(14, yt.map { it.host }.distinct().size)
+        assertEquals(12, discord.map { it.host }.distinct().size)
+        assertTrue((yt + discord).all { it.path.startsWith("/") && !it.path.startsWith("//") })
         assertTrue(yt.none { it.websocket })
         assertEquals("wss://gateway.discord.gg/?v=10&encoding=json", discord.single { it.websocket }.endpoint)
     }

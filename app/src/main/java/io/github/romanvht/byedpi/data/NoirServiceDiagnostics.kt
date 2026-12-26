@@ -26,14 +26,34 @@ object NoirServiceDiagnostics {
         NoirService.YOUTUBE -> listOf(
             NoirServiceTarget("youtube-site", "www.youtube.com", "/"),
             NoirServiceTarget("youtube-connectivity", "www.youtube.com", "/generate_204"),
+            NoirServiceTarget("youtube-root", "youtube.com", "/"),
+            NoirServiceTarget("youtube-mobile", "m.youtube.com", "/"),
+            NoirServiceTarget("youtube-short", "youtu.be", "/"),
+            NoirServiceTarget("youtube-embed", "www.youtube-nocookie.com", "/"),
+            NoirServiceTarget("youtube-api", "youtube.googleapis.com", "/youtube/v3/videos?part=id"),
+            NoirServiceTarget("youtube-app-api", "youtubei.googleapis.com", "/"),
             NoirServiceTarget("youtube-image-cdn", "i.ytimg.com", "/"),
+            NoirServiceTarget("youtube-image-alt", "i9.ytimg.com", "/"),
+            NoirServiceTarget("youtube-static", "s.ytimg.com", "/"),
+            NoirServiceTarget("youtube-avatars", "yt3.ggpht.com", "/"),
+            NoirServiceTarget("youtube-avatars-alt", "yt3.googleusercontent.com", "/"),
             NoirServiceTarget("youtube-video-redirector", "redirector.googlevideo.com", "/"),
+            NoirServiceTarget("youtube-video-manifest", "manifest.googlevideo.com", "/"),
         )
         NoirService.DISCORD -> listOf(
             NoirServiceTarget("discord-web", "discord.com", "/"),
             NoirServiceTarget("discord-discovery", "discord.com", "/api/v10/gateway"),
             NoirServiceTarget("discord-gateway", "gateway.discord.gg", "/?v=10&encoding=json", true),
-            NoirServiceTarget("discord-cdn", "cdn.discordapp.com", "/"),
+            NoirServiceTarget("discord-cdn", "cdn.discordapp.com", "/embed/avatars/0.png"),
+            NoirServiceTarget("discord-media", "media.discordapp.net", "/"),
+            NoirServiceTarget("discord-image-proxy-1", "images-ext-1.discordapp.net", "/"),
+            NoirServiceTarget("discord-image-proxy-2", "images-ext-2.discordapp.net", "/"),
+            NoirServiceTarget("discord-updates", "updates.discord.com", "/"),
+            NoirServiceTarget("discord-invites", "discord.gg", "/"),
+            NoirServiceTarget("discord-legacy", "discordapp.com", "/"),
+            NoirServiceTarget("discord-download", "stable.dl2.discordapp.net", "/"),
+            NoirServiceTarget("discord-attachments", "discord-attachments-uploads-prd.storage.googleapis.com", "/"),
+            NoirServiceTarget("discord-status", "discordstatus.com", "/"),
         )
     }
 

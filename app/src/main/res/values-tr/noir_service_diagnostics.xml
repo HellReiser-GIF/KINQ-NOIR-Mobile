@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="noir_service_diagnostics">YouTube ve Discord tanılama</string>
-    <string name="noir_service_explanation">Her hizmet için dört genel uç nokta, her biri en fazla 7 saniye ve aynı anda en fazla iki istek. VPN, stratejiler ve ayarlar değişmez. Giriş ve medya indirme olmadan yalnızca TLS/HTTP başlıkları ve bir WebSocket Upgrade denetlenir.</string>
+    <string name="noir_service_explanation">YouTube: 14 alan adı / 15 uç nokta; Discord: 12 alan adı / 13 uç nokta, her biri en fazla 7 saniye ve aynı anda en fazla iki istek. VPN, stratejiler ve ayarlar değişmez. Giriş ve medya indirme olmadan yalnızca TLS/HTTP başlıkları ve bir WebSocket Upgrade denetlenir.</string>
     <string name="noir_service_baseline">Doğrudan temel denetim (yerel SOCKS yok)</string>
     <string name="noir_service_check_youtube">YouTube denetle</string>
     <string name="noir_service_check_discord">Discord denetle</string>
@@ -21,7 +21,7 @@
     <string name="noir_service_discord_gateway">Discord: Gateway WebSocket</string>
     <string name="noir_service_discord_cdn">Discord: medya CDN (TLS/HTTP)</string>
     <string name="noir_service_https_response">HTTPS yanıt veriyor</string>
-    <string name="noir_service_http_error">HTTP yanıtı (sunucu hatası)</string>
+    <string name="noir_service_http_error">HTTP 4xx/5xx (aktarım yanıtı)</string>
     <string name="noir_service_ws_ok">WebSocket Upgrade 101 doğrulandı; oturum açma test edilmedi</string>
     <string name="noir_service_ws_rejected">HTTP yanıtı; WebSocket doğrulanmadı</string>
     <string name="noir_service_timeout">Zaman aşımı</string>
@@ -34,4 +34,5 @@
     <string name="noir_service_limits">HTTP 4xx/5xx veya yönlendirmeler yalnızca aktarım yanıtını doğrular, hizmetin işlevselliğini değil. Süre başlıklara kadar ölçülür; video aktarım hızını göstermez. KINQ NOIR kendi VPN bağlantısından hariç tutulur; yerel SOCKS sonuçları diğer uygulamaların yönlendirmesini kanıtlamaz.</string>
     <string name="noir_service_manual_youtube">YouTube: oynatma / arabelleğe alma test edilmedi. Kendi istemcinizde izleme yetkiniz olan bir videoyu seçtiğiniz kalitede 60 saniye oynatın. Başlangıcı ve duraklamaları kendiniz kaydedin. HTTPS ve video yönlendiricisi akışın çalıştığını kanıtlamaz.</string>
     <string name="noir_service_manual_discord">Discord: sohbet / ses (UDP) / yayın test edilmedi. Kendi istemcinizde sohbeti açın, erişim yetkiniz olan bir ses kanalına katılın ve sesi ve izinli yayını ayrı ayrı denetleyin. WebSocket Upgrade oturum açmayı veya UDP bağlantısını kanıtlamaz. Hesaplara erişmiyoruz ve aramaları kaydetmiyoruz.</string>
+    <string name="noir_service_summary">Aktarım yanıtı: %1$d/%2$d alan adı · HTTPS 2xx/3xx: %3$d/%4$d · HTTP 4xx/5xx: %5$d</string>
 </resources>

@@ -1,13 +1,13 @@
-# Service diagnostics (1.3.3)
+# Service diagnostics (1.3.4 candidate)
 
 Open the overflow menu on the phone or Android TV main screen or strategy
 test screen and choose **YouTube and Discord diagnostics**. Both service
-buttons request the four fixed public endpoints listed below; neither
-changes VPN, native engine strategies, DNS, lists, or accounts.
-
-- YouTube: website, generate_204, image CDN, video redirector TLS/HTTP.
-- Discord: website, public Gateway discovery HTTP endpoint, validated
-  WebSocket Upgrade (HTTP 101 + RFC6455 challenge), media CDN TLS/HTTP.
+buttons request 15 fixed public YouTube endpoints (14 distinct domains)
+or 13 Discord endpoints (12 distinct domains). Neither changes VPN,
+native engine strategies, DNS, lists, or accounts.
+See [expanded target list and interpretation](EXPANDED-DIAGNOSTICS-1.3.4.md).
+The separate validated WebSocket Upgrade (HTTP 101 + RFC6455 challenge)
+is retained.
 
 Every target has a seven-second total deadline. At most two workers
 operate at a time; a bounded executor prevents unbounded queue growth

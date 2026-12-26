@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="noir_service_diagnostics">Диагностика YouTube и Discord</string>
-    <string name="noir_service_explanation">Четыре публичные цели на сервис, до 7 с на цель, не более двух одновременно. Проверка не меняет VPN, стратегии и настройки. Только TLS/HTTP-заголовки и один WebSocket Upgrade без авторизации или загрузки медиаданных.</string>
+    <string name="noir_service_explanation">YouTube: 14 доменов / 15 целей; Discord: 12 доменов / 13 целей, до 7 с на цель, не более двух одновременно. Проверка не меняет VPN, стратегии и настройки. Только TLS/HTTP-заголовки и один WebSocket Upgrade без авторизации или загрузки медиаданных.</string>
     <string name="noir_service_baseline">Прямая базовая проверка (без локального SOCKS)</string>
     <string name="noir_service_check_youtube">Проверить YouTube</string>
     <string name="noir_service_check_discord">Проверить Discord</string>
@@ -21,7 +21,7 @@
     <string name="noir_service_discord_gateway">Discord: Gateway WebSocket</string>
     <string name="noir_service_discord_cdn">Discord: CDN медиа (TLS/HTTP)</string>
     <string name="noir_service_https_response">HTTPS отвечает</string>
-    <string name="noir_service_http_error">HTTP-ответ (ошибка сервера)</string>
+    <string name="noir_service_http_error">HTTP 4xx/5xx (транспорт отвечает)</string>
     <string name="noir_service_ws_ok">WebSocket Upgrade 101 подтверждён; вход не проверен</string>
     <string name="noir_service_ws_rejected">Ответ HTTP; WebSocket не подтверждён</string>
     <string name="noir_service_timeout">Тайм-аут</string>
@@ -34,4 +34,5 @@
     <string name="noir_service_limits">HTTP 4xx/5xx или редирект показывает ответ транспорта, а не исправность сервиса. Время — до заголовков, не скорость видео. Приложение KINQ NOIR исключено из собственного VPN; результаты SOCKS не доказывают работу маршрутизации других приложений.</string>
     <string name="noir_service_manual_youtube">YouTube: видео / буферизация — не проверено. В своём клиенте откройте разрешённое вам видео, выберите качество и смотрите 60 секунд: отметьте начало воспроизведения и паузы вручную. HTTPS и редиректор не доказывают поток.</string>
     <string name="noir_service_manual_discord">Discord: чат / голос (UDP) / трансляции — не проверено. В своём клиенте откройте чат, подключитесь к доступному голосовому каналу и отдельно проверьте звук и просмотр разрешённой трансляции. Даже WebSocket Upgrade не доказывает вход или UDP. Мы не входим в аккаунт и не записываем звонки.</string>
+    <string name="noir_service_summary">Ответ транспорта: %1$d/%2$d доменов · HTTPS 2xx/3xx: %3$d/%4$d · HTTP 4xx/5xx: %5$d</string>
 </resources>
