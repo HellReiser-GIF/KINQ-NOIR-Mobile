@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
+    <string name="noir_service_diagnostics">Диагностика YouTube и Discord</string>
+    <string name="noir_service_explanation">Четыре публичные цели на сервис, до 7 с на цель, не более двух одновременно. Проверка не меняет VPN, стратегии и настройки. Только TLS/HTTP-заголовки и один WebSocket Upgrade без авторизации или загрузки медиаданных.</string>
+    <string name="noir_service_baseline">Прямая базовая проверка (без локального SOCKS)</string>
+    <string name="noir_service_check_youtube">Проверить YouTube</string>
+    <string name="noir_service_check_discord">Проверить Discord</string>
+    <string name="noir_service_busy">Подождите завершения текущего теста стратегий.</string>
+    <string name="noir_service_route_unknown">Активный локальный SOCKS не подтверждён. Запрос не выполнен. Можно явно выбрать прямую базовую проверку.</string>
+    <string name="noir_service_direct">Прямой путь приложения; маршруты других приложений не проверяются.</string>
+    <string name="noir_service_proxy">Текущий локальный SOCKS, DNS приложения; правила маршрутизации других приложений не проверяются.</string>
+    <string name="noir_service_running">Проверяется… %1$s</string>
+    <string name="noir_service_route_changed">Маршрут изменился во время проверки. Результат отброшен.</string>
+    <string name="noir_service_cancelled">Проверка отменена. Неполные результаты не сохранены.</string>
+    <string name="noir_service_youtube_site">YouTube: сайт</string>
+    <string name="noir_service_youtube_connectivity">YouTube: HTTP-запрос</string>
+    <string name="noir_service_youtube_cdn">YouTube: CDN изображений</string>
+    <string name="noir_service_youtube_redirector">YouTube: видеоредиректор (TLS/HTTP)</string>
+    <string name="noir_service_discord_web">Discord: сайт</string>
+    <string name="noir_service_discord_discovery">Discord: публичный Gateway API</string>
+    <string name="noir_service_discord_gateway">Discord: Gateway WebSocket</string>
+    <string name="noir_service_discord_cdn">Discord: CDN медиа (TLS/HTTP)</string>
+    <string name="noir_service_https_response">HTTPS отвечает</string>
+    <string name="noir_service_http_error">HTTP-ответ (ошибка сервера)</string>
+    <string name="noir_service_ws_ok">WebSocket Upgrade 101 подтверждён; вход не проверен</string>
+    <string name="noir_service_ws_rejected">Ответ HTTP; WebSocket не подтверждён</string>
+    <string name="noir_service_timeout">Тайм-аут</string>
+    <string name="noir_service_dns">Ошибка DNS</string>
+    <string name="noir_service_tls">Ошибка TLS / сертификата</string>
+    <string name="noir_service_restricted">Непубличный адрес; запрос не выполнен</string>
+    <string name="noir_service_protocol">Некорректный ответ протокола</string>
+    <string name="noir_service_network">Нет соединения</string>
+    <string name="noir_service_code_time">Код %1$s / %2$s мс</string>
+    <string name="noir_service_limits">HTTP 4xx/5xx или редирект показывает ответ транспорта, а не исправность сервиса. Время — до заголовков, не скорость видео. Приложение KINQ NOIR исключено из собственного VPN; результаты SOCKS не доказывают работу маршрутизации других приложений.</string>
+    <string name="noir_service_manual_youtube">YouTube: видео / буферизация — не проверено. В своём клиенте откройте разрешённое вам видео, выберите качество и смотрите 60 секунд: отметьте начало воспроизведения и паузы вручную. HTTPS и редиректор не доказывают поток.</string>
+    <string name="noir_service_manual_discord">Discord: чат / голос (UDP) / трансляции — не проверено. В своём клиенте откройте чат, подключитесь к доступному голосовому каналу и отдельно проверьте звук и просмотр разрешённой трансляции. Даже WebSocket Upgrade не доказывает вход или UDP. Мы не входим в аккаунт и не записываем звонки.</string>
+</resources>

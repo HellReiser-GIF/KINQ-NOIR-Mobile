@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-[[ ${CANDIDATE_TAG:?Required draft tag} =~ ^v1\.3\.2(-rc\.[1-9][0-9]*)?$ ]]
+[[ ${CANDIDATE_TAG:?Required draft tag} =~ ^v1\.3\.3(-rc\.[1-9][0-9]*)?$ ]]
 [[ ${CANDIDATE_SHA:?Required SHA256} =~ ^[a-f0-9]{64}$ ]]
 [[ $GITHUB_REPOSITORY == HellReiser-GIF/KINQ-NOIR-Mobile ]]
 sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK missing}}"
@@ -11,19 +11,19 @@ if ! gh release view "$CANDIDATE_TAG" -R "$GITHUB_REPOSITORY" --json isDraft --j
   exit 2
 fi
 tmp=$(mktemp -d); trap 'rm -rf -- "$tmp"' EXIT
-gh release download "$CANDIDATE_TAG" -R "$GITHUB_REPOSITORY" --pattern 'KINQ-NOIR-Mobile-1.3.2.apk' --dir "$tmp"
-printf '%s  %s\n' "$CANDIDATE_SHA" "$tmp/KINQ-NOIR-Mobile-1.3.2.apk" | sha256sum -c -
+gh release download "$CANDIDATE_TAG" -R "$GITHUB_REPOSITORY" --pattern 'KINQ-NOIR-Mobile-1.3.3.apk' --dir "$tmp"
+printf '%s  %s\n' "$CANDIDATE_SHA" "$tmp/KINQ-NOIR-Mobile-1.3.3.apk" | sha256sum -c -
 curl --proto '=https' --tlsv1.2 --fail --location --retry 3 'https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/download/v1.3.1/KINQ-NOIR-Mobile-1.3.1.apk' -o "$tmp/prior.apk"
 printf '%s  %s\n' 9ce1e94ba76db6091b1aebb9eb91488cd7e172fc0c4483586d2cbfe27fd5fe17 "$tmp/prior.apk" | sha256sum -c -
 # Verify v1.3.1 preservation and identical production signing identity. No credentials in this job.
 CERT='1fd2d60e12fb8a012483320d1e74e73dd096ed5e5ad6d0685ca68f68d0a39e17'
-for apk in "$tmp/KINQ-NOIR-Mobile-1.3.2.apk" "$tmp/prior.apk"; do
+for apk in "$tmp/KINQ-NOIR-Mobile-1.3.3.apk" "$tmp/prior.apk"; do
   "$BT/apksigner" verify --verbose --print-certs "$apk" > "$apk-cert.txt"
   grep -Fx "Signer #1 certificate SHA-256 digest: $CERT" "$apk-cert.txt"
 done
-"$BT/aapt" dump badging "$tmp/KINQ-NOIR-Mobile-1.3.2.apk" > qa-apks/noir-badging.txt
-grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='132' versionName='1\.3\.2'" qa-apks/noir-badging.txt
-mv "$tmp/KINQ-NOIR-Mobile-1.3.2.apk" qa-apks/noir-qa.apk
+"$BT/aapt" dump badging "$tmp/KINQ-NOIR-Mobile-1.3.3.apk" > qa-apks/noir-badging.txt
+grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='133' versionName='1\.3\.3'" qa-apks/noir-badging.txt
+mv "$tmp/KINQ-NOIR-Mobile-1.3.3.apk" qa-apks/noir-qa.apk
 mv "$tmp/prior.apk" qa-apks/noir-prior.apk
 printf '%s\n' 'exact-production-signed-draft-upgrade' > qa-apks/signing-mode.txt
 (cd qa-apks && sha256sum noir-qa.apk noir-prior.apk probe-qa.apk > SHA256SUMS.txt)

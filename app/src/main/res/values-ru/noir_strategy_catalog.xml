@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_catalog_title">Каталог стратегий</string>
+    <string name="noir_catalog_unpublished">Подписанный каталог ещё не опубликован. Существующие стратегии сохранены.</string>
+    <string name="noir_catalog_error">Проверка каталога не удалась. Существующие стратегии сохранены.</string>
+    <string name="noir_catalog_active">Активен подписанный каталог №%1$d.</string>
+    <string name="noir_catalog_bundled">Доступны штатные стратегии.</string>
+    <string name="noir_catalog_check">Проверить каталог</string>
+    <string name="noir_catalog_wait">Проверка подписи и совместимости…</string>
+    <string name="noir_catalog_apply">Применить каталог</string>
+    <string name="noir_catalog_candidate">Каталог №%1$d: %2$d проверенных локальных вариантов. Добавить в выбор и тесты? Текущее подключение не изменится.</string>
+    <string name="noir_catalog_saved">Каталог сохранён. Текущее подключение не изменено.</string>
+    <string name="noir_catalog_restore">Вернуть штатные стратегии</string>
+    <string name="noir_catalog_restore_confirmation">Убрать дополнительные варианты из меню и тестов? Выбранная стратегия и текущее подключение сохранятся.</string>
+    <string name="noir_catalog_profile">Подписанный каталог %1$d</string>
+    <string name="noir_catalog_current">Установлен актуальный подписанный каталог.</string>
+</resources>

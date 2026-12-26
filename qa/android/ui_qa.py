@@ -369,6 +369,47 @@ class QA:
         else:self.click(overflow,'toolbar overflow')
         t=self.wait(text_is('Diagnostics','Диагностика'),desc='Diagnostics menu')[0];self.capture('diagnostics-menu-open',t)
         self.click(text_is('Diagnostics','Диагностика'),'Diagnostics menu');t=self.wait(id_is('button1'),desc='diagnostic dialog')[0];self.capture('diagnostics-dialog',t);key('back');self.back_main()
+    def service_diagnostics(self):
+        # The main-screen button is reachable using D-pad without the platform overflow.
+        # Test route refusal while the engine is halted; no live provider traffic.
+        self.back_main()
+        if self.tv:
+            self.click(id_is('noir_update_button'),'focus update before service diagnostics',steps=52,activate=False)
+            key('down')
+        self.click(id_is('noir_service_diagnostics_button'),'service diagnostics',steps=50)
+        self.wait(id_is('noirServiceYouTube'),desc='YouTube diagnostic control')
+        self.capture('service-diagnostics-ui')
+        if self.tv:self.click(id_is('noirServiceDiscord'),'Discord control focus',steps=30,activate=False)
+        else:self.wait(id_is('noirServiceDiscord'),desc='Discord diagnostic control')
+        t=self.tree(); baseline=t.find(id_is('noirServiceBaseline'))
+        if baseline is None: raise AssertionError('Explicit direct baseline checkbox absent')
+        if baseline.get('checked')=='true':self.click(id_is('noirServiceBaseline'),'disable direct baseline')
+        self.click(id_is('noirServiceYouTube'),'check unknown engine without fallback')
+        self.wait(lambda n:rid(n)=='noirServiceStatus' and ('not confirmed' in n.get('text','').lower() or 'не подтверждён' in n.get('text','').lower()),desc='no active engine route refusal')
+        self.capture('service-diagnostics-no-route');key('back');self.back_main()
+        self.note('separate-service-controls','pass',details='No live provider request; unknown engine route is refused.')
+    def strategy_catalog(self):
+        # Dedicated focusable control; no toolbar overflow dependency on a TV remote.
+        self.back_main()
+        if self.tv:
+            self.click(id_is('noir_service_diagnostics_button'),'focus diagnostics before strategy catalogue',steps=52,activate=False)
+            key('down')
+            t=self.tree()
+            if not t.matches_focus(t.find(id_is('noir_strategy_catalog_button')),t.focus()):
+                self.click(id_is('noir_strategy_catalog_button'),'focus strategy catalogue',steps=52,activate=False)
+            t=self.tree()
+            assert t.matches_focus(t.find(id_is('noir_strategy_catalog_button')),t.focus()), 'Strategy catalogue D-pad focus missing'
+            self.capture('tv-strategy-catalog-focused',t);key('center')
+        else:self.click(id_is('noir_strategy_catalog_button'),'strategy catalogue button')
+        t=self.wait(id_is('button1'),desc='strategy catalogue dialog')[0]
+        self.capture('strategy-catalog-dialog',t)
+        if t.find(text_is('The signed catalogue has not been published yet. Existing strategies are unchanged.','Подписанный каталог ещё не опубликован. Существующие стратегии сохранены.')) is not None:
+            self.note('strategy-catalog-unpublished','pass',details='No production key; bundled strategies retained, no network request.')
+            self.click(id_is('button1'),'dismiss unpublished catalogue')
+        else:
+            assert t.find(text_is('Check catalogue','Проверить каталог')) is not None, 'Expected signed check control'
+            self.click(id_is('button2'),'decline catalogue check')
+        self.back_main()
     def domain_list_dialog(self):
         self.back_main();self.click(id_is('domain_lists_button'),'domain lists');self.wait(id_is('add_new_list_button'),desc='domain lists');self.capture('domain-lists')
         self.click(id_is('add_new_list_button'),'Add list');t=self.wait(id_is('button1'),desc='Add list dialog')[0]; self.capture('domain-lists-add-dialog',t)
@@ -474,11 +515,11 @@ class QA:
         # remaining screens on the old version if candidate installation or presentation fails.
         self.force_restart();shell('am','force-stop',PKG)
         raw=adb('install','-r',file,timeout=80);assert 'Success' in raw,raw
-        info=shell('dumpsys','package',PKG);assert 'versionCode=132' in info and 'versionName=1.3.2' in info,'Installed app does not match signed candidate'
+        info=shell('dumpsys','package',PKG);assert 'versionCode=133' in info and 'versionName=1.3.3' in info,'Installed app does not match signed candidate'
         self.launch();self.wait(id_is('status_button_card'),desc='candidate main after upgrade');self.assert_form()
         t=self.tree();assert t.find(text_is('Choose your interface','Выберите интерфейс')) is None
-        assert t.find(text_is('ANDROID TV / 1.3.2' if self.tv else 'MOBILE / 1.3.2')) is not None, 'Dashboard version does not match APK version'
-        self.capture('candidate-upgrade-main',t);self.note('1.3.1-to-1.3.2-upgrade',version='132 / 1.3.2',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
+        assert t.find(text_is('ANDROID TV / 1.3.3' if self.tv else 'MOBILE / 1.3.3')) is not None, 'Dashboard version does not match APK version'
+        self.capture('candidate-upgrade-main',t);self.note('1.3.1-to-1.3.3-upgrade',version='133 / 1.3.3',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
         if baseline_theme is not None:
             self.run_step('theme-upgrade-persistence',lambda:self.settings_theme(check_only=True,expected_values=(baseline_theme,)))
         else:self.note('theme-upgrade-persistence','fail',details='No reliable baseline theme value was observable')
@@ -486,20 +527,21 @@ class QA:
         self.force_restart();self.assert_form()
     def targeted_retry(self):
         file=os.getenv('NOIR_QA_UPGRADE_APK'); self.result['signing_mode']=os.getenv('NOIR_QA_SIGNING_MODE','no-upgrade-apk')
-        # Reproduce candidate identity without rerunning the earlier successful full soak. Prior
-        # run 51276614280 contains 909s+two restart cycles+21 local HTTP probes for every form.
+        # Targeted troubleshooting is not evidence of full candidate qualification.
         if file:
             shell('am','force-stop',PKG);raw=adb('install','-r',file,timeout=80);assert 'Success' in raw,raw
-        info=shell('dumpsys','package',PKG);assert 'versionCode=132' in info and 'versionName=1.3.2' in info
+        info=shell('dumpsys','package',PKG);assert 'versionCode=133' in info and 'versionName=1.3.3' in info
         self.launch();self.wait(id_is('status_button_card'),desc='candidate main for targeted checks');self.assert_form();self.capture('targeted-candidate-main')
-        self.note('targeted-candidate-identity',version='132 / 1.3.2',prior_full_run='51276614280')
+        self.note('targeted-candidate-identity',version='133 / 1.3.3')
         if self.tv:
             self.run_step('domain-lists',self.domain_list_dialog)
             # Reproduce prior focus state after coming back from the Telegram screen.
             self.run_step('position-from-telegram',lambda:self.screen('telegram_proxy_button','telegram_scan','telegram-before-diagnostics'))
             self.run_step('diagnostics',self.diagnostics)
         else:self.run_step('updater',self.update_check)
-        self.note('targeted-regression-only','warning',details='No VPN soak repeated; use previously completed full-run evidence from 51276614280. This run establishes only listed regression checks.')
+        self.run_step('service-diagnostics',self.service_diagnostics)
+        self.run_step('strategy-catalog',self.strategy_catalog)
+        self.note('targeted-regression-only','warning',details='No VPN soak repeated; this run establishes only listed regression checks. Full 1.3.3 qualification is required.')
     def crashes(self):
         logs=adb('logcat','-d','-b','all','-v','threadtime',timeout=25);(self.out/'logcat-app-session.txt').write_text(logs)
         bad=[];lines=logs.splitlines()
@@ -522,6 +564,8 @@ class QA:
                 self.run_step('strategy-test-ui',self.test_scope)
                 self.run_step('telegram-proxy-ui',lambda:self.screen('telegram_proxy_button','telegram_scan','telegram-proxy'))
                 self.run_step('diagnostics',self.diagnostics)
+                self.run_step('service-diagnostics',self.service_diagnostics)
+                self.run_step('strategy-catalog',self.strategy_catalog)
                 self.run_step('updater',self.update_check)
                 self.start_vpn(first=True);self.probe('first-active-vpn');self.stop_vpn();self.probe('after-first-vpn')
                 self.run_step('sustained-vpn',self.soak,critical=True)

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical">
+    <include layout="@layout/app_toolbar" />
+    <ScrollView android:layout_width="match_parent" android:layout_height="match_parent" android:fillViewport="true">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:padding="16dp">
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/noir_service_explanation" />
+            <CheckBox android:id="@+id/noirServiceBaseline" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@string/noir_service_baseline"
+                android:focusable="true" android:minHeight="48dp"/>
+            <Button android:id="@+id/noirServiceYouTube" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@string/noir_service_check_youtube"
+                android:focusable="true" android:minHeight="48dp"/>
+            <Button android:id="@+id/noirServiceDiscord" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@string/noir_service_check_discord"
+                android:focusable="true" android:minHeight="48dp"/>
+            <Button android:id="@+id/noirServiceCancel" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@android:string/cancel"
+                android:enabled="false" android:focusable="true" android:minHeight="48dp"/>
+            <TextView android:id="@+id/noirServiceStatus" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:accessibilityLiveRegion="polite" android:paddingTop="12dp"/>
+            <TextView android:id="@+id/noirServiceResults" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:textIsSelectable="true"
+                android:accessibilityLiveRegion="polite" android:paddingTop="8dp" android:paddingBottom="16dp"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/noir_service_limits" android:paddingBottom="12dp"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/noir_service_manual_youtube" android:paddingBottom="12dp"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/noir_service_manual_discord"/>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

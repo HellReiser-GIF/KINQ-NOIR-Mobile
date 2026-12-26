@@ -26,12 +26,14 @@ object ServiceManager {
         }
     )
     private val commands = AtomicLong()
+    private val diagnosticSessions = AtomicLong()
     private val mutex = Mutex()
     private var application: Application? = null
     private var session: Session? = null
     val isReady: Boolean get() = session?.let { it.ready && !it.stopping } == true
 
-    private class Session(val mode: Mode, val engine: NativeEngine) {
+    private class Session(val mode: Mode, val engine: NativeEngine, val diagnosticId: Long) {
+        var diagnosticConfiguration: Configuration? = null
         val configuration = CompletableDeferred<Configuration>()
         val configured = CompletableDeferred<Boolean>()
         val started = CompletableDeferred<Boolean>()
@@ -39,6 +41,17 @@ object ServiceManager {
         var stopping = false
         var ready = false
         var job: Job? = null
+    }
+
+    /** Main-thread snapshot of a confirmed local process endpoint; no inference from editable prefs. */
+    data class DiagnosticsRoute(val sessionId: Long, val host: String, val port: Int)
+
+    fun diagnosticsRoute(): DiagnosticsRoute? {
+        val current = session?.takeIf { it.ready && !it.stopping } ?: return null
+        if (TestService.isRunning) return null
+        val configuration = current.diagnosticConfiguration ?: return null
+        val host = NoirServiceDiagnostics.localProxyHost(configuration.host) ?: return null
+        return configuration.port.takeIf { it in 1..65535 }?.let { DiagnosticsRoute(current.diagnosticId, host, it) }
     }
 
     fun start(context: Context, mode: Mode) {
@@ -161,7 +174,7 @@ object ServiceManager {
         }
         if (TestService.isRunning || commands.get() != command) return@withLock false
 
-        val current = Session(mode, NativeEngine(app, mode))
+        val current = Session(mode, NativeEngine(app, mode), diagnosticSessions.incrementAndGet())
         session = current
         configure(current, app)
         publish(mode, AppStatus.Running, STARTED_BROADCAST)
@@ -207,7 +220,7 @@ object ServiceManager {
             if (appStatus.first != AppStatus.Halted) publish(appStatus.second, AppStatus.Halted, STOPPED_BROADCAST)
             return
         }
-        val current = Session(running.first, NativeEngine(app, running.first, running.second))
+        val current = Session(running.first, NativeEngine(app, running.first, running.second), diagnosticSessions.incrementAndGet())
         session = current
         publish(current.mode, AppStatus.Running, STARTED_BROADCAST)
         monitor(current, launchService = false)
@@ -231,7 +244,10 @@ object ServiceManager {
                         if (current.engine.needsConfiguration) {
                             select {
                                 ready.onAwait { }
-                                current.configuration.onAwait { current.engine.start(it) }
+                                current.configuration.onAwait { configuration ->
+                                    current.engine.start(configuration)
+                                    current.diagnosticConfiguration = configuration
+                                }
                             }
                         } else {
                             ready.await()
