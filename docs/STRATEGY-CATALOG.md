@@ -1,10 +1,7 @@
-# Independently signed strategy catalogue (1.3.3 candidate)
+# Independently signed strategy catalogue (1.3.3)
 
-The production key is intentionally NOT configured in source yet. Check displays
-"catalogue not published" and does not fetch until a separate reviewed maintainer
-public key is provisioned. Do not copy any APK signing key or create a release key
-in CI. Use an owner-approved offline RSA-3072/4096 key and pin only Base64 DER
-SubjectPublicKeyInfo in both clients. The envelope contains Base64 exact UTF-8 JSON
+The owner-provisioned independent RSA-4096 public key is pinned in the 1.3.3 application; its SPKI SHA-256 fingerprint is 206c55adcb341440ac2de7272a3b0a5f8fbeb41e4783620bb779e5421f6f4908. The first owner-signed catalogue edition has sequence 1, exact Android app interval 1.3.3–1.3.3, engine 17.3.0 and 32 distinct recipes not in the bundled list. Its envelope SHA-256 is 854b4e6d32c51a4b1899fc2dc9f1c3b47f67236b1e566caa81e8ad5aa71b5b9d; the application unit test verifies the exact signed file and rejects incompatible versions, replay and tampering. The signing key is not the APK signing key and no private key is in source, CI or release assets. The signed file is offered from the first-party fixed HTTPS endpoint only after coordinated release; 404 or verification failure preserves bundled and previously accepted strategies. Public catalog fetch/apply was not exercised in the pre-publication emulator run; a separate post-publication check is necessary.
+The envelope contains Base64 exact UTF-8 JSON
 payload, lowercase SHA-256 of payload, and Base64 RSA PKCS#1 v1.5 SHA-256 signature.
 No downloaded code, BAT, shell text, URLs, paths, URLs for keys or domain names are
 accepted. The fixed HTTPS URL is the repository's main/updates/strategy-catalog.json,

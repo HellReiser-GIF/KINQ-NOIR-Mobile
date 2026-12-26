@@ -1,4 +1,4 @@
-# Service diagnostics (next release)
+# Service diagnostics (1.3.3)
 
 Open the overflow menu on the phone or Android TV main screen or strategy
 test screen and choose **YouTube and Discord diagnostics**. Both service
