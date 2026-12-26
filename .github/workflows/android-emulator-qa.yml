@@ -125,7 +125,7 @@ jobs:
           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'build-tools;35.0.0'
       # Signed draft stays private: device job downloads directly, never uploads it as an artifact.
-      - name: Optional exact signed draft APK and public 1.3.1 upgrade baseline
+      - name: Optional exact signed draft APK and public 1.3.2 upgrade baseline
         if: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_tag != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
@@ -135,7 +135,7 @@ jobs:
         run: |
           source qa/android/sdk-env.sh
           qa/android/get-signed-candidate.sh
-      - name: Rebuild minified candidate plus original public 1.3.1 APK signed with same temporary QA key
+      - name: Rebuild minified candidate plus original public 1.3.2 APK signed with same temporary QA key
         if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.candidate_tag == '') }}
         shell: bash
         run: |

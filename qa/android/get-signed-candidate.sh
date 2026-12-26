@@ -13,9 +13,9 @@ fi
 tmp=$(mktemp -d); trap 'rm -rf -- "$tmp"' EXIT
 gh release download "$CANDIDATE_TAG" -R "$GITHUB_REPOSITORY" --pattern 'KINQ-NOIR-Mobile-1.3.3.apk' --dir "$tmp"
 printf '%s  %s\n' "$CANDIDATE_SHA" "$tmp/KINQ-NOIR-Mobile-1.3.3.apk" | sha256sum -c -
-curl --proto '=https' --tlsv1.2 --fail --location --retry 3 'https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/download/v1.3.1/KINQ-NOIR-Mobile-1.3.1.apk' -o "$tmp/prior.apk"
-printf '%s  %s\n' 9ce1e94ba76db6091b1aebb9eb91488cd7e172fc0c4483586d2cbfe27fd5fe17 "$tmp/prior.apk" | sha256sum -c -
-# Verify v1.3.1 preservation and identical production signing identity. No credentials in this job.
+curl --proto '=https' --tlsv1.2 --fail --location --retry 3 'https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/download/v1.3.2/KINQ-NOIR-Mobile-1.3.2.apk' -o "$tmp/prior.apk"
+printf '%s  %s\n' c37519b2ec599fa86b928487043367adc1c7e2a446a23a9522779679129e3ce3 "$tmp/prior.apk" | sha256sum -c -
+# Verify v1.3.2 preservation and identical production signing identity. No credentials in this job.
 CERT='1fd2d60e12fb8a012483320d1e74e73dd096ed5e5ad6d0685ca68f68d0a39e17'
 for apk in "$tmp/KINQ-NOIR-Mobile-1.3.3.apk" "$tmp/prior.apk"; do
   "$BT/apksigner" verify --verbose --print-certs "$apk" > "$apk-cert.txt"

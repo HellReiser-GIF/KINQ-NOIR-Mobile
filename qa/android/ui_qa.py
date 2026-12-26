@@ -519,7 +519,7 @@ class QA:
         self.launch();self.wait(id_is('status_button_card'),desc='candidate main after upgrade');self.assert_form()
         t=self.tree();assert t.find(text_is('Choose your interface','Выберите интерфейс')) is None
         assert t.find(text_is('ANDROID TV / 1.3.3' if self.tv else 'MOBILE / 1.3.3')) is not None, 'Dashboard version does not match APK version'
-        self.capture('candidate-upgrade-main',t);self.note('1.3.1-to-1.3.3-upgrade',version='133 / 1.3.3',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
+        self.capture('candidate-upgrade-main',t);self.note('1.3.2-to-1.3.3-upgrade',version='133 / 1.3.3',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
         if baseline_theme is not None:
             self.run_step('theme-upgrade-persistence',lambda:self.settings_theme(check_only=True,expected_values=(baseline_theme,)))
         else:self.note('theme-upgrade-persistence','fail',details='No reliable baseline theme value was observable')
