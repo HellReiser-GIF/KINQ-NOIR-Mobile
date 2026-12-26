@@ -37,7 +37,7 @@ if [[ ${NOIR_QA_RESIGN_BASELINE:-0} == 1 ]]; then
     "$BT/apksigner" verify --print-certs "$apk" | grep 'Signer #1 certificate SHA-256 digest:' > "$apk-cert.txt"
   done
   cmp "$out/noir-qa.apk-cert.txt" "$out/noir-prior.apk-cert.txt"
-  "$BT/aapt" dump badging "$out/noir-prior.apk" | grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='131' versionName='1\.2\.0'"
+  "$BT/aapt" dump badging "$out/noir-prior.apk" | grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='131' versionName='1\.3\.1'"
   # The APK payload must be unchanged except signing metadata (APK signing block lies outside ZIP entries).
   python3 - "$tmp/prior-original.apk" "$out/noir-prior.apk" <<'PYAPK'
 import sys, zipfile, hashlib

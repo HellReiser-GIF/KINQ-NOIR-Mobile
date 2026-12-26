@@ -22,7 +22,7 @@ for apk in "$tmp/KINQ-NOIR-Mobile-1.3.2.apk" "$tmp/prior.apk"; do
   grep -Fx "Signer #1 certificate SHA-256 digest: $CERT" "$apk-cert.txt"
 done
 "$BT/aapt" dump badging "$tmp/KINQ-NOIR-Mobile-1.3.2.apk" > qa-apks/noir-badging.txt
-grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='132' versionName='1\.3\.1'" qa-apks/noir-badging.txt
+grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='132' versionName='1\.3\.2'" qa-apks/noir-badging.txt
 mv "$tmp/KINQ-NOIR-Mobile-1.3.2.apk" qa-apks/noir-qa.apk
 mv "$tmp/prior.apk" qa-apks/noir-prior.apk
 printf '%s\n' 'exact-production-signed-draft-upgrade' > qa-apks/signing-mode.txt
