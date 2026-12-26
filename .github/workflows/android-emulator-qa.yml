@@ -5,13 +5,13 @@ on:
   workflow_dispatch:
     inputs:
       candidate_tag:
-        description: "Optional authenticated draft tag (v1.3.0 or v1.3.0-rc.N) containing signed candidate APK"
+        description: "Optional authenticated draft tag (v1.3.1 or v1.3.1-rc.N) containing signed candidate APK"
         required: false
         type: string
       candidate_sha256:
         description: "Exact SHA256 of production-signed draft APK"
         required: false
-        default: "9b634114e57fd938693bd9cf77386a12c96a1d9c63725813eedceabd3ed75486"
+        default: ""
         type: string
 permissions:
   contents: read
@@ -21,10 +21,10 @@ jobs:
     timeout-minutes: 5
     steps:
       - name: Confirm read-only workflow token can access the intended private draft
-        if: ${{ github.event_name == 'push' || inputs.candidate_tag != '' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_tag != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          CANDIDATE_TAG: ${{ inputs.candidate_tag || 'v1.3.0' }}
+          CANDIDATE_TAG: ${{ inputs.candidate_tag }}
         shell: bash
         run: |
           gh release view "$CANDIDATE_TAG" -R "$GITHUB_REPOSITORY" --json isDraft --jq '.isDraft' | grep -Fx true
@@ -37,6 +37,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Self-test stable catalog generator
+        shell: bash
+        run: node qa/android/generate-stable-release-catalog.mjs --self-test
       - name: Official Android build tools
         shell: bash
         run: |
@@ -49,6 +52,14 @@ jobs:
           source qa/android/sdk-env.sh
           chmod +x gradlew
           ./gradlew --no-daemon --console=plain :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease
+      # This is reproducible unsigned output from public sources, never a private signed draft.
+      - name: Retain unsigned universal build for authorized release maintainer
+        uses: actions/upload-artifact@v4
+        with:
+          name: KINQ-NOIR-Mobile-1.3.1-UNSIGNED-NOT-FOR-INSTALL
+          path: app/build/outputs/apk/release/*universal*unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
       - name: Sign release code with disposable QA key and compile independent probe
         shell: bash
         run: |
@@ -108,17 +119,17 @@ jobs:
           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'build-tools;35.0.0'
       # Signed draft stays private: device job downloads directly, never uploads it as an artifact.
       - name: Optional exact signed draft APK and public 1.2 upgrade baseline
-        if: ${{ github.event_name == 'push' || inputs.candidate_tag != '' }}
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_tag != '' }}
         env:
           GH_TOKEN: ${{ github.token }}
-          CANDIDATE_TAG: ${{ inputs.candidate_tag || 'v1.3.0' }}
-          CANDIDATE_SHA: ${{ inputs.candidate_sha256 || '9b634114e57fd938693bd9cf77386a12c96a1d9c63725813eedceabd3ed75486' }}
+          CANDIDATE_TAG: ${{ inputs.candidate_tag }}
+          CANDIDATE_SHA: ${{ inputs.candidate_sha256 }}
         shell: bash
         run: |
           source qa/android/sdk-env.sh
           qa/android/get-signed-candidate.sh
       - name: Rebuild minified candidate plus original public 1.2 APK signed with same temporary QA key
-        if: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_tag == '' }}
+        if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.candidate_tag == '') }}
         shell: bash
         run: |
           source qa/android/sdk-env.sh

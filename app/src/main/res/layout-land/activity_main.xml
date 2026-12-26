@@ -19,7 +19,7 @@
  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1.35" android:orientation="vertical" android:gravity="center_vertical">
  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
- <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ANDROID TV / 1.3" android:textSize="13sp" android:textStyle="bold" android:letterSpacing="0.12" android:textColor="?attr/colorPrimary"/>
+ <TextView android:id="@+id/noir_version_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ANDROID TV" android:textSize="13sp" android:textStyle="bold" android:letterSpacing="0.12" android:textColor="?attr/colorPrimary"/>
  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="NOIR" android:textSize="35sp" android:fontFamily="sans-serif-black" android:letterSpacing="0.13" android:textColor="?attr/colorOnSurface"/>
  </LinearLayout>
  <ImageView android:id="@+id/noir_about" android:layout_width="62dp" android:layout_height="62dp" android:src="@drawable/noir_mark" android:contentDescription="@string/noir_about" android:clickable="true" android:focusable="true" android:background="@drawable/noir_tv_focus"/>

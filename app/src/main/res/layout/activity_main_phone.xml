@@ -5,7 +5,7 @@
  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingStart="20dp" android:paddingEnd="20dp" android:paddingTop="18dp" android:paddingBottom="24dp">
  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
- <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/noir_edition" android:textSize="12sp" android:textColor="?attr/colorPrimary" android:letterSpacing="0.18" android:textStyle="bold"/>
+ <TextView android:id="@+id/noir_version_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/noir_edition" android:textSize="12sp" android:textColor="?attr/colorPrimary" android:letterSpacing="0.18" android:textStyle="bold"/>
  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="NOIR" android:fontFamily="sans-serif-black" android:textColor="?attr/colorOnSurface" android:textSize="42sp" android:letterSpacing="0.12"/>
  </LinearLayout>
  <ImageView android:id="@+id/noir_about" android:layout_width="52dp" android:layout_height="52dp" android:padding="2dp" android:src="@drawable/noir_mark" android:contentDescription="@string/noir_about" android:clickable="true" android:focusable="true"/>

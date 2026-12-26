@@ -20,8 +20,11 @@ import kotlin.coroutines.coroutineContext
 /** Anonymous HTTPS, fixed official repo, bounded metadata and files. No tokens or user data. */
 class NoirUpdateClient {
     suspend fun findNewer(installed: NoirVersion): NoirUpdateRelease? = withContext(Dispatchers.IO) {
-        val bytes = readMetadata(URI(NoirUpdateReleasePolicy.API_URL), NoirUpdateReleasePolicy.MAX_API_BYTES, false)
-        NoirUpdateReleasePolicy.select(bytes.toString(Charsets.UTF_8), installed)
+        NoirUpdateReleasePolicy.selectSources(
+            installed,
+            catalog = { readMetadata(URI(NoirUpdateReleasePolicy.CATALOG_URL), NoirUpdateReleasePolicy.MAX_CATALOG_BYTES, false).toString(Charsets.UTF_8) },
+            api = { readMetadata(URI(NoirUpdateReleasePolicy.API_URL), NoirUpdateReleasePolicy.MAX_API_BYTES, false).toString(Charsets.UTF_8) }
+        )
     }
 
     suspend fun downloadVerified(release: NoirUpdateRelease, directory: File, onPercent: suspend (Int) -> Unit): Pair<File, String> = withContext(Dispatchers.IO) {
@@ -116,8 +119,8 @@ class NoirUpdateClient {
         var uri = original
         repeat(5) { hops ->
             coroutineContext.ensureActive()
-            // Initial URLs are fixed API URL or the exact same-repo parsed browser_download_url.
-            if (hops == 0 && !asset && uri.toString() != NoirUpdateReleasePolicy.API_URL) throw NoirUpdateException(NoirUpdateException.Reason.INVALID_METADATA)
+            // Initial URLs are fixed owner catalog/API or the exact same-repo parsed browser_download_url.
+            if (hops == 0 && !asset && uri.toString() !in setOf(NoirUpdateReleasePolicy.API_URL, NoirUpdateReleasePolicy.CATALOG_URL)) throw NoirUpdateException(NoirUpdateException.Reason.INVALID_METADATA)
             if (hops == 0 && asset && (uri.scheme != "https" || uri.host != "github.com" || uri.userInfo != null || uri.port != -1 || uri.query != null || uri.fragment != null || !uri.path.startsWith("/${NoirUpdateReleasePolicy.REPO}/releases/download/"))) {
                 throw NoirUpdateException(NoirUpdateException.Reason.INVALID_METADATA)
             }
@@ -130,15 +133,23 @@ class NoirUpdateClient {
                 connection.readTimeout = 15_000
                 connection.setRequestProperty("User-Agent", "KINQ-NOIR-Mobile-Update")
                 connection.setRequestProperty("Accept-Encoding", "identity")
-                if (!asset) {
+                if (!asset && uri.toString() == NoirUpdateReleasePolicy.API_URL) {
                     connection.setRequestProperty("Accept", "application/vnd.github+json")
                     connection.setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+                } else if (!asset) {
+                    connection.setRequestProperty("Accept", "application/json")
                 }
                 when (connection.responseCode) {
                     200 -> { returned = true; return connection }
                     301, 302, 303, 307, 308 -> {
                         val location = connection.getHeaderField("Location") ?: throw NoirUpdateException(NoirUpdateException.Reason.INVALID_METADATA)
                         uri = uri.resolve(location)
+                    }
+                    404 -> {
+                        if (!asset && uri.toString() == NoirUpdateReleasePolicy.CATALOG_URL) {
+                            throw NoirUpdateException(NoirUpdateException.Reason.CATALOG_NOT_FOUND)
+                        }
+                        throw NoirUpdateException(NoirUpdateException.Reason.NETWORK)
                     }
                     429 -> throw NoirUpdateException(NoirUpdateException.Reason.RATE_LIMIT)
                     403 -> {

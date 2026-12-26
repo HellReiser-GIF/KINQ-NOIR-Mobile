@@ -21,12 +21,15 @@ data class NoirUpdateAsset(val name: String, val url: URI, val size: Long, val a
 data class NoirUpdateRelease(val version: NoirVersion, val tag: String, val apk: NoirUpdateAsset, val manifest: NoirUpdateAsset, val preRelease: Boolean)
 
 class NoirUpdateException(val reason: Reason, cause: Throwable? = null) : Exception(reason.name, cause) {
-    enum class Reason { NETWORK, RATE_LIMIT, INVALID_METADATA, CHECKSUM, SIGNATURE, PACKAGE, VERSION, STORAGE, INSTALLER }
+    enum class Reason { NETWORK, RATE_LIMIT, CATALOG_NOT_FOUND, INVALID_METADATA, CHECKSUM, SIGNATURE, PACKAGE, VERSION, STORAGE, INSTALLER }
 }
 
 object NoirUpdateReleasePolicy {
     const val REPO = "HellReiser-GIF/KINQ-NOIR-Mobile"
+    // First-party, small, owner-published metadata file. Do not query the rate-limited API on normal checks.
+    const val CATALOG_URL = "https://raw.githubusercontent.com/$REPO/main/updates/stable-releases.json"
     const val API_URL = "https://api.github.com/repos/$REPO/releases?per_page=30"
+    const val MAX_CATALOG_BYTES = 64L * 1024
     const val MAX_APK_BYTES = 100L * 1024 * 1024
     const val MAX_MANIFEST_BYTES = 64L * 1024
     const val MAX_API_BYTES = 2L * 1024 * 1024
@@ -61,6 +64,49 @@ object NoirUpdateReleasePolicy {
             return NoirUpdateRelease(newest.version, newest.tag, apk, manifest, newest.rc != null)
         } catch (e: NoirUpdateException) { throw e }
         catch (e: Exception) { throw NoirUpdateException(NoirUpdateException.Reason.INVALID_METADATA, e) }
+    }
+
+    /**
+     * The static release catalog contains either zero or one published stable release.
+     * A malformed catalog is an error, never an apparent "up to date" result. The
+     * publisher includes both actual GitHub SHA-256 digests and canonical asset URLs.
+     */
+    fun selectCatalog(json: String, installed: NoirVersion): NoirUpdateRelease? {
+        try {
+            val rows = JsonParser.parseString(json).asJsonArray
+            if (rows.size() == 0) return null
+            if (rows.size() != 1) invalid()
+            val row = rows[0].asJsonObject
+            if (row["draft"]?.asJsonPrimitive?.isBoolean != true || row["draft"].asBoolean ||
+                row["prerelease"]?.asJsonPrimitive?.isBoolean != true || row["prerelease"].asBoolean) invalid()
+            val published = row["published_at"]?.asJsonPrimitive ?: invalid()
+            if (!published.isString) invalid()
+            java.time.Instant.parse(published.asString)
+            val assets = row.getAsJsonArray("assets") ?: invalid()
+            if (assets.size() != 2) invalid()
+            for (entry in assets) {
+                val size = entry.asJsonObject["size"]?.asJsonPrimitive ?: invalid()
+                if (!size.isNumber || !Regex("[1-9][0-9]{0,8}").matches(size.asString)) invalid()
+            }
+            // Validate even an older/current release before deciding it is not an update.
+            val release = select(json, NoirVersion(0, 0, 0)) ?: invalid()
+            if (release.preRelease || release.apk.apiDigest == null || release.manifest.apiDigest == null) invalid()
+            return release.takeIf { it.version > installed }
+        } catch (e: NoirUpdateException) { throw e }
+        catch (e: Exception) { throw NoirUpdateException(NoirUpdateException.Reason.INVALID_METADATA, e) }
+    }
+
+    /**
+     * Legacy API fallback is only for a not-yet-deployed catalog (HTTP 404). Never retry
+     * throttled requests, use a proxy, silently accept corrupt data, or infer no update
+     * from a network failure. An empty valid catalog denotes no published stable release.
+     */
+    internal suspend fun selectSources(installed: NoirVersion, catalog: suspend () -> String, api: suspend () -> String): NoirUpdateRelease? {
+        val json = try { catalog() } catch (e: NoirUpdateException) {
+            if (e.reason != NoirUpdateException.Reason.CATALOG_NOT_FOUND) throw e
+            return select(api(), installed)
+        }
+        return selectCatalog(json, installed)
     }
 
     private fun parseAsset(tag: String, asset: JsonObject, maxBytes: Long): NoirUpdateAsset {

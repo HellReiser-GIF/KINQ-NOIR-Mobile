@@ -29,6 +29,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.lifecycle.lifecycleScope
 import io.github.romanvht.byedpi.R
+import io.github.romanvht.byedpi.BuildConfig
 import io.github.romanvht.byedpi.data.*
 import io.github.romanvht.byedpi.databinding.ActivityMainBinding
 import io.github.romanvht.byedpi.services.ServiceManager
@@ -161,6 +162,9 @@ class MainActivity : BaseActivity() {
         val layout = if (presentation == NoirPresentation.TV) R.layout.activity_main_tv else R.layout.activity_main_phone
         binding = ActivityMainBinding.bind(layoutInflater.inflate(layout, null))
         setContentView(binding.root)
+        val versionLabel = findViewById<TextView>(R.id.noir_version_label)
+        val edition = if (presentation == NoirPresentation.TV) "ANDROID TV" else getString(R.string.noir_edition)
+        versionLabel.text = "$edition / ${BuildConfig.VERSION_NAME}"
         setupToolbar()
         supportActionBar?.title = "KINQ NOIR"
         binding.noirAbout.setOnClickListener {

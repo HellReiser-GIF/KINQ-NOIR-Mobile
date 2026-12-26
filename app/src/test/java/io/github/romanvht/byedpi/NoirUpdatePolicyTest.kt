@@ -2,6 +2,8 @@ package io.github.romanvht.byedpi
 
 import io.github.romanvht.byedpi.data.*
 import java.net.URI
+import com.google.gson.JsonParser
+import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -58,6 +60,59 @@ class NoirUpdatePolicyTest {
             assertFalse(it, NoirUpdateReleasePolicy.assetRedirectAllowed(URI(it)))
         }
     }
+    private fun catalog(version: String = "1.3.1"): String {
+        val row = JsonParser.parseString(release(version, "")).asJsonObject
+        row.getAsJsonArray("assets")[1].asJsonObject.addProperty("digest", "sha256:$digest")
+        return "[$row]"
+    }
+
+    @Test fun staticCatalogAcceptsOnlyPublishedStableAndChecksOlderMetadata() {
+        val json = catalog()
+        val result = NoirUpdateReleasePolicy.selectCatalog(json, current)!!
+        assertEquals("v1.3.1", result.tag)
+        assertEquals(digest, result.apk.apiDigest)
+        assertEquals(digest, result.manifest.apiDigest)
+        assertNull(NoirUpdateReleasePolicy.selectCatalog(json, NoirVersion(1,3,1)))
+        assertNull(NoirUpdateReleasePolicy.selectCatalog(json, NoirVersion(1,9,0)))
+        assertNull(NoirUpdateReleasePolicy.selectCatalog("[]", current))
+        listOf(
+            "{}", "[null]", "[${release("1.3.1")}]", "[${release("1.3.1","",draft=true)}]",
+            json.replace("published_at\":\"2026-01-01T00:00:00Z", "published_at\":\"not-a-timestamp"),
+            json.replace("https://github.com/", "https://evil.example/"),
+            json.replace("sha256:$digest", "sha256:not-a-hash"),
+            "[${release("1.3.1","")}]",
+            "[${json.substring(1,json.length-1)},${json.substring(1,json.length-1)}]"
+        ).forEach { bad ->
+            expectReason(NoirUpdateException.Reason.INVALID_METADATA) {
+                NoirUpdateReleasePolicy.selectCatalog(bad, NoirVersion(9,0,0))
+            }
+        }
+    }
+
+    @Test fun staticSourceIsPrimaryAndApiIsOnlyForUndeployed404() = runBlocking {
+        var apiCalls = 0
+        suspend fun api(): String { apiCalls++; return "[${release("1.4.0","")}]" }
+        assertEquals("v1.3.1", NoirUpdateReleasePolicy.selectSources(current, { catalog() }, ::api)!!.tag)
+        assertNull(NoirUpdateReleasePolicy.selectSources(current, { "[]" }, ::api))
+        assertEquals(0, apiCalls)
+
+        assertEquals("v1.4.0", NoirUpdateReleasePolicy.selectSources(current,
+            { throw NoirUpdateException(NoirUpdateException.Reason.CATALOG_NOT_FOUND) }, ::api)!!.tag)
+        assertEquals(1, apiCalls)
+
+        listOf(NoirUpdateException.Reason.RATE_LIMIT, NoirUpdateException.Reason.NETWORK).forEach { reason ->
+            try {
+                NoirUpdateReleasePolicy.selectSources(current, { throw NoirUpdateException(reason) }, ::api)
+                fail("Unavailable catalog must not report no update")
+            } catch (e: NoirUpdateException) { assertEquals(reason, e.reason) }
+        }
+        try {
+            NoirUpdateReleasePolicy.selectSources(current, { "broken" }, ::api)
+            fail("Invalid catalog must not report no update")
+        } catch (e: NoirUpdateException) { assertEquals(NoirUpdateException.Reason.INVALID_METADATA, e.reason) }
+        assertEquals(1, apiCalls)
+    }
+
     @Test fun packageVersionAndSignerMustMatch() {
         val old = NoirUpdatePackagePolicy.Identity("com.kinq.noir.mobile", "1.2.0", 120, setOf("a"))
         val next = old.copy(versionName="1.3.0",versionCode=130)
