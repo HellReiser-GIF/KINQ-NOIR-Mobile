@@ -1,0 +1,28 @@
+<resources>
+    <string name="noir_update_check">Check for updates</string>
+    <string name="noir_update_title">KINQ NOIR update</string>
+    <string name="noir_update_current_version">Installed version %1$s</string>
+    <string name="noir_update_safety">Only stable releases are downloaded from the official GitHub repo. NOIR verifies the checksum, package and signature. You always confirm installation in Android’s system dialog.</string>
+    <string name="noir_update_checking">Checking the official GitHub…</string>
+    <string name="noir_update_downloading">Downloading version %1$s — %2$d%%</string>
+    <string name="noir_update_verifying">Verifying APK checksum and signature…</string>
+    <string name="noir_update_latest">No newer stable updates are available.</string>
+    <string name="noir_update_cancel">Cancel</string>
+    <string name="noir_update_cancelled">Update check cancelled.</string>
+    <string name="noir_update_install">Continue installation</string>
+    <string name="noir_update_verified">APK verified. You can continue installation.</string>
+    <string name="noir_update_permission_required">Android requires permission to install from this source. Allow it or cancel.</string>
+    <string name="noir_update_permission_denied">Permission not granted. Installation was not started.</string>
+    <string name="noir_update_confirm_system">Confirm installation in the Android system dialog.</string>
+    <string name="noir_update_installed">Android reported successful installation.</string>
+    <string name="noir_update_install_not_done">Installation did not complete. Retry or exit.</string>
+    <string name="noir_update_rate_limit">GitHub rate limited the request. Try again later.</string>
+    <string name="noir_update_metadata_error">Release metadata is incomplete or invalid. No update was installed.</string>
+    <string name="noir_update_checksum_error">Checksum mismatch. APK rejected.</string>
+    <string name="noir_update_signature_error">APK signature does not match the installed app.</string>
+    <string name="noir_update_package_error">The APK is not KINQ NOIR or is damaged.</string>
+    <string name="noir_update_version_error">APK version does not match the release or is not newer.</string>
+    <string name="noir_update_storage_error">Could not save update. Check available storage.</string>
+    <string name="noir_update_installer_unavailable">The system installer or permission settings are unavailable on this device.</string>
+    <string name="noir_update_network_error">Could not connect to GitHub. Check your connection and retry.</string>
+</resources>

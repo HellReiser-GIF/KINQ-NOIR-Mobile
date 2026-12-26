@@ -1,5 +1,5 @@
 <resources>
-  <string name="noir_edition">MOBILE / 1.2</string>
+  <string name="noir_edition">MOBILE</string>
   <string name="noir_local">ЖЕРГІЛІКТІ ЖЕЛІ ҚОЗҒАЛТҚЫШЫ</string>
   <string name="noir_hint">Іске қосу немесе тоқтату үшін басыңыз · қашықтағы сервер жоқ</string>
   <string name="noir_tools">ҚҰРАЛДАР</string>

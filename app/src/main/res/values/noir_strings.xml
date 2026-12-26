@@ -1,5 +1,5 @@
 <resources>
-<string name="noir_edition">MOBILE / 1.2</string>
+<string name="noir_edition">MOBILE</string>
 <string name="noir_local">ЛОКАЛЬНЫЙ СЕТЕВОЙ ДВИЖОК</string>
 <string name="noir_hint">Нажмите для запуска или остановки · без внешнего сервера</string>
 <string name="noir_tools">ИНСТРУМЕНТЫ</string>

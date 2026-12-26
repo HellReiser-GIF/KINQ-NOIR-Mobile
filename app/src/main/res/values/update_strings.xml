@@ -1,0 +1,28 @@
+<resources>
+    <string name="noir_update_check">Проверить обновления</string>
+    <string name="noir_update_title">Обновление KINQ NOIR</string>
+    <string name="noir_update_current_version">Установлена версия %1$s</string>
+    <string name="noir_update_safety">Загружаются только стабильные релизы с официального GitHub. NOIR проверяет контрольную сумму, пакет и подпись. Установку всегда подтверждаете вы в системном окне Android.</string>
+    <string name="noir_update_checking">Проверяем официальный GitHub…</string>
+    <string name="noir_update_downloading">Загружаем версию %1$s — %2$d%%</string>
+    <string name="noir_update_verifying">Проверяем контрольную сумму и подпись APK…</string>
+    <string name="noir_update_latest">Новых стабильных обновлений нет.</string>
+    <string name="noir_update_cancel">Отменить</string>
+    <string name="noir_update_cancelled">Проверка отменена.</string>
+    <string name="noir_update_install">Продолжить установку</string>
+    <string name="noir_update_verified">APK проверен. Можно продолжить установку.</string>
+    <string name="noir_update_permission_required">Для установки Android требует разрешить установку из этого источника. Подтвердите разрешение или отмените.</string>
+    <string name="noir_update_permission_denied">Разрешение не предоставлено. Установка не запускалась.</string>
+    <string name="noir_update_confirm_system">Подтвердите установку в системном окне Android.</string>
+    <string name="noir_update_installed">Android сообщил об успешной установке.</string>
+    <string name="noir_update_install_not_done">Установка не завершена. Можно повторить или выйти.</string>
+    <string name="noir_update_rate_limit">GitHub ограничил частоту запросов. Попробуйте позже.</string>
+    <string name="noir_update_metadata_error">Данные релиза неполные или недостоверные. Обновление не установлено.</string>
+    <string name="noir_update_checksum_error">Контрольная сумма не совпала. APK отклонён.</string>
+    <string name="noir_update_signature_error">Подпись APK не совпала с установленным приложением.</string>
+    <string name="noir_update_package_error">APK не является пакетом KINQ NOIR или повреждён.</string>
+    <string name="noir_update_version_error">Версия APK не соответствует релизу или не новее установленной.</string>
+    <string name="noir_update_storage_error">Не удалось сохранить обновление. Проверьте свободное место.</string>
+    <string name="noir_update_installer_unavailable">Системный установщик или настройки разрешений недоступны на этом устройстве.</string>
+    <string name="noir_update_network_error">Не удалось подключиться к GitHub. Проверьте соединение и повторите.</string>
+</resources>

@@ -1,0 +1,28 @@
+<resources>
+    <string name="noir_update_check">Жаңартуларды тексеру</string>
+    <string name="noir_update_title">KINQ NOIR жаңартуы</string>
+    <string name="noir_update_current_version">Орнатылған нұсқа %1$s</string>
+    <string name="noir_update_safety">Тек ресми GitHub қоймасындағы тұрақты релиздер жүктеледі. NOIR бақылау сомасын, пакетті және қолтаңбаны тексереді. Орнатуды Android жүйелік терезесінде әрқашан өзіңіз растайсыз.</string>
+    <string name="noir_update_checking">Ресми GitHub тексерілуде…</string>
+    <string name="noir_update_downloading">%1$s нұсқасы жүктелуде — %2$d%%</string>
+    <string name="noir_update_verifying">APK бақылау сомасы мен қолтаңбасы тексерілуде…</string>
+    <string name="noir_update_latest">Жаңа тұрақты жаңартулар жоқ.</string>
+    <string name="noir_update_cancel">Бас тарту</string>
+    <string name="noir_update_cancelled">Тексеру тоқтатылды.</string>
+    <string name="noir_update_install">Орнатуды жалғастыру</string>
+    <string name="noir_update_verified">APK тексерілді. Орнатуды жалғастыруға болады.</string>
+    <string name="noir_update_permission_required">Android осы көзден орнатуға рұқсатты талап етеді. Рұқсат беріңіз немесе бас тартыңыз.</string>
+    <string name="noir_update_permission_denied">Рұқсат берілмеді. Орнату басталмады.</string>
+    <string name="noir_update_confirm_system">Android жүйелік терезесінде орнатуды растаңыз.</string>
+    <string name="noir_update_installed">Android орнату сәтті аяқталғанын хабарлады.</string>
+    <string name="noir_update_install_not_done">Орнату аяқталмады. Қайталаңыз немесе шығыңыз.</string>
+    <string name="noir_update_rate_limit">GitHub сұрауларды шектеді. Кейін қайталаңыз.</string>
+    <string name="noir_update_metadata_error">Релиз деректері толық емес немесе жарамсыз. Жаңарту орнатылмады.</string>
+    <string name="noir_update_checksum_error">Бақылау сомасы сәйкес емес. APK қабылданбады.</string>
+    <string name="noir_update_signature_error">APK қолтаңбасы орнатылған қолданбаға сәйкес емес.</string>
+    <string name="noir_update_package_error">APK KINQ NOIR пакетіне жатпайды немесе бүлінген.</string>
+    <string name="noir_update_version_error">APK нұсқасы релизге сәйкес емес немесе жаңарақ емес.</string>
+    <string name="noir_update_storage_error">Жаңарту сақталмады. Бос орынды тексеріңіз.</string>
+    <string name="noir_update_installer_unavailable">Бұл құрылғыда жүйелік орнатқыш немесе рұқсат параметрлері қолжетімсіз.</string>
+    <string name="noir_update_network_error">GitHub-қа қосылмады. Байланысты тексеріп, қайталаңыз.</string>
+</resources>
