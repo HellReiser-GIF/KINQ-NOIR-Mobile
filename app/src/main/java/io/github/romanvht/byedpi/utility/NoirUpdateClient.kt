@@ -20,11 +20,7 @@ import kotlin.coroutines.coroutineContext
 /** Anonymous HTTPS, fixed official repo, bounded metadata and files. No tokens or user data. */
 class NoirUpdateClient {
     suspend fun findNewer(installed: NoirVersion): NoirUpdateRelease? = withContext(Dispatchers.IO) {
-        NoirUpdateReleasePolicy.selectSources(
-            installed,
-            catalog = { readMetadata(URI(NoirUpdateReleasePolicy.CATALOG_URL), NoirUpdateReleasePolicy.MAX_CATALOG_BYTES, false).toString(Charsets.UTF_8) },
-            api = { readMetadata(URI(NoirUpdateReleasePolicy.API_URL), NoirUpdateReleasePolicy.MAX_API_BYTES, false).toString(Charsets.UTF_8) }
-        )
+        NoirUpdateReleasePolicy.selectCatalog(readMetadata(URI(NoirUpdateReleasePolicy.CATALOG_URL), NoirUpdateReleasePolicy.MAX_CATALOG_BYTES, false).toString(Charsets.UTF_8), installed)
     }
 
     suspend fun downloadVerified(release: NoirUpdateRelease, directory: File, onPercent: suspend (Int) -> Unit): Pair<File, String> = withContext(Dispatchers.IO) {
@@ -121,10 +117,10 @@ class NoirUpdateClient {
             coroutineContext.ensureActive()
             // Initial URLs are fixed owner catalog/API or the exact same-repo parsed browser_download_url.
             if (hops == 0 && !asset && uri.toString() !in setOf(NoirUpdateReleasePolicy.API_URL, NoirUpdateReleasePolicy.CATALOG_URL)) throw NoirUpdateException(NoirUpdateException.Reason.INVALID_METADATA)
-            if (hops == 0 && asset && (uri.scheme != "https" || uri.host != "github.com" || uri.userInfo != null || uri.port != -1 || uri.query != null || uri.fragment != null || !uri.path.startsWith("/${NoirUpdateReleasePolicy.REPO}/releases/download/"))) {
+            if (hops == 0 && asset && (uri.scheme != "https" || uri.host != "raw.githubusercontent.com" || uri.userInfo != null || uri.port != -1 || uri.query != null || uri.fragment != null || !uri.path.startsWith("/${NoirUpdateReleasePolicy.REPO}/qa-phone-updater-e2e/qa-stage/"))) {
                 throw NoirUpdateException(NoirUpdateException.Reason.INVALID_METADATA)
             }
-            if (hops > 0 && (!asset || !NoirUpdateReleasePolicy.assetRedirectAllowed(uri))) throw NoirUpdateException(NoirUpdateException.Reason.INVALID_METADATA)
+            if (hops > 0) throw NoirUpdateException(NoirUpdateException.Reason.INVALID_METADATA)
             val connection = uri.toURL().openConnection() as HttpsURLConnection
             var returned = false
             try {

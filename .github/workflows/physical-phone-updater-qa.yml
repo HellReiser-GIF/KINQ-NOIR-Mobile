@@ -1,0 +1,77 @@
+name: Isolated physical phone updater QA pair
+on:
+  push:
+    branches: [qa-phone-updater-e2e]
+    paths-ignore:
+      - 'qa-stage/**'
+permissions:
+  contents: read
+jobs:
+  build-test-pair:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Official build tools
+        shell: bash
+        run: |
+          source qa/android/sdk-env.sh
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'platforms;android-36' 'build-tools;35.0.0' 'ndk;27.0.12077973' 'cmake;3.22.1'
+      - name: Build isolated lower and upper APKs and test updater policy
+        shell: bash
+        run: |
+          set -euo pipefail
+          source qa/android/sdk-env.sh
+          chmod +x gradlew
+          mkdir -p "$RUNNER_TEMP/qa-phone"
+          ./gradlew --no-daemon --console=plain -PqaCode=131 -PqaName=1.3.1 :app:assembleRelease :app:testReleaseUnitTest
+          cp app/build/outputs/apk/release/*universal*unsigned.apk "$RUNNER_TEMP/qa-phone/lower.apk"
+          ./gradlew --no-daemon --console=plain -PqaCode=132 -PqaName=1.3.2 :app:assembleRelease
+          cp app/build/outputs/apk/release/*universal*unsigned.apk "$RUNNER_TEMP/qa-phone/upper.apk"
+      - name: Sign disposable QA pair and stage public test assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          source qa/android/sdk-env.sh
+          t="$ANDROID_HOME/build-tools/35.0.0"
+          work="$RUNNER_TEMP/qa-phone"
+          export QA_PASS="$(openssl rand -hex 32)"
+          trap 'unset QA_PASS; rm -f "$work/qa-only.p12"' EXIT
+          keytool -genkeypair -alias qa -keystore "$work/qa-only.p12" -storetype PKCS12 -storepass:env QA_PASS -keypass:env QA_PASS -keyalg RSA -keysize 3072 -validity 365 -dname 'CN=KINQ NOIR DISPOSABLE TEST ONLY'
+          mkdir -p pair/qa-stage/v1.3.2
+          for variant in lower upper; do
+            if [[ "$variant" = lower ]]; then
+              target=pair/KINQ-NOIR-QA-1.3.1.apk
+              code=131
+              version=1.3.1
+            else
+              target=pair/qa-stage/v1.3.2/KINQ-NOIR-Mobile-1.3.2.apk
+              code=132
+              version=1.3.2
+            fi
+            "$t/zipalign" -P 16 4 "$work/$variant.apk" "$work/$variant-aligned.apk"
+            "$t/apksigner" sign --ks "$work/qa-only.p12" --ks-key-alias qa --ks-pass env:QA_PASS --key-pass env:QA_PASS --out "$target" "$work/$variant-aligned.apk"
+            "$t/zipalign" -c -P 16 4 "$target"
+            "$t/apksigner" verify --verbose --print-certs "$target" > "$work/$variant-cert.txt"
+            grep -q '^Verifies$' "$work/$variant-cert.txt"
+            "$t/aapt2" dump badging "$target" > "$work/$variant-manifest.txt"
+            grep -F "package: name='com.kinq.noir.mobile.qa' versionCode='$code' versionName='$version'" "$work/$variant-manifest.txt"
+            grep -F 'KINQ NOIR / QA TEST' "$work/$variant-manifest.txt"
+          done
+          a=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$work/lower-cert.txt")
+          b=$(sed -n 's/^Signer #1 certificate SHA-256 digest: //p' "$work/upper-cert.txt")
+          [[ "$a" =~ ^[0-9a-f]{64}$ && "$a" = "$b" ]]
+          printf '%s\n' "$a" > pair/PUBLIC-QA-CERT-SHA256.txt
+          sha256sum pair/KINQ-NOIR-QA-1.3.1.apk > pair/LOWER-SHA256.txt
+          python qa/android/generate-phone-qa-catalog.py pair/qa-stage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: KINQ-NOIR-PHONE-UPDATER-QA-PAIR-DO-NOT-INSTALL-OVER-PRODUCTION
+          path: pair/
+          if-no-files-found: error
+          retention-days: 7

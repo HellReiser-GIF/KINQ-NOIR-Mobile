@@ -14,7 +14,7 @@ class NoirUpdatePolicyTest {
                         manifest: Boolean = true, digestValue: String = "sha256:$digest", size: Long = 5120000): String {
         val tag = "v$version$suffix"
         val name = "KINQ-NOIR-Mobile-$version.apk"
-        val prefix = if (foreign) "https://evil.example/" else "https://github.com/${NoirUpdateReleasePolicy.REPO}/releases/download/$tag/"
+        val prefix = if (foreign) "https://evil.example/" else "https://raw.githubusercontent.com/${NoirUpdateReleasePolicy.REPO}/qa-phone-updater-e2e/qa-stage/$tag/"
         val hash = if (manifest) ", {\"name\":\"SHA256SUMS.txt\",\"state\":\"uploaded\",\"size\":78,\"browser_download_url\":\"${prefix}SHA256SUMS.txt\"}" else ""
         return """{"tag_name":"$tag","draft":$draft,"prerelease":${suffix.isNotEmpty()},"published_at":"2026-01-01T00:00:00Z","assets":[{"name":"$name","state":"uploaded","size":$size,"browser_download_url":"$prefix$name","digest":"$digestValue"}$hash]}"""
     }
@@ -78,7 +78,7 @@ class NoirUpdatePolicyTest {
         listOf(
             "{}", "[null]", "[${release("1.3.1")}]", "[${release("1.3.1","",draft=true)}]",
             json.replace("published_at\":\"2026-01-01T00:00:00Z", "published_at\":\"not-a-timestamp"),
-            json.replace("https://github.com/", "https://evil.example/"),
+            json.replace("https://raw.githubusercontent.com/", "https://evil.example/"),
             json.replace("sha256:$digest", "sha256:not-a-hash"),
             "[${release("1.3.1","")}]",
             "[${json.substring(1,json.length-1)},${json.substring(1,json.length-1)}]"

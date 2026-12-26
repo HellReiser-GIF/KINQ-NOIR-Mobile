@@ -14,12 +14,12 @@ android {
     ndkVersion = "27.0.12077973"
 
     defaultConfig {
-        applicationId = "com.kinq.noir.mobile"
+        applicationId = "com.kinq.noir.mobile.qa"
         minSdk = 31
         //noinspection OldTargetApi
         targetSdk = 34
-        versionCode = 131
-        versionName = "1.3.1"
+        versionCode = providers.gradleProperty("qaCode").orNull?.toInt() ?: 131
+        versionName = providers.gradleProperty("qaName").orNull ?: "1.3.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 

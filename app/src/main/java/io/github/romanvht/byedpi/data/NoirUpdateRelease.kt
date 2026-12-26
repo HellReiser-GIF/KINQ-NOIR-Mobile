@@ -27,7 +27,7 @@ class NoirUpdateException(val reason: Reason, cause: Throwable? = null) : Except
 object NoirUpdateReleasePolicy {
     const val REPO = "HellReiser-GIF/KINQ-NOIR-Mobile"
     // First-party, small, owner-published metadata file. Do not query the rate-limited API on normal checks.
-    const val CATALOG_URL = "https://raw.githubusercontent.com/$REPO/main/updates/stable-releases.json"
+    const val CATALOG_URL = "https://raw.githubusercontent.com/$REPO/qa-phone-updater-e2e/qa-stage/catalog.json"
     const val API_URL = "https://api.github.com/repos/$REPO/releases?per_page=30"
     const val MAX_CATALOG_BYTES = 64L * 1024
     const val MAX_APK_BYTES = 100L * 1024 * 1024
@@ -114,7 +114,7 @@ object NoirUpdateReleasePolicy {
         if (asset["state"]?.asString != "uploaded") invalid()
         val size = asset["size"]?.asLong ?: invalid()
         if (size !in 1..maxBytes) invalid()
-        val expected = "https://github.com/$REPO/releases/download/$tag/$name"
+        val expected = "https://raw.githubusercontent.com/$REPO/qa-phone-updater-e2e/qa-stage/$tag/$name"
         if (asset["browser_download_url"]?.asString != expected) invalid()
         val digest = asset["digest"]?.takeUnless { it.isJsonNull }?.asString?.let {
             if (!it.startsWith("sha256:") || !hashRegex.matches(it.substringAfter(":"))) invalid()
