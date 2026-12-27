@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_history_explanation">Choose label A or B before checking. These are comparison slots, not network switches. To compare profiles, manually select a different profile and check it under the other label. Comparison is not proof of video, voice or streaming functionality.</string>
+    <string name="noir_history_slot_a">Label A</string>
+    <string name="noir_history_slot_b">Label B</string>
+    <string name="noir_history_retry_youtube">Retry no response: YouTube</string>
+    <string name="noir_history_retry_discord">Retry no response: Discord</string>
+    <string name="noir_history_retry_unavailable">Retry is available only for the last check in the same session with the same confirmed route. Run a full check.</string>
+    <string name="noir_history_retry_count">Nonresponding targets eligible for retry: %1$d</string>
+    <string name="noir_history_last_success">Last full transport response (WSS verified where required): %1$s</string>
+    <string name="noir_history_comparison">A/B comparison: status or code changed for %1$d targets. Measurements are from different times; labels are user-assigned.</string>
+    <string name="noir_history_details">Details for label %1$s</string>
+    <string name="noir_history_observed">Checked: %1$s</string>
+    <string name="noir_history_empty">No saved checks. Retry and export become available after a check completes.</string>
+    <string name="noir_history_invalid">Incomplete or invalid results were not saved. Previous records were preserved.</string>
+    <string name="noir_history_connection_failed">TCP connection failed or was refused</string>
+    <string name="noir_history_no_route">No route to network address</string>
+    <string name="noir_history_worker_busy">Local queue busy; request not sent</string>
+    <string name="noir_history_export">Save redacted report to Downloads</string>
+    <string name="noir_history_exported">Report saved to Downloads / KINQ NOIR. Nothing was sent over the network.</string>
+    <string name="noir_history_export_failed">Could not save report. History was not changed.</string>
+    <string name="noir_history_clear">Clear local diagnostic history</string>
+    <string name="noir_history_clear_confirm">Delete only saved diagnostic results? Network settings and previously exported files will remain.</string>
+    <string name="noir_history_cleared">Local results deleted.</string>
+    <string name="noir_history_mixed_time">Retry: retained responses may be from earlier checks.</string>
+    <string name="noir_history_comparison_times">Comparing original full checks only: A %1$s, B %2$s</string>
+</resources>

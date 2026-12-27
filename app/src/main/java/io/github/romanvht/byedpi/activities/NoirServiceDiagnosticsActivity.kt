@@ -1,32 +1,61 @@
 package io.github.romanvht.byedpi.activities
 
+import android.content.ContentValues
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.Bundle
+import android.os.Environment
+import android.provider.MediaStore
 import android.view.MenuItem
 import android.widget.Button
 import android.widget.CheckBox
+import android.widget.RadioGroup
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.lifecycle.lifecycleScope
 import io.github.romanvht.byedpi.R
-import io.github.romanvht.byedpi.data.NoirService
-import io.github.romanvht.byedpi.data.NoirServiceResult
+import io.github.romanvht.byedpi.data.*
 import io.github.romanvht.byedpi.services.ServiceManager
 import io.github.romanvht.byedpi.services.TestService
+import io.github.romanvht.byedpi.utility.NoirDiagnosticHistoryStore
 import io.github.romanvht.byedpi.utility.NoirServiceProbe
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.net.InetSocketAddress
 import java.net.Proxy
+import java.text.DateFormat
+import java.util.Date
 
 class NoirServiceDiagnosticsActivity : BaseActivity() {
     private lateinit var baseline: CheckBox
+    private lateinit var slots: RadioGroup
     private lateinit var youtube: Button
     private lateinit var discord: Button
+    private lateinit var retryYoutube: Button
+    private lateinit var retryDiscord: Button
+    private lateinit var export: Button
+    private lateinit var clear: Button
     private lateinit var cancel: Button
     private lateinit var status: TextView
     private lateinit var results: TextView
+    private lateinit var history: NoirDiagnosticHistoryStore
     private var running: Job? = null
-    private val reports = linkedMapOf<NoirService, String>()
+    private var busy = false
+    private var exporting = false
+
+    /** Ephemeral route token never serialized or exported; activity recreation disables retries. */
+    private data class RouteContext(
+        val direct: Boolean, val route: ServiceManager.DiagnosticsRoute?, val network: Network?
+    ) {
+        val kind get() = if (direct) NoirDiagnosticRouteKind.DIRECT else NoirDiagnosticRouteKind.LOCAL_SOCKS
+        fun canRetry() = network != null
+    }
+    private data class RetryContext(val snapshot: NoirDiagnosticSnapshot, val route: RouteContext)
+    private val retryContexts = mutableMapOf<Pair<NoirService, NoirDiagnosticSlot>, RetryContext>()
+    private val connectivity by lazy { getSystemService(ConnectivityManager::class.java) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -34,71 +63,220 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
         setupToolbar()
         supportActionBar?.title = getString(R.string.noir_service_diagnostics)
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
+        history = NoirDiagnosticHistoryStore(this)
         baseline = findViewById(R.id.noirServiceBaseline)
+        slots = findViewById(R.id.noirDiagnosticSlots)
         youtube = findViewById(R.id.noirServiceYouTube)
         discord = findViewById(R.id.noirServiceDiscord)
+        retryYoutube = findViewById(R.id.noirRetryYouTube)
+        retryDiscord = findViewById(R.id.noirRetryDiscord)
+        export = findViewById(R.id.noirExportReport)
+        clear = findViewById(R.id.noirClearHistory)
         cancel = findViewById(R.id.noirServiceCancel)
         status = findViewById(R.id.noirServiceStatus)
         results = findViewById(R.id.noirServiceResults)
         baseline.isChecked = false // Direct path always requires explicit user selection.
-        youtube.setOnClickListener { start(NoirService.YOUTUBE) }
-        discord.setOnClickListener { start(NoirService.DISCORD) }
+        slots.check(R.id.noirDiagnosticSlotA)
+        youtube.setOnClickListener { start(NoirService.YOUTUBE, false) }
+        discord.setOnClickListener { start(NoirService.DISCORD, false) }
+        retryYoutube.setOnClickListener { start(NoirService.YOUTUBE, true) }
+        retryDiscord.setOnClickListener { start(NoirService.DISCORD, true) }
+        export.setOnClickListener { exportReport() }
+        clear.setOnClickListener {
+            AlertDialog.Builder(this).setMessage(R.string.noir_history_clear_confirm)
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(android.R.string.ok) { _, _ ->
+                    history.clear()
+                    retryContexts.clear()
+                    status.setText(R.string.noir_history_cleared)
+                    renderReports()
+                    refreshControls()
+                }.show()
+        }
+        baseline.setOnCheckedChangeListener { _, _ -> refreshControls() }
+        slots.setOnCheckedChangeListener { _, _ -> renderReports(); refreshControls() }
         cancel.setOnClickListener { abort() }
+        renderReports()
+        refreshControls()
         youtube.requestFocus()
     }
 
-    private fun start(service: NoirService) {
-        if (running?.isActive == true || TestService.isRunning) {
+    private fun selectedSlot() =
+        if (slots.checkedRadioButtonId == R.id.noirDiagnosticSlotB) NoirDiagnosticSlot.B else NoirDiagnosticSlot.A
+
+    private fun routeIfKnown(): RouteContext? {
+        val direct = baseline.isChecked
+        val route = if (direct) null else ServiceManager.diagnosticsRoute()
+        if (!direct && route == null) return null
+        return RouteContext(direct, route, connectivity?.activeNetwork)
+    }
+
+    private fun start(service: NoirService, retry: Boolean) {
+        if (busy || exporting || TestService.isRunning) {
             status.setText(R.string.noir_service_busy)
             return
         }
-        val direct = baseline.isChecked
-        val route = if (direct) null else ServiceManager.diagnosticsRoute()
-        if (!direct && route == null) {
+        val route = routeIfKnown()
+        if (route == null) {
             status.setText(R.string.noir_service_route_unknown)
             return
         }
-        val proxy = if (route == null) Proxy.NO_PROXY else Proxy(Proxy.Type.SOCKS, InetSocketAddress(route.host, route.port))
-        val label = getString(if (direct) R.string.noir_service_direct else R.string.noir_service_proxy)
-        reports.remove(service)
-        renderReports()
+        val slot = selectedSlot()
+        val key = service to slot
+        val previous = retryContexts[key]?.takeIf {
+            it.route == route && route.canRetry() && it.snapshot.retryTargets.isNotEmpty() &&
+                it.snapshot == history.get(service, slot)
+        }
+        if (retry && previous == null) {
+            status.setText(R.string.noir_history_retry_unavailable)
+            refreshControls()
+            return
+        }
+        // Never initiate or modify a profile; exercise only the captured user-selected path.
+        val proxy = route.route?.let { Proxy(Proxy.Type.SOCKS, InetSocketAddress(it.host, it.port)) } ?: Proxy.NO_PROXY
+        val label = routeLabel(route.kind)
         status.text = getString(R.string.noir_service_running, label)
-        youtube.isEnabled = false
-        discord.isEnabled = false
-        baseline.isEnabled = false
-        cancel.isEnabled = true
+        busy = true
+        refreshControls()
         cancel.requestFocus()
         running = lifecycleScope.launch {
             try {
-                val rows = NoirServiceProbe.check(service, proxy)
-                if (TestService.isRunning || (!direct && ServiceManager.diagnosticsRoute() != route)) {
+                val rows = if (retry && previous != null)
+                    NoirServiceProbe.checkTargets(service, proxy, previous.snapshot.retryTargets)
+                    else NoirServiceProbe.check(service, proxy)
+                if (TestService.isRunning || routeIfKnown() != route) {
                     status.setText(R.string.noir_service_route_changed)
+                    retryContexts.remove(key)
                 } else {
-                    status.text = label
-                    val name = if (service == NoirService.YOUTUBE) "YouTube" else "Discord"
-                    val time = java.text.DateFormat.getDateTimeInstance().format(java.util.Date())
-                    val hostCount = rows.map { it.target.host }.distinct().size
-                    val responding = rows.filter { it.httpStatus != null }.map { it.target.host }.distinct().size
-                    val wss = rows.filter { it.target.websocket }
-                    val summary = getString(R.string.noir_service_summary, responding, hostCount, rows.count { it.status == "ok" }, rows.size - wss.size, rows.count { it.status == "http-error" })
-                    val websocket = if (wss.isNotEmpty()) " · WSS ${wss.count { it.status == "ws-ok" }}/${wss.size}" else ""
-                    reports[service] = "$name · $time\n$label\n$summary$websocket\n\n" + rows.joinToString("\n\n") { row -> format(row) }
-                    renderReports()
+                    val now = System.currentTimeMillis()
+                    val snapshot = if (retry && previous != null)
+                        NoirDiagnosticHistory.mergeRetry(previous.snapshot, rows, now)
+                    else NoirDiagnosticHistory.create(service, slot, route.kind, rows, now)
+                    if (snapshot == null) {
+                        status.setText(R.string.noir_history_invalid)
+                    } else {
+                        history.save(snapshot)
+                        retryContexts[key] = RetryContext(snapshot, route)
+                        status.text = label
+                        renderReports()
+                    }
                 }
             } catch (e: CancellationException) {
                 status.setText(R.string.noir_service_cancelled)
                 throw e
+            } catch (_: Exception) {
+                status.setText(R.string.noir_history_invalid)
             } finally {
-                youtube.isEnabled = true
-                discord.isEnabled = true
-                baseline.isEnabled = true
-                cancel.isEnabled = false
+                busy = false
+                refreshControls()
                 (if (service == NoirService.YOUTUBE) youtube else discord).requestFocus()
             }
         }
     }
 
-    private fun renderReports() { results.text = reports.values.joinToString("\n\n————\n\n") }
+    private fun refreshControls() {
+        val idle = !busy && !exporting
+        youtube.isEnabled = idle
+        discord.isEnabled = idle
+        baseline.isEnabled = idle
+        for (i in 0 until slots.childCount) slots.getChildAt(i).isEnabled = idle
+        cancel.isEnabled = busy
+        val current = routeIfKnown()
+        fun canRetry(service: NoirService): Boolean = idle && current != null && current.canRetry() &&
+            retryContexts[service to selectedSlot()]?.let {
+                it.route == current && it.snapshot.retryTargets.isNotEmpty() &&
+                    it.snapshot == history.get(service, selectedSlot())
+            } == true
+        retryYoutube.isEnabled = canRetry(NoirService.YOUTUBE)
+        retryDiscord.isEnabled = canRetry(NoirService.DISCORD)
+        val hasRecords = history.latest().isNotEmpty()
+        export.isEnabled = idle && hasRecords
+        clear.isEnabled = idle && hasRecords
+    }
+
+    private fun routeLabel(route: NoirDiagnosticRouteKind): String = getString(
+        if (route == NoirDiagnosticRouteKind.DIRECT) R.string.noir_service_direct else R.string.noir_service_proxy
+    )
+
+    private fun time(value: Long) = DateFormat.getDateTimeInstance().format(Date(value))
+    private fun serviceName(service: NoirService) = if (service == NoirService.YOUTUBE) "YouTube" else "Discord"
+
+    private fun summary(snapshot: NoirDiagnosticSnapshot): String {
+        val rows = snapshot.observations.map { it.result }
+        val websocket = rows.filter { it.target.websocket }
+        return getString(R.string.noir_service_summary, snapshot.respondingHosts,
+            rows.map { it.target.host }.distinct().size, rows.count { it.status == "ok" }, rows.size - websocket.size,
+            rows.count { it.status == "http-error" }) + if (websocket.isEmpty()) "" else " · WSS ${websocket.count { it.status == "ws-ok" }}/${websocket.size}"
+    }
+
+    private fun renderReports() {
+        val selected = selectedSlot()
+        val sections = NoirService.values().mapNotNull { service ->
+            val a = history.get(service, NoirDiagnosticSlot.A)
+            val b = history.get(service, NoirDiagnosticSlot.B)
+            if (a == null && b == null) return@mapNotNull null
+            val snapshot = if (selected == NoirDiagnosticSlot.A) a else b
+            buildString {
+                appendLine(serviceName(service))
+                for (record in listOfNotNull(a, b)) {
+                    appendLine("${record.slot.name} · ${time(record.checkedAtMs)}")
+                    appendLine(routeLabel(record.route))
+                    appendLine(summary(record))
+                    if (record.retried) appendLine(getString(R.string.noir_history_mixed_time))
+                    appendLine(getString(R.string.noir_history_retry_count, record.retryTargets.size))
+                    val success = history.get(service, record.slot, success = true)
+                    appendLine(getString(R.string.noir_history_last_success,
+                        success?.let { "${time(it.checkedAtMs)} · ${routeLabel(it.route)}" } ?: "—"))
+                    if (success != null && success != record) appendLine(summary(success))
+                }
+                val fullA = history.full(service, NoirDiagnosticSlot.A)
+                val fullB = history.full(service, NoirDiagnosticSlot.B)
+                if (fullA != null && fullB != null) {
+                    appendLine(getString(R.string.noir_history_comparison_times, time(fullA.checkedAtMs), time(fullB.checkedAtMs)))
+                    appendLine("A · ${routeLabel(fullA.route)}")
+                    appendLine(summary(fullA))
+                    appendLine("B · ${routeLabel(fullB.route)}")
+                    appendLine(summary(fullB))
+                    val changes = NoirDiagnosticHistory.differences(fullA, fullB)
+                    appendLine(getString(R.string.noir_history_comparison, changes.size))
+                    for ((left, right) in changes) {
+                        appendLine("${left.target.id}: A ${formatOutcome(left)} → B ${formatOutcome(right)}")
+                    }
+                }
+                if (snapshot != null) {
+                    appendLine()
+                    appendLine(getString(R.string.noir_history_details, selected.name))
+                    for (observation in snapshot.observations) {
+                        appendLine(format(observation.result))
+                        appendLine(getString(R.string.noir_history_observed, time(observation.observedAtMs)))
+                        appendLine()
+                    }
+                }
+            }
+        }
+        results.text = if (sections.isEmpty()) getString(R.string.noir_history_empty)
+            else sections.joinToString("\n————\n")
+    }
+
+    private fun formatOutcome(row: NoirServiceResult): String {
+        val outcome = when (row.status) {
+            "ok" -> R.string.noir_service_https_response
+            "http-error" -> R.string.noir_service_http_error
+            "ws-ok" -> R.string.noir_service_ws_ok
+            "ws-rejected" -> R.string.noir_service_ws_rejected
+            "timeout" -> R.string.noir_service_timeout
+            "dns-error" -> R.string.noir_service_dns
+            "tls-error" -> R.string.noir_service_tls
+            "restricted" -> R.string.noir_service_restricted
+            "protocol-error" -> R.string.noir_service_protocol
+            "connection-refused" -> R.string.noir_history_connection_failed
+            "no-route" -> R.string.noir_history_no_route
+            "worker-busy" -> R.string.noir_history_worker_busy
+            else -> R.string.noir_service_network
+        }
+        return getString(outcome) + " · " + getString(R.string.noir_service_code_time,
+            row.httpStatus?.toString() ?: "—", row.elapsedMs?.toString() ?: "—")
+    }
 
     private fun format(row: NoirServiceResult): String {
         val label = when (row.target.id) {
@@ -112,28 +290,62 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
             "discord-cdn" -> R.string.noir_service_discord_cdn
             else -> null
         }
-        val outcome = when (row.status) {
-            "ok" -> R.string.noir_service_https_response
-            "http-error" -> R.string.noir_service_http_error
-            "ws-ok" -> R.string.noir_service_ws_ok
-            "ws-rejected" -> R.string.noir_service_ws_rejected
-            "timeout" -> R.string.noir_service_timeout
-            "dns-error" -> R.string.noir_service_dns
-            "tls-error" -> R.string.noir_service_tls
-            "restricted" -> R.string.noir_service_restricted
-            "protocol-error" -> R.string.noir_service_protocol
-            else -> R.string.noir_service_network
-        }
-        return (label?.let { getString(it) } ?: row.target.host) + "\n" + row.target.endpoint + "\n" +
-            getString(outcome) + " · " + getString(R.string.noir_service_code_time, row.httpStatus?.toString() ?: "—", row.elapsedMs?.toString() ?: "—")
+        // Only fixed built-in endpoint URLs are displayed locally; redacted export never includes them.
+        return (label?.let { getString(it) } ?: row.target.id) + "\n" + row.target.endpoint + "\n" + formatOutcome(row)
     }
 
-    private fun abort() {
-        running?.cancel()
+    /** Explicit user action only; MediaStore works without a broad storage permission or picker. */
+    private fun exportReport() {
+        if (busy || exporting) return
+        val snapshots = history.latest()
+        if (snapshots.isEmpty()) return
+        val report = NoirDiagnosticHistory.redactedReport(snapshots)
+        exporting = true
+        refreshControls()
+        lifecycleScope.launch {
+            try {
+                val exported = withContext(Dispatchers.IO) {
+                    val resolver = applicationContext.contentResolver
+                    val values = ContentValues().apply {
+                        put(MediaStore.Downloads.DISPLAY_NAME, "KINQ-NOIR-diagnostics.txt")
+                        put(MediaStore.Downloads.MIME_TYPE, "text/plain")
+                        put(MediaStore.Downloads.RELATIVE_PATH, "${Environment.DIRECTORY_DOWNLOADS}/KINQ NOIR")
+                        put(MediaStore.Downloads.IS_PENDING, 1)
+                    }
+                    val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: return@withContext false
+                    try {
+                        resolver.openOutputStream(uri, "w")?.bufferedWriter(Charsets.UTF_8)?.use { it.write(report) }
+                            ?: error("No export stream")
+                        check(resolver.update(uri, ContentValues().apply { put(MediaStore.Downloads.IS_PENDING, 0) }, null, null) == 1)
+                        true
+                    } catch (_: Exception) {
+                        runCatching { resolver.delete(uri, null, null) }
+                        false
+                    }
+                }
+                status.setText(if (exported) R.string.noir_history_exported else R.string.noir_history_export_failed)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                status.setText(R.string.noir_history_export_failed)
+            } finally {
+                exporting = false
+                refreshControls()
+            }
+        }
+    }
+
+    private fun abort() { running?.cancel() }
+
+    override fun onResume() {
+        super.onResume()
+        if (::history.isInitialized) refreshControls()
     }
 
     override fun onStop() {
         abort()
+        // Historical comparisons remain available, but an interrupted/later session cannot be retried.
+        retryContexts.clear()
         super.onStop()
     }
 

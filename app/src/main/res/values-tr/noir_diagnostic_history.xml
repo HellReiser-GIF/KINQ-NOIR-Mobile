@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_history_explanation">Denetlemeden önce A veya B etiketini seçin. Bunlar karşılaştırma alanlarıdır, ağ değiştirme düğmeleri değildir. Farklı profilleri karşılaştırmak için profili kendiniz değiştirip diğer etiketle denetleyin. Karşılaştırma video, ses veya yayın işlevini kanıtlamaz.</string>
+    <string name="noir_history_slot_a">Etiket A</string>
+    <string name="noir_history_slot_b">Etiket B</string>
+    <string name="noir_history_retry_youtube">Yanıt yoksa yeniden denetle: YouTube</string>
+    <string name="noir_history_retry_discord">Yanıt yoksa yeniden denetle: Discord</string>
+    <string name="noir_history_retry_unavailable">Yalnızca aynı oturumdaki son denetim ve değişmeyen doğrulanmış yol yeniden denenebilir. Tam denetim yapın.</string>
+    <string name="noir_history_retry_count">Yeniden denenebilecek yanıtsız hedefler: %1$d</string>
+    <string name="noir_history_last_success">Son tam taşıma yanıtı (gerektiğinde WSS doğrulandı): %1$s</string>
+    <string name="noir_history_comparison">A/B karşılaştırması: %1$d hedefte durum veya kod değişti. Ölçümler farklı zamanlarda yapıldı; etiketleri kullanıcı seçti.</string>
+    <string name="noir_history_details">%1$s etiketi ayrıntıları</string>
+    <string name="noir_history_observed">Denetlendi: %1$s</string>
+    <string name="noir_history_empty">Kaydedilmiş denetim yok. Denetim tamamlanınca yeniden denetleme ve dışa aktarma kullanılabilir.</string>
+    <string name="noir_history_invalid">Eksik veya geçersiz sonuçlar kaydedilmedi. Önceki kayıtlar korundu.</string>
+    <string name="noir_history_connection_failed">TCP bağlantısı başarısız oldu veya reddedildi</string>
+    <string name="noir_history_no_route">Ağ adresine yol yok</string>
+    <string name="noir_history_worker_busy">Yerel sıra meşgul; istek gönderilmedi</string>
+    <string name="noir_history_export">Kişisel veri içermeyen raporu İndirilenler klasörüne kaydet</string>
+    <string name="noir_history_exported">Rapor İndirilenler / KINQ NOIR klasörüne kaydedildi. Ağ üzerinden hiçbir şey gönderilmedi.</string>
+    <string name="noir_history_export_failed">Rapor kaydedilemedi. Geçmiş değişmedi.</string>
+    <string name="noir_history_clear">Yerel tanılama geçmişini temizle</string>
+    <string name="noir_history_clear_confirm">Yalnızca kaydedilmiş tanılama sonuçları silinsin mi? Ağ ayarları ve daha önce dışa aktarılan dosyalar kalır.</string>
+    <string name="noir_history_cleared">Yerel sonuçlar silindi.</string>
+    <string name="noir_history_mixed_time">Yeniden denetim: saklanan yanıtlar önceki denetimlere ait olabilir.</string>
+    <string name="noir_history_comparison_times">Yalnızca ilk tam denetimler karşılaştırılır: A %1$s, B %2$s</string>
+</resources>

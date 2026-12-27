@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_history_explanation">Chọn nhãn A hoặc B trước khi kiểm tra. Đây là các ô so sánh, không phải công tắc mạng. Để so sánh cấu hình, tự chuyển cấu hình và kiểm tra với nhãn còn lại. So sánh không chứng minh video, thoại hay phát trực tiếp hoạt động.</string>
+    <string name="noir_history_slot_a">Nhãn A</string>
+    <string name="noir_history_slot_b">Nhãn B</string>
+    <string name="noir_history_retry_youtube">Thử lại khi không có phản hồi: YouTube</string>
+    <string name="noir_history_retry_discord">Thử lại khi không có phản hồi: Discord</string>
+    <string name="noir_history_retry_unavailable">Chỉ có thể thử lại lần kiểm tra cuối trong cùng phiên và tuyến đã xác nhận không thay đổi. Hãy kiểm tra đầy đủ.</string>
+    <string name="noir_history_retry_count">Điểm cuối không phản hồi có thể thử lại: %1$d</string>
+    <string name="noir_history_last_success">Lần gần nhất có đầy đủ phản hồi truyền tải (WSS được xác thực nếu cần): %1$s</string>
+    <string name="noir_history_comparison">So sánh A/B: trạng thái hoặc mã đã thay đổi ở %1$d điểm cuối. Đo ở các thời điểm khác nhau; nhãn do người dùng chọn.</string>
+    <string name="noir_history_details">Chi tiết nhãn %1$s</string>
+    <string name="noir_history_observed">Đã kiểm tra: %1$s</string>
+    <string name="noir_history_empty">Chưa có lần kiểm tra đã lưu. Có thể thử lại và xuất báo cáo sau khi kiểm tra hoàn tất.</string>
+    <string name="noir_history_invalid">Không lưu kết quả chưa đầy đủ hoặc không hợp lệ. Các bản ghi trước đó được giữ nguyên.</string>
+    <string name="noir_history_connection_failed">Kết nối TCP thất bại hoặc bị từ chối</string>
+    <string name="noir_history_no_route">Không có tuyến đến địa chỉ mạng</string>
+    <string name="noir_history_worker_busy">Hàng đợi cục bộ bận; chưa gửi yêu cầu</string>
+    <string name="noir_history_export">Lưu báo cáo đã ẩn thông tin cá nhân vào Tải xuống</string>
+    <string name="noir_history_exported">Đã lưu báo cáo vào Tải xuống / KINQ NOIR. Không gửi dữ liệu qua mạng.</string>
+    <string name="noir_history_export_failed">Không thể lưu báo cáo. Lịch sử không thay đổi.</string>
+    <string name="noir_history_clear">Xóa lịch sử chẩn đoán cục bộ</string>
+    <string name="noir_history_clear_confirm">Chỉ xóa kết quả chẩn đoán đã lưu? Cài đặt mạng và các tệp đã xuất trước đó vẫn được giữ lại.</string>
+    <string name="noir_history_cleared">Đã xóa kết quả cục bộ.</string>
+    <string name="noir_history_mixed_time">Thử lại: phản hồi giữ lại có thể thuộc lần kiểm tra trước.</string>
+    <string name="noir_history_comparison_times">Chỉ so sánh hai lần kiểm tra đầy đủ ban đầu: A %1$s, B %2$s</string>
+</resources>

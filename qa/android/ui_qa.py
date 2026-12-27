@@ -379,6 +379,16 @@ class QA:
         self.click(id_is('noir_service_diagnostics_button'),'service diagnostics',steps=50)
         self.wait(id_is('noirServiceYouTube'),desc='YouTube diagnostic control')
         self.capture('service-diagnostics-ui')
+        # Independent comparison labels are keyboard/remote accessible and do not start a check.
+        self.click(id_is('noirDiagnosticSlotB'),'comparison label B',steps=40)
+        t=self.tree()
+        assert t.find(id_is('noirDiagnosticSlotB')).get('checked')=='true', 'B was not selected'
+        self.capture('service-diagnostics-label-b',t)
+        self.click(id_is('noirDiagnosticSlotA'),'comparison label A',steps=40)
+        t=self.tree()
+        assert t.find(id_is('noirDiagnosticSlotA')).get('checked')=='true', 'A was not selected'
+        self.capture('service-diagnostics-label-a',t)
+        self.note('diagnostics-comparison-labels','pass',details='A/B selected manually without starting checks or switching network.')
         if self.tv:self.click(id_is('noirServiceDiscord'),'Discord control focus',steps=30,activate=False)
         else:self.wait(id_is('noirServiceDiscord'),desc='Discord diagnostic control')
         t=self.tree(); baseline=t.find(id_is('noirServiceBaseline'))
@@ -386,7 +396,11 @@ class QA:
         if baseline.get('checked')=='true':self.click(id_is('noirServiceBaseline'),'disable direct baseline')
         self.click(id_is('noirServiceYouTube'),'check unknown engine without fallback')
         self.wait(lambda n:rid(n)=='noirServiceStatus' and ('not confirmed' in n.get('text','').lower() or 'не подтверждён' in n.get('text','').lower()),desc='no active engine route refusal')
-        self.capture('service-diagnostics-no-route');key('back');self.back_main()
+        t=self.capture('service-diagnostics-no-route')
+        for control in ('noirRetryYouTube','noirRetryDiscord','noirExportReport','noirClearHistory'):
+            node=t.find(id_is(control))
+            if node is not None:assert not enabled(node), f'{control} was enabled without a saved result'
+        key('back');self.back_main()
         self.note('separate-service-controls','pass',details='No live provider request; unknown engine route is refused.')
     def strategy_catalog(self):
         # Dedicated focusable control; no toolbar overflow dependency on a TV remote.
@@ -515,11 +529,11 @@ class QA:
         # remaining screens on the old version if candidate installation or presentation fails.
         self.force_restart();shell('am','force-stop',PKG)
         raw=adb('install','-r',file,timeout=80);assert 'Success' in raw,raw
-        info=shell('dumpsys','package',PKG);assert 'versionCode=134' in info and 'versionName=1.3.4' in info,'Installed app does not match signed candidate'
+        info=shell('dumpsys','package',PKG);assert 'versionCode=135' in info and 'versionName=1.3.5' in info,'Installed app does not match signed candidate'
         self.launch();self.wait(id_is('status_button_card'),desc='candidate main after upgrade');self.assert_form()
         t=self.tree();assert t.find(text_is('Choose your interface','Выберите интерфейс')) is None
-        assert t.find(text_is('ANDROID TV / 1.3.4' if self.tv else 'MOBILE / 1.3.4')) is not None, 'Dashboard version does not match APK version'
-        self.capture('candidate-upgrade-main',t);self.note('1.3.3-to-1.3.4-upgrade',version='134 / 1.3.4',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
+        assert t.find(text_is('ANDROID TV / 1.3.5' if self.tv else 'MOBILE / 1.3.5')) is not None, 'Dashboard version does not match APK version'
+        self.capture('candidate-upgrade-main',t);self.note('1.3.4-to-1.3.5-upgrade',version='135 / 1.3.5',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
         if baseline_theme is not None:
             self.run_step('theme-upgrade-persistence',lambda:self.settings_theme(check_only=True,expected_values=(baseline_theme,)))
         else:self.note('theme-upgrade-persistence','fail',details='No reliable baseline theme value was observable')
@@ -530,9 +544,9 @@ class QA:
         # Targeted troubleshooting is not evidence of full candidate qualification.
         if file:
             shell('am','force-stop',PKG);raw=adb('install','-r',file,timeout=80);assert 'Success' in raw,raw
-        info=shell('dumpsys','package',PKG);assert 'versionCode=134' in info and 'versionName=1.3.4' in info
+        info=shell('dumpsys','package',PKG);assert 'versionCode=135' in info and 'versionName=1.3.5' in info
         self.launch();self.wait(id_is('status_button_card'),desc='candidate main for targeted checks');self.assert_form();self.capture('targeted-candidate-main')
-        self.note('targeted-candidate-identity',version='134 / 1.3.4')
+        self.note('targeted-candidate-identity',version='135 / 1.3.5')
         if self.tv:
             self.run_step('domain-lists',self.domain_list_dialog)
             # Reproduce prior focus state after coming back from the Telegram screen.
@@ -541,7 +555,7 @@ class QA:
         else:self.run_step('updater',self.update_check)
         self.run_step('service-diagnostics',self.service_diagnostics)
         self.run_step('strategy-catalog',self.strategy_catalog)
-        self.note('targeted-regression-only','warning',details='No VPN soak repeated; this run establishes only listed regression checks. Full 1.3.4 qualification is required.')
+        self.note('targeted-regression-only','warning',details='No VPN soak repeated; this run establishes only listed regression checks. Full 1.3.5 qualification is required.')
     def crashes(self):
         logs=adb('logcat','-d','-b','all','-v','threadtime',timeout=25);(self.out/'logcat-app-session.txt').write_text(logs)
         bad=[];lines=logs.splitlines()

@@ -11,6 +11,17 @@
             <CheckBox android:id="@+id/noirServiceBaseline" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:text="@string/noir_service_baseline"
                 android:focusable="true" android:minHeight="48dp"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/noir_history_explanation" android:paddingTop="12dp"/>
+            <RadioGroup android:id="@+id/noirDiagnosticSlots" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:orientation="horizontal">
+                <RadioButton android:id="@+id/noirDiagnosticSlotA" android:layout_width="0dp"
+                    android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp"
+                    android:focusable="true" android:text="@string/noir_history_slot_a"/>
+                <RadioButton android:id="@+id/noirDiagnosticSlotB" android:layout_width="0dp"
+                    android:layout_weight="1" android:layout_height="wrap_content" android:minHeight="48dp"
+                    android:focusable="true" android:text="@string/noir_history_slot_b"/>
+            </RadioGroup>
             <Button android:id="@+id/noirServiceYouTube" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:text="@string/noir_service_check_youtube"
                 android:focusable="true" android:minHeight="48dp"/>
@@ -22,6 +33,18 @@
                 android:enabled="false" android:focusable="true" android:minHeight="48dp"/>
             <TextView android:id="@+id/noirServiceStatus" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:accessibilityLiveRegion="polite" android:paddingTop="12dp"/>
+            <Button android:id="@+id/noirRetryYouTube" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@string/noir_history_retry_youtube"
+                android:enabled="false" android:focusable="true" android:minHeight="48dp"/>
+            <Button android:id="@+id/noirRetryDiscord" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@string/noir_history_retry_discord"
+                android:enabled="false" android:focusable="true" android:minHeight="48dp"/>
+            <Button android:id="@+id/noirExportReport" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@string/noir_history_export"
+                android:enabled="false" android:focusable="true" android:minHeight="48dp"/>
+            <Button android:id="@+id/noirClearHistory" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@string/noir_history_clear"
+                android:enabled="false" android:focusable="true" android:minHeight="48dp"/>
             <TextView android:id="@+id/noirServiceResults" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:textIsSelectable="true"
                 android:accessibilityLiveRegion="polite" android:paddingTop="8dp" android:paddingBottom="16dp"/>

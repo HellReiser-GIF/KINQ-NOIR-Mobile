@@ -1,0 +1,40 @@
+package io.github.romanvht.byedpi.utility
+
+import android.content.Context
+import io.github.romanvht.byedpi.data.*
+
+/** At most 4 current records, 4 original full records and 4 last full transport-success records; no log accumulation. */
+class NoirDiagnosticHistoryStore(context: Context) {
+    private val prefs = context.getSharedPreferences("noir_diagnostic_history_v1", Context.MODE_PRIVATE)
+
+    private fun key(service: NoirService, slot: NoirDiagnosticSlot, kind: String) =
+        "${service.name}_${slot.name}_$kind"
+
+    private fun read(key: String) = runCatching { prefs.getString(key, null) }.getOrNull()
+
+    fun get(service: NoirService, slot: NoirDiagnosticSlot, success: Boolean = false): NoirDiagnosticSnapshot? =
+        NoirDiagnosticHistory.decode(read(key(service, slot, if (success) "successful" else "latest")))?.takeIf {
+            it.service == service && it.slot == slot && (!success || (!it.retried && it.successfulTransport))
+        }
+
+    fun full(service: NoirService, slot: NoirDiagnosticSlot): NoirDiagnosticSnapshot? =
+        NoirDiagnosticHistory.decode(read(key(service, slot, "full")))?.takeIf {
+            it.service == service && it.slot == slot && !it.retried
+        }
+
+    fun save(snapshot: NoirDiagnosticSnapshot) {
+        val encoded = NoirDiagnosticHistory.encode(snapshot)
+        prefs.edit().apply {
+            putString(key(snapshot.service, snapshot.slot, "latest"), encoded)
+            if (!snapshot.retried) {
+                putString(key(snapshot.service, snapshot.slot, "full"), encoded)
+                if (snapshot.successfulTransport) putString(key(snapshot.service, snapshot.slot, "successful"), encoded)
+            }
+        }.apply()
+    }
+
+    fun latest(): List<NoirDiagnosticSnapshot> =
+        NoirService.values().flatMap { service -> NoirDiagnosticSlot.values().mapNotNull { get(service, it) } }
+
+    fun clear() { prefs.edit().clear().apply() }
+}

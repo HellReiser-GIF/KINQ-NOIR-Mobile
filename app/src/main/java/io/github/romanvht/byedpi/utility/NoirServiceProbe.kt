@@ -13,6 +13,8 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.ByteArrayOutputStream
 import java.io.IOException
+import java.net.ConnectException
+import java.net.NoRouteToHostException
 import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.net.Proxy
@@ -42,9 +44,15 @@ object NoirServiceProbe {
     private const val MAX_HEADER_BYTES = 16 * 1024
     private val random = SecureRandom()
 
-    suspend fun check(service: NoirService, proxy: Proxy): List<NoirServiceResult> = coroutineScope {
+    suspend fun check(service: NoirService, proxy: Proxy): List<NoirServiceResult> =
+        checkTargets(service, proxy, NoirServiceDiagnostics.targets(service))
+
+    /** Retry only a caller-selected subset of the fixed public endpoints. */
+    suspend fun checkTargets(service: NoirService, proxy: Proxy, targets: List<NoirServiceTarget>): List<NoirServiceResult> = coroutineScope {
+        require(targets.isNotEmpty() && targets.distinct().size == targets.size &&
+            targets.all { it in NoirServiceDiagnostics.targets(service) })
         val limit = Semaphore(2)
-        NoirServiceDiagnostics.targets(service).map { endpoint ->
+        targets.map { endpoint ->
             async { limit.withPermit { checkOne(endpoint, proxy) } }
         }.awaitAll()
     }
@@ -113,6 +121,10 @@ object NoirServiceProbe {
                             NoirServiceResult(target, "timeout", elapsedMs = elapsed())
                         } catch (_: SSLException) {
                             NoirServiceResult(target, "tls-error", elapsedMs = elapsed())
+                        } catch (_: NoRouteToHostException) {
+                            NoirServiceResult(target, "no-route", elapsedMs = elapsed())
+                        } catch (_: ConnectException) {
+                            NoirServiceResult(target, "connection-refused", elapsedMs = elapsed())
                         } catch (_: Exception) {
                             NoirServiceResult(target, "network-error", elapsedMs = elapsed())
                         } finally {
@@ -121,7 +133,7 @@ object NoirServiceProbe {
                         if (continuation.isActive) continuation.resume(result)
                     }
                 } catch (_: RejectedExecutionException) {
-                    continuation.resume(NoirServiceResult(target, "timeout", elapsedMs = TIMEOUT_MS))
+                    continuation.resume(NoirServiceResult(target, "worker-busy"))
                     return@suspendCancellableCoroutine
                 }
                 continuation.invokeOnCancellation {

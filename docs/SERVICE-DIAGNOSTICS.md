@@ -46,3 +46,36 @@ UI; no login, recording, or manual test result storage.
   for provider reasons and should not be required for a CI success.
 - Physical phone/TV: user-authorized checks of the local routing path,
   optional manual actual media tests in the user's own clients.
+
+## Local history and comparison
+
+Select comparison label A or B before pressing either service button. Each
+label is a user-assigned recording slot, not a confirmed profile name.
+If comparing different profiles, select them yourself through the normal
+app controls before each full run. The diagnostic never switches profiles.
+The selected route category (application-direct or confirmed local SOCKS)
+and time are shown for each result. A/B compares original full measurements
+only; it does not rank profiles or claim actual media functionality.
+
+After a complete run, the retry button is available for that service and
+label only while the same activity, confirmed local route and active Android
+network are still known. Retry checks only fixed endpoints that returned
+no HTTP code, excluding nonpublic-address refusals. HTTP 4xx/5xx and rejected
+WebSocket upgrades have already returned a response and are not retried.
+A retry preserves the prior responses and each observation's timestamp; the
+result explicitly indicates mixed times. Leaving/recreating the screen
+requires a new full check before retrying. No incomplete/cancelled or
+changed-route run overwrites the preceding result.
+
+Only bounded local snapshots are saved: four latest records, four original
+full records and four last fully responding **full checks** (every HTTP
+target produced a response, and Discord WSS was verified). They remain
+after reopening the screen; the stored result is historical, not a current
+reachability guarantee. The clear-history control removes these records only.
+
+The local report export creates a redacted text file in Downloads / KINQ NOIR
+using MediaStore (no additional storage permission). It includes fixed target
+IDs, slot labels, route categories, full/retry flag, status categories, HTTP
+codes and time to headers in milliseconds. It contains no IP addresses,
+profile arguments, raw network/exception strings, URLs or observation dates.
+Export is user-initiated only; no telemetry or network submission.
