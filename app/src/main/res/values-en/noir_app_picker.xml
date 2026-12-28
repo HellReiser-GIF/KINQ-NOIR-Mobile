@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_apps_selected_only">Selected only</string>
+    <string name="noir_apps_counts">Showing %1$d of %2$d · selected %3$d</string>
+    <string name="noir_apps_no_matches">No matching apps. Change the search or turn off the filter.</string>
+    <string name="noir_apps_none_available">No apps available.</string>
+    <string name="noir_apps_load_error">Could not load the app list.</string>
+</resources>

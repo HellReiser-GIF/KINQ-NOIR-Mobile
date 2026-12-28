@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_backup_export_notice">Ayar dosyası şifrelenmez. Güvenli bir yerde saklayın ve yayımlamayın.</string>
+    <string name="noir_backup_source_version">Yedek sürümü: %1$s</string>
+    <string name="noir_backup_version_unknown">bilinmiyor</string>
+    <string name="noir_backup_import_notice">Seçili bölümleri içe aktarmak mevcut verilerin yerini alabilir. Önce kendi yedeğinizi kaydedin. Boş bölümler otomatik seçilmez.</string>
+    <string name="noir_backup_section_count">%1$s · kayıt: %2$d</string>
+    <string name="noir_backup_empty_section">%1$s · boş (verileri temizleyebilir)</string>
+</resources>

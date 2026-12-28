@@ -6,8 +6,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.CheckBox
-import android.widget.Filter
-import android.widget.Filterable
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.content.edit
@@ -15,22 +13,26 @@ import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.RecyclerView
 import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.data.AppInfo
+import io.github.romanvht.byedpi.data.NoirAppVisibility
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class AppSelectionAdapter(
     context: Context,
-    allApps: List<AppInfo>
-) : RecyclerView.Adapter<AppSelectionAdapter.ViewHolder>(), Filterable {
+    allApps: List<AppInfo>,
+    private val onCountsChanged: (visible: Int, total: Int, selected: Int) -> Unit
+) : RecyclerView.Adapter<AppSelectionAdapter.ViewHolder>() {
 
     private val context = context.applicationContext
     private val pm = context.packageManager
     private val originalApps: List<AppInfo> = allApps
     private val filteredApps: MutableList<AppInfo> = allApps.toMutableList()
     private val adapterScope = CoroutineScope(Dispatchers.Main + Job())
+    private var selectedOnly = false
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val appIcon: ImageView = view.findViewById(R.id.appIcon)
@@ -49,8 +51,12 @@ class AppSelectionAdapter(
             if (position != RecyclerView.NO_POSITION) {
                 val app = filteredApps[position]
                 app.isSelected = !app.isSelected
-                notifyItemChanged(position)
                 updateSelectedApps()
+                if (selectedOnly && !app.isSelected) {
+                    filteredApps.removeAt(position)
+                    notifyItemRemoved(position)
+                } else notifyItemChanged(position)
+                reportCounts()
             }
         }
 
@@ -104,33 +110,23 @@ class AppSelectionAdapter(
         holder.iconLoadJob?.cancel()
     }
 
-    override fun getFilter(): Filter {
-        return object : Filter() {
-            override fun performFiltering(constraint: CharSequence?): FilterResults {
-                val query = constraint?.toString()?.lowercase().orEmpty()
-                var filteredList = originalApps
-
-                if (query.isNotEmpty()) {
-                    filteredList = originalApps.filter {
-                        it.appName.lowercase().contains(query) ||
-                                it.packageName.lowercase().contains(query)
-                    }
-                }
-
-                return FilterResults().apply {
-                    values = filteredList
-                }
-            }
-
-            @SuppressLint("NotifyDataSetChanged")
-            override fun publishResults(constraint: CharSequence, results: FilterResults) {
-                val newList = (results.values as List<*>).filterIsInstance<AppInfo>()
-                filteredApps.clear()
-                filteredApps.addAll(newList)
-                notifyDataSetChanged()
-            }
-        }
+    /** Main-thread view filtering; no async results may arrive out of order. */
+    @SuppressLint("NotifyDataSetChanged")
+    fun setFilter(query: String, selectedOnly: Boolean) {
+        this.selectedOnly = selectedOnly
+        filteredApps.clear()
+        filteredApps.addAll(originalApps.filter {
+            NoirAppVisibility.matches(it.appName, it.packageName, it.isSelected, query, selectedOnly)
+        })
+        notifyDataSetChanged()
+        reportCounts()
     }
+
+    private fun reportCounts() = onCountsChanged(
+        filteredApps.size, originalApps.size, originalApps.count { it.isSelected }
+    )
+
+    fun close() { adapterScope.cancel() }
 
     private fun getAllSelectedPackages(): Set<String> {
         return originalApps.filter { it.isSelected }.map { it.packageName }.toSet()

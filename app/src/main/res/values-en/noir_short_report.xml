@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_short_report_title">Short redacted summary</string>
+    <string name="noir_short_report_header">KINQ NOIR — short summary · slot %1$s</string>
+    <string name="noir_short_report_no_data">%1$s: no full check</string>
+    <string name="noir_short_report_line">%1$s: targets %2$d; replies %3$d; successful checks %4$d; no reply %5$d; not tested %6$d</string>
+    <string name="noir_short_report_limit">Latest full checks only. Login, video and voice were not tested.</string>
+    <string name="noir_short_report_copy">Copy</string>
+    <string name="noir_short_report_copied">Summary copied</string>
+    <string name="noir_short_report_copy_failed">Could not copy the summary.</string>
+    <string name="noir_short_report_help">Only aggregate counts from the latest full check in the selected slot. Preview before copying; addresses, settings and dates are not included.</string>
+</resources>

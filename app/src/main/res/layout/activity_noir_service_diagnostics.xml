@@ -40,6 +40,11 @@
             <com.google.android.material.button.MaterialButton android:id="@+id/noirRetryDiscord" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:text="@string/noir_history_retry_discord"
                 android:enabled="false" android:focusable="true" android:minHeight="56dp" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/noirShortReport" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@string/noir_short_report_title"
+                android:enabled="false" android:focusable="true" android:minHeight="56dp" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/noir_short_report_help" android:textSize="16sp" android:paddingTop="4dp"/>
             <com.google.android.material.button.MaterialButton android:id="@+id/noirExportReport" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:text="@string/noir_history_export"
                 android:enabled="false" android:focusable="true" android:minHeight="56dp" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/>
@@ -49,6 +54,11 @@
             <LinearLayout android:id="@+id/noirDiagnosticTimeline" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="8dp"
                 android:paddingBottom="16dp"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/noirDiagnosticDetailFilter" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@string/noir_detail_filter_title"
+                android:minHeight="56dp" android:focusable="true" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/>
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:text="@string/noir_detail_filter_help" android:textSize="16sp" android:paddingTop="4dp"/>
             <TextView android:id="@+id/noirServiceResults" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:textIsSelectable="true" android:textSize="16sp" android:lineSpacingExtra="3dp"
                 android:accessibilityLiveRegion="polite" android:paddingTop="8dp" android:paddingBottom="16dp"/>

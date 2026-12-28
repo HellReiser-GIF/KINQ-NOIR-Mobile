@@ -4,12 +4,16 @@ import android.content.Intent
 import android.os.Bundle
 import android.view.Menu
 import android.view.MenuItem
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.graphics.Typeface
 import androidx.activity.result.ActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AlertDialog
 import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.data.AppSettings
+import io.github.romanvht.byedpi.data.NoirBackupPreview
 import io.github.romanvht.byedpi.fragments.ByeDpiCMDSettingsFragment
 import io.github.romanvht.byedpi.fragments.ByeDpiUISettingsFragment
 import io.github.romanvht.byedpi.fragments.MainSettingsFragment
@@ -89,7 +93,8 @@ class SettingsActivity : BaseActivity() {
         R.id.action_export_settings -> {
             showSectionSelectionDialog(
                 title = R.string.export_settings,
-                availableSections = Section.entries.toSet()
+                availableSections = Section.entries.toSet(),
+                headerNote = getString(R.string.noir_backup_export_notice)
             ) { sections ->
                 exportSections = sections
                 openFile(FileActivity.MODE_CREATE)
@@ -146,9 +151,20 @@ class SettingsActivity : BaseActivity() {
     }
 
     private fun showImportDialog(settings: AppSettings, availableSections: Set<Section>) {
+        val preview = NoirBackupPreview.from(settings)
+        val counts = mapOf(
+            Section.SETTINGS to preview.settingsCount,
+            Section.HISTORY to preview.historyCount,
+            Section.APPS to preview.appsCount,
+            Section.DOMAIN_LISTS to preview.domainListsCount
+        )
         showSectionSelectionDialog(
             title = R.string.import_settings,
-            availableSections = availableSections
+            availableSections = availableSections,
+            headerNote = getString(R.string.noir_backup_source_version,
+                preview.version ?: getString(R.string.noir_backup_version_unknown)) + "\n" +
+                getString(R.string.noir_backup_import_notice),
+            previewCounts = counts
         ) { sections ->
             SettingsUtils.importSettings(this, settings, sections) {
                 recreate()
@@ -159,15 +175,43 @@ class SettingsActivity : BaseActivity() {
     private fun showSectionSelectionDialog(
         @StringRes title: Int,
         availableSections: Set<Section>,
+        headerNote: String,
+        previewCounts: Map<Section, Int?>? = null,
         onConfirmed: (Set<Section>) -> Unit
     ) {
         val sections = Section.entries.filter { it in availableSections }
-        val checkedItems = BooleanArray(sections.size) { true }
-        val labels = sections.map { getString(it.label) }.toTypedArray()
+        val checkedItems = BooleanArray(sections.size) { index ->
+            previewCounts == null || NoirBackupPreview.selectedByDefault(previewCounts[sections[index]])
+        }
+        val labels = sections.map { section ->
+            val label = getString(section.label)
+            val count = previewCounts?.get(section)
+            when {
+                count == null -> label
+                count == 0 -> getString(R.string.noir_backup_empty_section, label)
+                else -> getString(R.string.noir_backup_section_count, label, count)
+            }
+        }.toTypedArray()
+        val margin = (24 * resources.displayMetrics.density).toInt()
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(margin, margin, margin, margin / 2)
+            addView(TextView(context).apply {
+                setText(title)
+                textSize = 20f
+                setTypeface(typeface, Typeface.BOLD)
+                isAccessibilityHeading = true
+            })
+            addView(TextView(context).apply {
+                text = headerNote
+                textSize = 16f
+                setPadding(0, margin / 3, 0, 0)
+            })
+        }
 
         lateinit var dialog: AlertDialog
         dialog = AlertDialog.Builder(this)
-            .setTitle(title)
+            .setCustomTitle(header)
             .setMultiChoiceItems(labels, checkedItems) { _, which, isChecked ->
                 checkedItems[which] = isChecked
                 dialog.getButton(AlertDialog.BUTTON_POSITIVE).isEnabled = checkedItems.any { it }

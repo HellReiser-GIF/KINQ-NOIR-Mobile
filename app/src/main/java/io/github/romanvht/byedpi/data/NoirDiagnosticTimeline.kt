@@ -21,6 +21,35 @@ object NoirDiagnosticTimeline {
         else -> Outcome.OTHER
     }
 
+    /** Display-only filter for already collected observations; full snapshots remain unchanged. */
+    enum class DetailFilter { ALL, SUCCESSFUL, ATTENTION, SKIPPED }
+    fun filterDetails(rows: List<NoirDiagnosticObservation>, filter: DetailFilter): List<NoirDiagnosticObservation> =
+        rows.filter { observation ->
+            val outcome = outcome(observation.result)
+            when (filter) {
+                DetailFilter.ALL -> true
+                DetailFilter.SUCCESSFUL -> outcome == Outcome.RESPONSE
+                DetailFilter.SKIPPED -> outcome == Outcome.NOT_TESTED
+                DetailFilter.ATTENTION -> outcome != Outcome.RESPONSE && outcome != Outcome.NOT_TESTED
+            }
+        }
+
+    /** Shareable projection deliberately contains only finite service labels and aggregate counts. */
+    data class ShortSummary(val service: NoirService, val targets: Int, val responses: Int,
+        val successful: Int, val noResponse: Int, val skipped: Int)
+
+    fun shortSummaries(records: List<NoirDiagnosticSnapshot>, slot: NoirDiagnosticSlot): List<ShortSummary> =
+        NoirService.values().mapNotNull { service ->
+            val record = records.firstOrNull { it.service == service && it.slot == slot && !it.retried }
+                ?: return@mapNotNull null
+            val rows = record.observations.map { it.result }
+            if (rows.isEmpty()) return@mapNotNull null
+            val skipped = rows.count { outcome(it) == Outcome.NOT_TESTED }
+            val replies = rows.count { outcome(it) != Outcome.NOT_TESTED && (it.httpStatus?.let { code -> code in 100..599 } == true) }
+            ShortSummary(service, rows.size, replies, rows.count { outcome(it) == Outcome.RESPONSE },
+                rows.size - skipped - replies, skipped)
+        }
+
     data class Summary(val tested: Int, val notTested: Int, val responses: Int, val failed: Int, val medianResponseMs: Long?)
 
     fun summarize(snapshot: NoirDiagnosticSnapshot): Summary {

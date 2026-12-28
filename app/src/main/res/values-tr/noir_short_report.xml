@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_short_report_title">Kısa anonim özet</string>
+    <string name="noir_short_report_header">KINQ NOIR — kısa özet · yuva %1$s</string>
+    <string name="noir_short_report_no_data">%1$s: tam kontrol yok</string>
+    <string name="noir_short_report_line">%1$s: hedef %2$d; yanıt %3$d; başarılı kontrol %4$d; yanıt yok %5$d; test edilmedi %6$d</string>
+    <string name="noir_short_report_limit">Yalnızca son tam kontroller. Oturum açma, video ve ses test edilmedi.</string>
+    <string name="noir_short_report_copy">Kopyala</string>
+    <string name="noir_short_report_copied">Özet kopyalandı</string>
+    <string name="noir_short_report_copy_failed">Özet kopyalanamadı.</string>
+    <string name="noir_short_report_help">Yalnızca seçili yuvadaki son tam kontrolün toplam sayıları. Kopyalamadan önce önizleme; adresler, ayarlar ve tarihler dahil değildir.</string>
+</resources>

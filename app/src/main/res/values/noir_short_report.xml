@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_short_report_title">Краткая обезличенная сводка</string>
+    <string name="noir_short_report_header">KINQ NOIR — краткая сводка · слот %1$s</string>
+    <string name="noir_short_report_no_data">%1$s: полного замера нет</string>
+    <string name="noir_short_report_line">%1$s: целей %2$d; ответов %3$d; успешных проверок %4$d; без ответа %5$d; не проверено %6$d</string>
+    <string name="noir_short_report_limit">Только последние полные замеры. Вход, видео и голос не проверялись.</string>
+    <string name="noir_short_report_copy">Скопировать</string>
+    <string name="noir_short_report_copied">Сводка скопирована</string>
+    <string name="noir_short_report_copy_failed">Не удалось скопировать сводку.</string>
+    <string name="noir_short_report_help">Только число результатов последнего полного замера выбранного слота. Перед копированием откроется предпросмотр; адреса, настройки и даты не включаются.</string>
+</resources>

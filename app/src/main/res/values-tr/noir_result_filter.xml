@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_detail_filter_title">Tekil sonuç filtresi</string>
+    <string name="noir_detail_filter_all">Tüm sonuçlar</string>
+    <string name="noir_detail_filter_successful">Başarılı kontroller</string>
+    <string name="noir_detail_filter_attention">Dikkat gerekiyor</string>
+    <string name="noir_detail_filter_skipped">Test edilmedi</string>
+    <string name="noir_detail_filter_button">Filtre: %1$s</string>
+    <string name="noir_detail_filter_count">%2$d sonuçtan %1$d tanesi gösteriliyor</string>
+    <string name="noir_detail_filter_empty">Seçilen filtre için sonuç yok</string>
+    <string name="noir_detail_filter_help">Filtre yalnızca görünür listeyi değiştirir. Özet, geçmiş ve rapor eksiksiz kalır.</string>
+</resources>

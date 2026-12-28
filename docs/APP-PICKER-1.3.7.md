@@ -1,0 +1,7 @@
+# 1.3.7 preview R4: local application picker
+
+Not released. In the existing Android/TV selected-apps picker, the user can view selected applications only, combine the filter with text search, and see the visible/available/selected counts. Search matches literal tokens against name and package, case-insensitively with е/ё normalization. Empty data, no match and a load failure have separate messages. Search and filter survive view recreation; the list load is tied to the view lifecycle.
+
+The display filter never changes selection; only the existing row click writes the existing selected-apps preference. No engine, traffic routing, rules, strategy catalog, permissions, device install or package-visibility configuration is changed. Existing selection persistence semantics remain unchanged. App-icon loader jobs are cancelled when the adapter is detached by its owner. The checkbox in each row is not a second focus stop. The new filter has a 56dp minimum target; all five locale resource sets have matching keys/placeholders.
+
+QA: four new pure JVM tests and 18 existing tests passed (22/22 total with Kotlin 2.2.0, JUnit 4.13.2); two XML layouts and five locale resource files parsed and key/placeholder parity passed. An Android instrumentation fixture checks adapter filtering/counts with synthetic packages without clicks or writes; it has not been run. Actual Android framework compilation, real phone/TV navigation, APK and native CI remain release gates.
