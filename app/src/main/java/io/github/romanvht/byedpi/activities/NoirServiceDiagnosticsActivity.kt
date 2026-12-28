@@ -23,6 +23,7 @@ import io.github.romanvht.byedpi.data.*
 import io.github.romanvht.byedpi.services.ServiceManager
 import io.github.romanvht.byedpi.services.TestService
 import io.github.romanvht.byedpi.utility.NoirDiagnosticHistoryStore
+import io.github.romanvht.byedpi.utility.NoirActionJournalStore
 import io.github.romanvht.byedpi.utility.NoirServiceProbe
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -43,6 +44,8 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
     private lateinit var retryDiscord: Button
     private lateinit var export: Button
     private lateinit var shortReportButton: Button
+    private lateinit var actionHistoryButton: Button
+    private val actionJournal by lazy { NoirActionJournalStore(this) }
     private lateinit var clear: Button
     private lateinit var cancel: Button
     private lateinit var status: TextView
@@ -81,6 +84,8 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
         retryDiscord = findViewById(R.id.noirRetryDiscord)
         export = findViewById(R.id.noirExportReport)
         shortReportButton = findViewById(R.id.noirShortReport)
+        actionHistoryButton = findViewById(R.id.noirDiagnosticActionHistory)
+        actionHistoryButton.setOnClickListener { NoirActionHistoryDialog.show(this) }
         clear = findViewById(R.id.noirClearHistory)
         cancel = findViewById(R.id.noirServiceCancel)
         status = findViewById(R.id.noirServiceStatus)
@@ -184,6 +189,7 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
         refreshControls()
         cancel.requestFocus()
         running = lifecycleScope.launch {
+            var outcome = NoirActionEvent.DIAGNOSTIC_FAILED
             try {
                 val rows = if (retry && previous != null)
                     NoirServiceProbe.checkTargets(service, proxy, previous.snapshot.retryTargets)
@@ -203,14 +209,17 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
                         retryContexts[key] = RetryContext(snapshot, route)
                         status.text = label
                         renderReports()
+                        outcome = NoirActionEvent.DIAGNOSTIC_COMPLETED
                     }
                 }
             } catch (e: CancellationException) {
+                outcome = NoirActionEvent.DIAGNOSTIC_CANCELLED
                 status.setText(R.string.noir_service_cancelled)
                 throw e
             } catch (_: Exception) {
                 status.setText(R.string.noir_history_invalid)
             } finally {
+                try { actionJournal.append(outcome) } catch (_: Exception) { }
                 busy = false
                 refreshControls()
                 (if (service == NoirService.YOUTUBE) youtube else discord).requestFocus()
@@ -220,6 +229,7 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
 
     private fun refreshControls() {
         val idle = !busy && !exporting
+        actionHistoryButton.isEnabled = idle
         youtube.isEnabled = idle
         discord.isEnabled = idle
         baseline.isEnabled = idle

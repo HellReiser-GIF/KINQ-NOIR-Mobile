@@ -14,8 +14,10 @@ import androidx.lifecycle.lifecycleScope
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.progressindicator.LinearProgressIndicator
 import io.github.romanvht.byedpi.R
+import io.github.romanvht.byedpi.data.NoirActionEvent
 import io.github.romanvht.byedpi.data.NoirUpdateException
 import io.github.romanvht.byedpi.data.NoirVersion
+import io.github.romanvht.byedpi.utility.NoirActionJournalStore
 import io.github.romanvht.byedpi.utility.NoirUpdateArchive
 import io.github.romanvht.byedpi.utility.NoirUpdateClient
 import kotlinx.coroutines.CancellationException
@@ -30,6 +32,7 @@ class NoirUpdateActivity : BaseActivity() {
     private data class Staged(val file: File, val version: NoirVersion, val sha: String)
     private val cacheFolder get() = File(cacheDir, "noir-updates")
     private val client = NoirUpdateClient()
+    private val actionJournal by lazy { NoirActionJournalStore(this) }
     private lateinit var status: TextView
     private lateinit var progress: LinearProgressIndicator
     private lateinit var action: MaterialButton
@@ -42,15 +45,22 @@ class NoirUpdateActivity : BaseActivity() {
     private val permissionLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) {
         permissionPending = false
         if (staged != null && packageManager.canRequestPackageInstalls()) verifyAndOpenInstaller()
-        else idle(R.string.noir_update_permission_denied)
+        else {
+            record(NoirActionEvent.INSTALL_PERMISSION_DENIED)
+            idle(R.string.noir_update_permission_denied)
+        }
     }
     private val installerLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
         installerPending = false
         if (result.resultCode == RESULT_OK) {
             staged?.file?.delete(); staged = null
             verifiedVersion.visibility = View.GONE
+            record(NoirActionEvent.INSTALL_REPORTED_SUCCESS)
             idle(R.string.noir_update_installed)
-        } else idle(R.string.noir_update_install_not_done)
+        } else {
+            record(NoirActionEvent.INSTALL_NOT_COMPLETED)
+            idle(R.string.noir_update_install_not_done)
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -71,6 +81,7 @@ class NoirUpdateActivity : BaseActivity() {
                 if (staged == null) startCheck() else verifyAndOpenInstaller()
             }
         }
+        findViewById<MaterialButton>(R.id.noir_update_action_history).setOnClickListener { NoirActionHistoryDialog.show(this) }
         action.requestFocus()
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
@@ -102,7 +113,7 @@ class NoirUpdateActivity : BaseActivity() {
                 val installed = withContext(Dispatchers.IO) { NoirUpdateArchive.installed(this@NoirUpdateActivity) }
                 val current = installed.versionName?.let(NoirVersion::parse) ?: throw NoirUpdateException(NoirUpdateException.Reason.VERSION)
                 val release = client.findNewer(current)
-                if (release == null) { idle(R.string.noir_update_latest); return@launch }
+                if (release == null) { record(NoirActionEvent.UPDATE_CURRENT); idle(R.string.noir_update_latest); return@launch }
                 progress.visibility = View.INVISIBLE
                 progress.isIndeterminate = false
                 progress.setProgressCompat(0, false)
@@ -117,14 +128,17 @@ class NoirUpdateActivity : BaseActivity() {
                 staged = Staged(file, release.version, sha)
                 busy(R.string.noir_update_verifying)
                 withContext(Dispatchers.IO) { NoirUpdateArchive.verify(this@NoirUpdateActivity, file, release.version) }
+                record(NoirActionEvent.UPDATE_VERIFIED)
                 showVerifiedVersion(release.version)
                 // The user requested this download by pressing Check updates. No silent install.
                 openInstallerOrSettings()
             } catch (e: CancellationException) {
+                record(NoirActionEvent.CHECK_CANCELLED)
                 staged?.file?.delete(); staged = null
                 if (!isFinishing && !isDestroyed) idle(R.string.noir_update_cancelled)
                 throw e
             } catch (e: Exception) {
+                record(NoirActionEvent.CHECK_FAILED)
                 staged?.file?.delete(); staged = null
                 idle(errorMessage(e))
             } finally { running = null }
@@ -143,14 +157,21 @@ class NoirUpdateActivity : BaseActivity() {
                 showVerifiedVersion(item.version)
                 openInstallerOrSettings()
             } catch (e: CancellationException) {
+                record(NoirActionEvent.VERIFY_CANCELLED)
                 if (!isFinishing && !isDestroyed) idle(R.string.noir_update_cancelled)
                 throw e
             } catch (e: Exception) {
+                record(NoirActionEvent.VERIFY_FAILED)
                 item.file.delete(); staged = null
                 verifiedVersion.visibility = View.GONE
                 idle(errorMessage(e))
             } finally { running = null }
         }
+    }
+
+    private fun record(event: NoirActionEvent) {
+        // The journal never controls the updater or sends any data.
+        try { actionJournal.append(event) } catch (_: Exception) { }
     }
 
     private fun showVerifiedVersion(version: NoirVersion) {
@@ -184,6 +205,7 @@ class NoirUpdateActivity : BaseActivity() {
             installerLauncher.launch(install)
         } catch (_: Exception) {
             permissionPending = false; installerPending = false
+            record(NoirActionEvent.INSTALLER_UNAVAILABLE)
             idle(R.string.noir_update_installer_unavailable)
         }
     }

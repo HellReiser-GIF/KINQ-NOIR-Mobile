@@ -5,4 +5,5 @@
     <string name="noir_apps_no_matches">No matching apps. Change the search or turn off the filter.</string>
     <string name="noir_apps_none_available">No apps available.</string>
     <string name="noir_apps_load_error">Could not load the app list.</string>
+    <string name="noir_apps_reset_filters">Clear filters</string>
 </resources>

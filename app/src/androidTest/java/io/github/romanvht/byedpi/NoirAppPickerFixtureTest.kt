@@ -36,6 +36,10 @@ class NoirAppPickerFixtureTest {
                 assertEquals(Triple(0, 3, 2), counts)
                 adapter.setFilter("notes", false)
                 assertEquals(Triple(1, 3, 2), counts)
+                adapter.setFilter("", false)
+                assertEquals(Triple(3, 3, 2), counts)
+                adapter.setFilter("", false)
+                assertEquals(Triple(3, 3, 2), counts)
                 assertEquals(listOf(true, false, true), apps.map { it.isSelected })
             } finally { adapter.close() }
         }

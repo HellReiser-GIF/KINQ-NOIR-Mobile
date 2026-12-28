@@ -5,4 +5,5 @@
     <string name="noir_apps_no_matches">Қолданбалар табылмады. Іздеуді өзгертіңіз немесе сүзгіні өшіріңіз.</string>
     <string name="noir_apps_none_available">Қолжетімді қолданбалар жоқ.</string>
     <string name="noir_apps_load_error">Қолданбалар тізімін жүктеу мүмкін болмады.</string>
+    <string name="noir_apps_reset_filters">Сүзгілерді тазалау</string>
 </resources>
