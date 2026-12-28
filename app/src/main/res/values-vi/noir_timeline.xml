@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_timeline_heading">Lịch sử kiểm tra đầy đủ · %1$s (tối đa 5)</string>
+    <string name="noir_timeline_explanation">Kiểm tra thủ công ở các thời điểm khác nhau. Đường truyền có thể thay đổi. Phản hồi gồm cả lỗi HTTP; chưa kiểm tra nội dung đa phương tiện. Trung vị thời gian nhận tiêu đề không phải tốc độ kết nối. Không tính lần thử lại một phần.</string>
+    <string name="noir_timeline_row">Có phản hồi: %1$d · không phản hồi: %2$d · chưa thử: %3$d · trung vị: %4$s</string>
+    <string name="noir_outcome_response">Đã nhận phản hồi giao thức; chưa xác nhận ứng dụng hoạt động.</string>
+    <string name="noir_outcome_http">Máy chủ trả lỗi HTTP; điều này không có nghĩa là mất kết nối.</string>
+    <string name="noir_outcome_ws">Máy chủ phản hồi nhưng kiểm tra WebSocket không thành công.</string>
+    <string name="noir_outcome_untested">Yêu cầu chưa được gửi; không tính là lỗi mạng.</string>
+    <string name="noir_outcome_dns">Không phân giải được địa chỉ mạng của tên.</string>
+    <string name="noir_outcome_tls">Không thiết lập được kết nối bảo mật đã xác minh.</string>
+    <string name="noir_outcome_timeout">Không nhận được phản hồi trong thời hạn; chưa rõ nguyên nhân.</string>
+    <string name="noir_outcome_connection">Kết nối thất bại; nguyên nhân có thể ở máy cục bộ hoặc từ xa.</string>
+    <string name="noir_outcome_protocol">Dữ liệu nhận được không vượt qua xác thực định dạng giao thức.</string>
+    <string name="noir_outcome_other">Có lỗi mạng khác; chưa rõ nguyên nhân.</string>
+    <string name="noir_timeline_slot_empty">Chưa có kiểm tra cho nhãn %1$s.</string>
+    <string name="noir_update_verified_version_label">Phiên bản APK đã xác minh: %1$s</string>
+</resources>

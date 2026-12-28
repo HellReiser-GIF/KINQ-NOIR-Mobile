@@ -205,7 +205,7 @@ class TestService : Service() {
                     Toast.makeText(this@TestService, R.string.test_settings_domain_empty, Toast.LENGTH_LONG).show()
                     return@launch
                 }
-                strategies.addAll(options.commands.map { StrategyResult(command = it) })
+                strategies.addAll(options.commands.map { StrategyResult(command = it, coverageRevision = NoirTestScope.COVERAGE_REVISION) })
                 prepared = true
                 getPreferences().edit(commit = true) { putBoolean("is_test_running", true) }
                 publish(strategies, 0)
@@ -380,8 +380,9 @@ class TestService : Service() {
         val requestTimeout = prefs.getLongStringNotNull("byedpi_proxytest_timeout", 5).coerceIn(1, 15)
         val requestLimit = prefs.getIntStringNotNull("byedpi_proxytest_limit", 20).coerceIn(1, 50)
         DomainListUtils.syncLists(this)
-        return TestSettings(targetScope.sites ?: DomainListUtils.getActiveDomains(this).toList(), commands, host, port,
-            delaySec, requestsCount, requestTimeout, requestLimit)
+        return TestSettings(targetScope.resolveSites(DomainListUtils.getLists(this)), commands, host, port,
+            delaySec, if (targetScope.fullFocused) 1 else requestsCount, requestTimeout,
+            if (targetScope == NoirTestScope.ACTIVE) requestLimit else requestLimit.coerceAtMost(4))
     }
 
     private fun resetStrategyResult(strategy: StrategyResult, settings: TestSettings) {

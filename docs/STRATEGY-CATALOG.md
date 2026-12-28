@@ -83,3 +83,5 @@ Android: build the bundled ciadpi host engine in an isolated checkout with `make
 `python qa/android/strategy-catalog-native.py app/src/main/cpp/byedpi/ciadpi app/src/main/assets/proxytest_strategies.list`.
 This opens localhost-only SOCKS5 listeners, verifies handshake, and terminates each process.
 These checks establish command construction and parser/startup validity, not live service success.
+
+Prepared candidate sequence 4 (not published): same 32 recipes, engines and pinned RSA key; compatibility 1.3.3–1.3.8. Signed envelope SHA-256: 8c98161b7b350de56116ce5989fdd2d6b68c5ff2c79d99f6f33fb9db22b287b2. Previous exact sequence 3 retained as a separate test fixture. Publication contingent on both platform QA.

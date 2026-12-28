@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_timeline_heading">Tam kontrol geçmişi · %1$s (en fazla 5)</string>
+    <string name="noir_timeline_explanation">Farklı zamanlarda yapılan manuel kontroller. Yollar değişebilir. Yanıtlar HTTP hatalarını da içerir; medya test edilmedi. Alınan başlıklara kadar geçen medyan süre, bağlantı hızı değildir. Kısmi tekrarlar hariçtir.</string>
+    <string name="noir_timeline_row">Yanıt: %1$d · yanıtsız: %2$d · test edilmedi: %3$d · medyan: %4$s</string>
+    <string name="noir_outcome_response">Protokol yanıtı alındı; uygulamanın çalıştığı doğrulanmadı.</string>
+    <string name="noir_outcome_http">Sunucu HTTP hatası döndürdü; bu, bağlantının yokluğu değildir.</string>
+    <string name="noir_outcome_ws">Sunucu yanıt verdi ancak WebSocket kontrolü geçmedi.</string>
+    <string name="noir_outcome_untested">İstek gönderilmedi; ağ hatası olarak sayılmaz.</string>
+    <string name="noir_outcome_dns">Adın ağ adresi çözümlenemedi.</string>
+    <string name="noir_outcome_tls">Doğrulanmış güvenli bağlantı kurulamadı.</string>
+    <string name="noir_outcome_timeout">Süre sınırında yanıt alınamadı; neden bilinmiyor.</string>
+    <string name="noir_outcome_connection">Bağlantı kurulamadı; neden yerel veya uzak olabilir.</string>
+    <string name="noir_outcome_protocol">Alınan veri protokol biçimi doğrulamasını geçmedi.</string>
+    <string name="noir_outcome_other">Başka bir ağ hatası oluştu; neden bilinmiyor.</string>
+    <string name="noir_timeline_slot_empty">%1$s etiketi için henüz kontrol yok.</string>
+    <string name="noir_update_verified_version_label">Doğrulanmış APK sürümü: %1$s</string>
+</resources>

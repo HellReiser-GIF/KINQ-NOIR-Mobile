@@ -7,7 +7,11 @@
     <string name="noir_scope_discord_full">Discord — genişletilmiş test</string>
     <string name="noir_scope_both_full">YouTube + Discord — genişletilmiş test</string>
     <string name="noir_scope_active">Alan adı listelerim — genişletilmiş test</string>
-    <string name="noir_test_reachability_disclaimer">HTTPS testi sayfa ve API erişimini gösterir; video, sesli arama veya UDP kalitesini göstermez. Genişletilmiş test birkaç dakika sürebilir. Sonuçlar mevcut ağa bağlıdır.</string>
+    <string name="noir_test_reachability_disclaimer">Tam test, bilinen ve listelenen alanları kapsar; adres başına bir istek. HTTP yanıtı hizmetin çalışacağını garanti etmez. HTTPS video, ses veya UDP testi değildir.</string>
     <string name="noir_best_strategy">En iyi test edilen profili uygula</string>
     <string name="noir_best_strategy_confirmation">Profil seçilen tüm HTTPS kontrollerini geçti. Sonuç mevcut ağa bağlıdır. Uygulansın mı?\n\n%1$s</string>
+    <string name="noir_best_observed">Ölçüme göre en iyi profil</string>
+    <string name="noir_best_observed_confirmation">Profil: %1$d/%2$d başarılı HTTPS testi, %3$d/%4$d hedef HTTP yanıtı verdi. Video, ses veya UDP garantisi değildir. Elle uygula?\n\n%5$s</string>
+    <string name="noir_http_codes">HTTP: %1$s</string>
+    <string name="noir_http_targets">HTTP yanıtı: %1$d/%2$d hedef</string>
 </resources>

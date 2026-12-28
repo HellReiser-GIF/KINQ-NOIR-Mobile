@@ -7,11 +7,14 @@ import android.os.Bundle
 import android.os.Environment
 import android.provider.MediaStore
 import android.view.MenuItem
+import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
+import android.widget.LinearLayout
 import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.data.*
@@ -41,6 +44,7 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
     private lateinit var cancel: Button
     private lateinit var status: TextView
     private lateinit var results: TextView
+    private lateinit var timelineView: LinearLayout
     private lateinit var history: NoirDiagnosticHistoryStore
     private var running: Job? = null
     private var busy = false
@@ -75,6 +79,7 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
         cancel = findViewById(R.id.noirServiceCancel)
         status = findViewById(R.id.noirServiceStatus)
         results = findViewById(R.id.noirServiceResults)
+        timelineView = findViewById(R.id.noirDiagnosticTimeline)
         baseline.isChecked = false // Direct path always requires explicit user selection.
         slots.check(R.id.noirDiagnosticSlotA)
         youtube.setOnClickListener { start(NoirService.YOUTUBE, false) }
@@ -211,6 +216,7 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
 
     private fun renderReports() {
         val selected = selectedSlot()
+        renderTimeline(selected)
         val sections = NoirService.values().mapNotNull { service ->
             val a = history.get(service, NoirDiagnosticSlot.A)
             val b = history.get(service, NoirDiagnosticSlot.B)
@@ -243,6 +249,7 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
                         appendLine("${left.target.id}: A ${formatOutcome(left)} → B ${formatOutcome(right)}")
                     }
                 }
+                if (snapshot == null) appendLine(getString(R.string.noir_timeline_slot_empty, selected.name))
                 if (snapshot != null) {
                     appendLine()
                     appendLine(getString(R.string.noir_history_details, selected.name))
@@ -256,6 +263,53 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
         }
         results.text = if (sections.isEmpty()) getString(R.string.noir_history_empty)
             else sections.joinToString("\n————\n")
+    }
+
+    /** Local historical observations only. The numeric labels carry the same information as the decorative bars. */
+    private fun renderTimeline(selected: NoirDiagnosticSlot) {
+        timelineView.removeAllViews()
+        fun dp(value: Int) = (value * resources.displayMetrics.density + 0.5f).toInt()
+        fun text(value: String, heading: Boolean = false) = TextView(this).apply {
+            this.text = value
+            textSize = if (heading) 18f else 16f
+            setPadding(0, dp(8), 0, dp(4))
+            if (heading) {
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                isAccessibilityHeading = true
+            }
+        }
+        timelineView.addView(text(getString(R.string.noir_timeline_heading, selected.name), true))
+        timelineView.addView(text(getString(R.string.noir_timeline_explanation)))
+        for (service in NoirService.values()) {
+            timelineView.addView(text(serviceName(service), true))
+            val records = history.timeline(service, selected).asReversed()
+            if (records.isEmpty()) timelineView.addView(text(getString(R.string.noir_timeline_slot_empty, selected.name)))
+            for (record in records) {
+                val summary = NoirDiagnosticTimeline.summarize(record)
+                timelineView.addView(text("${time(record.checkedAtMs)} · ${routeLabel(record.route)}"))
+                // Screen readers announce the adjacent counts rather than this color-only graphic.
+                val bar = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(12))
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                    isFocusable = false
+                    isClickable = false
+                }
+                val segments = listOf(
+                    summary.responses to R.color.noir_timeline_response,
+                    summary.failed to R.color.noir_timeline_no_response,
+                    summary.notTested to R.color.noir_timeline_not_tested
+                )
+                for ((count, color) in segments) {
+                    if (count > 0) bar.addView(View(this).apply {
+                        setBackgroundColor(ContextCompat.getColor(this@NoirServiceDiagnosticsActivity, color))
+                    }, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, count.toFloat()))
+                }
+                timelineView.addView(bar)
+                timelineView.addView(text(getString(R.string.noir_timeline_row, summary.responses, summary.failed,
+                    summary.notTested, summary.medianResponseMs?.toString()?.plus(" ms") ?: "—")))
+            }
+        }
     }
 
     private fun formatOutcome(row: NoirServiceResult): String {
@@ -274,8 +328,20 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
             "worker-busy" -> R.string.noir_history_worker_busy
             else -> R.string.noir_service_network
         }
+        val category = when (NoirDiagnosticTimeline.outcome(row)) {
+            NoirDiagnosticTimeline.Outcome.RESPONSE -> R.string.noir_outcome_response
+            NoirDiagnosticTimeline.Outcome.HTTP_ERROR -> R.string.noir_outcome_http
+            NoirDiagnosticTimeline.Outcome.WEBSOCKET_REJECTED -> R.string.noir_outcome_ws
+            NoirDiagnosticTimeline.Outcome.NOT_TESTED -> R.string.noir_outcome_untested
+            NoirDiagnosticTimeline.Outcome.DNS -> R.string.noir_outcome_dns
+            NoirDiagnosticTimeline.Outcome.TLS -> R.string.noir_outcome_tls
+            NoirDiagnosticTimeline.Outcome.TIMEOUT -> R.string.noir_outcome_timeout
+            NoirDiagnosticTimeline.Outcome.CONNECTION -> R.string.noir_outcome_connection
+            NoirDiagnosticTimeline.Outcome.PROTOCOL -> R.string.noir_outcome_protocol
+            NoirDiagnosticTimeline.Outcome.OTHER -> R.string.noir_outcome_other
+        }
         return getString(outcome) + " · " + getString(R.string.noir_service_code_time,
-            row.httpStatus?.toString() ?: "—", row.elapsedMs?.toString() ?: "—")
+            row.httpStatus?.toString() ?: "—", row.elapsedMs?.toString() ?: "—") + "\n" + getString(category)
     }
 
     private fun format(row: NoirServiceResult): String {

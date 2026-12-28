@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_timeline_heading">Толық тексерулер тарихы · %1$s (5-ке дейін)</string>
+    <string name="noir_timeline_explanation">Әртүрлі уақытта қолмен орындалған тексерулер. Маршруттар өзгеруі мүмкін. Жауаптар HTTP қателерін де қамтиды; медиа тексерілмеді. Алынған тақырыптарға дейінгі медиана байланыс жылдамдығын көрсетпейді. Ішінара қайталаулар есептелмейді.</string>
+    <string name="noir_timeline_row">Жауаптар: %1$d · жауапсыз: %2$d · тексерілмеген: %3$d · медиана: %4$s</string>
+    <string name="noir_outcome_response">Протокол жауабы алынды; қолданбаның жұмысы расталмады.</string>
+    <string name="noir_outcome_http">Сервер HTTP қатесін қайтарды; бұл байланыс жоқ дегенді білдірмейді.</string>
+    <string name="noir_outcome_ws">Сервер жауап берді, бірақ WebSocket тексеруінен өтпеді.</string>
+    <string name="noir_outcome_untested">Сұрау жіберілмеді; бұл желі ақауы болып есептелмейді.</string>
+    <string name="noir_outcome_dns">Атаудың желілік мекенжайын анықтау мүмкін болмады.</string>
+    <string name="noir_outcome_tls">Тексерілген қорғалған байланыс орнатылмады.</string>
+    <string name="noir_outcome_timeout">Уақыт шегінде жауап алынбады; себебі белгісіз.</string>
+    <string name="noir_outcome_connection">Байланыс орнатылмады; себеп жергілікті не қашықтан болуы мүмкін.</string>
+    <string name="noir_outcome_protocol">Алынған деректер протокол пішімін тексеруден өтпеді.</string>
+    <string name="noir_outcome_other">Басқа желі қатесі орын алды; себебі белгісіз.</string>
+    <string name="noir_timeline_slot_empty">%1$s белгісі бойынша әлі тексеру жоқ.</string>
+    <string name="noir_update_verified_version_label">Тексерілген APK нұсқасы: %1$s</string>
+</resources>

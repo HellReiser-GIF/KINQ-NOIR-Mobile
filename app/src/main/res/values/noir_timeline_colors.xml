@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="noir_timeline_response">#008577</color>
+    <color name="noir_timeline_no_response">#C77800</color>
+    <color name="noir_timeline_not_tested">#8D98A6</color>
+</resources>

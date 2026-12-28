@@ -33,6 +33,7 @@ class NoirUpdateActivity : BaseActivity() {
     private lateinit var status: TextView
     private lateinit var progress: LinearProgressIndicator
     private lateinit var action: MaterialButton
+    private lateinit var verifiedVersion: TextView
     private var running: Job? = null
     private var staged: Staged? = null
     private var permissionPending = false
@@ -47,6 +48,7 @@ class NoirUpdateActivity : BaseActivity() {
         installerPending = false
         if (result.resultCode == RESULT_OK) {
             staged?.file?.delete(); staged = null
+            verifiedVersion.visibility = View.GONE
             idle(R.string.noir_update_installed)
         } else idle(R.string.noir_update_install_not_done)
     }
@@ -60,6 +62,7 @@ class NoirUpdateActivity : BaseActivity() {
         status = findViewById(R.id.noir_update_status)
         progress = findViewById(R.id.noir_update_progress)
         action = findViewById(R.id.noir_update_action)
+        verifiedVersion = findViewById(R.id.noir_update_verified_version)
         val current = findViewById<TextView>(R.id.noir_update_current)
         current.text = getString(R.string.noir_update_current_version, runCatching { NoirUpdateArchive.installed(this).versionName }.getOrNull() ?: "?")
         action.setOnClickListener {
@@ -91,6 +94,7 @@ class NoirUpdateActivity : BaseActivity() {
     private fun startCheck() {
         if (running?.isActive == true || permissionPending || installerPending) return
         staged?.file?.delete(); staged = null
+        verifiedVersion.visibility = View.GONE
         running = lifecycleScope.launch {
             try {
                 busy(R.string.noir_update_checking)
@@ -113,6 +117,7 @@ class NoirUpdateActivity : BaseActivity() {
                 staged = Staged(file, release.version, sha)
                 busy(R.string.noir_update_verifying)
                 withContext(Dispatchers.IO) { NoirUpdateArchive.verify(this@NoirUpdateActivity, file, release.version) }
+                showVerifiedVersion(release.version)
                 // The user requested this download by pressing Check updates. No silent install.
                 openInstallerOrSettings()
             } catch (e: CancellationException) {
@@ -135,15 +140,22 @@ class NoirUpdateActivity : BaseActivity() {
                 val valid = client.verifyFile(item.file, item.sha)
                 if (!valid) throw NoirUpdateException(NoirUpdateException.Reason.CHECKSUM)
                 withContext(Dispatchers.IO) { NoirUpdateArchive.verify(this@NoirUpdateActivity, item.file, item.version) }
+                showVerifiedVersion(item.version)
                 openInstallerOrSettings()
             } catch (e: CancellationException) {
                 if (!isFinishing && !isDestroyed) idle(R.string.noir_update_cancelled)
                 throw e
             } catch (e: Exception) {
                 item.file.delete(); staged = null
+                verifiedVersion.visibility = View.GONE
                 idle(errorMessage(e))
             } finally { running = null }
         }
+    }
+
+    private fun showVerifiedVersion(version: NoirVersion) {
+        verifiedVersion.text = getString(R.string.noir_update_verified_version_label, version.toString())
+        verifiedVersion.visibility = View.VISIBLE
     }
 
     private fun openInstallerOrSettings() {
