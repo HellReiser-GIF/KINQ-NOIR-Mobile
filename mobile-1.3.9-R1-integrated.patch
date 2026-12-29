@@ -1,0 +1,501 @@
+diff --git a/.github/workflows/android-emulator-qa.yml b/.github/workflows/android-emulator-qa.yml
+index a5e1510..9714777 100644
+--- a/.github/workflows/android-emulator-qa.yml
++++ b/.github/workflows/android-emulator-qa.yml
+@@ -1,11 +1,11 @@
+ name: Android + Android TV release emulator QA
+ on:
+   push:
+-    branches: [qa/android-1.3-rc, release-prep/mobile-1.3.3, feature/expanded-service-diagnostics, release-prep/mobile-1.3.5, release-prep/mobile-1.3.8]
++    branches: [qa/android-1.3-rc, release-prep/mobile-1.3.3, feature/expanded-service-diagnostics, release-prep/mobile-1.3.5, release-prep/mobile-1.3.8, release-prep/mobile-1.3.9]
+   workflow_dispatch:
+     inputs:
+       candidate_tag:
+-        description: "Optional authenticated draft tag (v1.3.8 or v1.3.8-rc.N) containing signed candidate APK"
++        description: "Optional authenticated draft tag (v1.3.9 or v1.3.9-rc.N) containing signed candidate APK"
+         required: false
+         type: string
+       candidate_sha256:
+@@ -63,7 +63,7 @@ jobs:
+       - name: Retain unsigned universal build for authorized release maintainer
+         uses: actions/upload-artifact@v4
+         with:
+-          name: KINQ-NOIR-Mobile-1.3.8-UNSIGNED-NOT-FOR-INSTALL
++          name: KINQ-NOIR-Mobile-1.3.9-UNSIGNED-NOT-FOR-INSTALL
+           path: app/build/outputs/apk/release/*universal*unsigned.apk
+           if-no-files-found: error
+           retention-days: 7
+@@ -125,7 +125,7 @@ jobs:
+           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'build-tools;35.0.0'
+       # Signed draft stays private: device job downloads directly, never uploads it as an artifact.
+-      - name: Optional exact signed draft APK and public 1.3.4 upgrade baseline
++      - name: Optional exact signed draft APK and public 1.3.8 upgrade baseline
+         if: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_tag != '' }}
+         env:
+           GH_TOKEN: ${{ github.token }}
+@@ -135,7 +135,7 @@ jobs:
+         run: |
+           source qa/android/sdk-env.sh
+           qa/android/get-signed-candidate.sh
+-      - name: Rebuild minified candidate plus original public 1.3.4 APK signed with same temporary QA key
++      - name: Rebuild minified candidate plus original public 1.3.8 APK signed with same temporary QA key
+         if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.candidate_tag == '') }}
+         shell: bash
+         run: |
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c46a3a4..5c35afc 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,6 +2,12 @@
+ 
+ Статус на 29.12.2026: 1.3.8 — последний публичный стабильный выпуск. 1.3.6 и 1.3.7 также опубликованы. Все три номера синхронизированы для Windows, Android и Android TV.
+ 
++## 1.3.9 — предварительный кандидат R1 (не опубликован)
++
++- В локальном журнале действий фильтры «Все», «Обновления», «Диагностика» с количеством записей и отдельным пустым состоянием. Сохраняются порядок, повторы и локальная ограниченная история; выбор фильтра ничего не изменяет и не вызывает сетевых запросов.
++- Очистка после явного подтверждения по-прежнему удаляет весь локальный журнал. Формат хранения, сетевые стратегии и проверка подписей не изменены.
++- Согласованные метаданные кандидата 1.3.9; стабильные каталоги загрузки продолжают указывать 1.3.8. До выпуска обязательны полный CI, проверка обновления с 1.3.8 и новый совместимый подписанный каталог стратегий. Фактический новый релиз пока отсутствует.
++
+ ## 1.3.8 — стабильный выпуск
+ Опубликован: 2026-12-29T03:18:22Z · [GitHub Release](https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/tag/v1.3.8)
+ 
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index 7dd2f6e..2d628ed 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -18,8 +18,8 @@ android {
+         minSdk = 31
+         //noinspection OldTargetApi
+         targetSdk = 34
+-        versionCode = 138
+-        versionName = "1.3.8"
++        versionCode = 139
++        versionName = "1.3.9"
+ 
+         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+ 
+diff --git a/app/src/main/java/io/github/romanvht/byedpi/activities/NoirActionHistoryDialog.kt b/app/src/main/java/io/github/romanvht/byedpi/activities/NoirActionHistoryDialog.kt
+index 0f3004a..7db2d72 100644
+--- a/app/src/main/java/io/github/romanvht/byedpi/activities/NoirActionHistoryDialog.kt
++++ b/app/src/main/java/io/github/romanvht/byedpi/activities/NoirActionHistoryDialog.kt
+@@ -5,6 +5,8 @@ import androidx.annotation.StringRes
+ import androidx.appcompat.app.AlertDialog
+ import io.github.romanvht.byedpi.R
+ import io.github.romanvht.byedpi.data.NoirActionEvent
++import io.github.romanvht.byedpi.data.NoirActionCategory
++import io.github.romanvht.byedpi.data.NoirActionJournal
+ import io.github.romanvht.byedpi.utility.NoirActionJournalStore
+ 
+ /** Same local bounded journal from update and diagnostic screens. */
+@@ -25,17 +27,44 @@ internal object NoirActionHistoryDialog {
+         NoirActionEvent.DIAGNOSTIC_CANCELLED -> R.string.noir_action_diagnostic_cancelled
+     }
+ 
+-    fun show(context: Context) {
++    @StringRes private fun categoryLabel(category: NoirActionCategory): Int = when (category) {
++        NoirActionCategory.ALL -> R.string.noir_action_filter_all
++        NoirActionCategory.UPDATES -> R.string.noir_action_filter_updates
++        NoirActionCategory.DIAGNOSTICS -> R.string.noir_action_filter_diagnostics
++    }
++
++    private fun selectFilter(context: Context, events: List<NoirActionEvent>, selected: NoirActionCategory) {
++        val categories = NoirActionCategory.entries.toTypedArray()
++        val labels = categories.map { category -> context.getString(R.string.noir_action_filter_option,
++            context.getString(categoryLabel(category)), NoirActionJournal.filter(events, category).size) }.toTypedArray()
++        AlertDialog.Builder(context).setTitle(R.string.noir_action_filter)
++            .setSingleChoiceItems(labels, categories.indexOf(selected)) { dialog, index ->
++                dialog.dismiss()
++                if (index in categories.indices) show(context, categories[index])
++            }
++            .setNegativeButton(android.R.string.cancel) { _, _ -> show(context, selected) }
++            .setOnCancelListener { show(context, selected) }
++            .show()
++    }
++
++    fun show(context: Context, category: NoirActionCategory = NoirActionCategory.ALL) {
+         val actionJournal = NoirActionJournalStore(context)
+         val events = try { actionJournal.read() } catch (_: Exception) { null }
++        val visible = events?.let { NoirActionJournal.filter(it, category) }
+         val text = when {
+-            events == null -> context.getString(R.string.noir_action_history_unavailable)
+-            events.isEmpty() -> context.getString(R.string.noir_action_history_empty)
+-            else -> events.joinToString("\n") { "• " + context.getString(historyLabel(it)) }
++            visible == null -> context.getString(R.string.noir_action_history_unavailable)
++            events.isNullOrEmpty() -> context.getString(R.string.noir_action_history_empty)
++            visible.isEmpty() -> context.getString(R.string.noir_action_filter_empty)
++            else -> visible.joinToString("\n") { "• " + context.getString(historyLabel(it)) }
+         }
++        val summary = if (visible == null) "" else context.getString(R.string.noir_action_filter_summary,
++            context.getString(categoryLabel(category)), visible.size, events.size) + "\n\n"
+         val builder = AlertDialog.Builder(context).setTitle(R.string.noir_action_history_title)
+-            .setMessage(context.getString(R.string.noir_action_history_help) + "\n\n" + text)
++            .setMessage(context.getString(R.string.noir_action_history_help) + "\n\n" + summary + text)
+             .setPositiveButton(android.R.string.ok, null)
++        if (!events.isNullOrEmpty()) builder.setNegativeButton(R.string.noir_action_filter) { _, _ ->
++            selectFilter(context, events, category)
++        }
+         if (events == null || events.isNotEmpty()) builder.setNeutralButton(R.string.noir_action_history_clear) { _, _ ->
+             AlertDialog.Builder(context).setMessage(R.string.noir_action_history_clear_confirm)
+                 .setNegativeButton(android.R.string.cancel, null)
+diff --git a/app/src/main/java/io/github/romanvht/byedpi/data/NoirActionJournal.kt b/app/src/main/java/io/github/romanvht/byedpi/data/NoirActionJournal.kt
+index b7d20ed..0b7df76 100644
+--- a/app/src/main/java/io/github/romanvht/byedpi/data/NoirActionJournal.kt
++++ b/app/src/main/java/io/github/romanvht/byedpi/data/NoirActionJournal.kt
+@@ -8,7 +8,22 @@ enum class NoirActionEvent {
+     DIAGNOSTIC_COMPLETED, DIAGNOSTIC_FAILED, DIAGNOSTIC_CANCELLED
+ }
+ 
++enum class NoirActionCategory { ALL, UPDATES, DIAGNOSTICS }
++
+ object NoirActionJournal {
++    private fun categoryOf(event: NoirActionEvent): NoirActionCategory = when (event) {
++        NoirActionEvent.DIAGNOSTIC_COMPLETED, NoirActionEvent.DIAGNOSTIC_FAILED,
++        NoirActionEvent.DIAGNOSTIC_CANCELLED -> NoirActionCategory.DIAGNOSTICS
++        NoirActionEvent.UPDATE_CURRENT, NoirActionEvent.UPDATE_VERIFIED,
++        NoirActionEvent.CHECK_FAILED, NoirActionEvent.CHECK_CANCELLED,
++        NoirActionEvent.VERIFY_FAILED, NoirActionEvent.VERIFY_CANCELLED,
++        NoirActionEvent.INSTALL_PERMISSION_DENIED, NoirActionEvent.INSTALLER_UNAVAILABLE,
++        NoirActionEvent.INSTALL_REPORTED_SUCCESS, NoirActionEvent.INSTALL_NOT_COMPLETED -> NoirActionCategory.UPDATES
++    }
++
++    fun filter(events: List<NoirActionEvent>, category: NoirActionCategory): List<NoirActionEvent> =
++        events.filter { category == NoirActionCategory.ALL || categoryOf(it) == category }
++
+     const val LIMIT = 24
+     const val MAX_CHARS = 1024
+ 
+diff --git a/app/src/main/res/values-en/noir_action_journal.xml b/app/src/main/res/values-en/noir_action_journal.xml
+index 4abcf97..54deebd 100644
+--- a/app/src/main/res/values-en/noir_action_journal.xml
++++ b/app/src/main/res/values-en/noir_action_journal.xml
+@@ -20,4 +20,11 @@
+     <string name="noir_action_diagnostic_completed">Diagnostics completed; this does not confirm service operation</string>
+     <string name="noir_action_diagnostic_failed">Diagnostics not completed</string>
+     <string name="noir_action_diagnostic_cancelled">Diagnostics cancelled</string>
++    <string name="noir_action_filter">Filter</string>
++    <string name="noir_action_filter_all">All</string>
++    <string name="noir_action_filter_updates">Updates</string>
++    <string name="noir_action_filter_diagnostics">Diagnostics</string>
++    <string name="noir_action_filter_empty">No entries in this category yet.</string>
++    <string name="noir_action_filter_summary">%1$s: showing %2$d of %3$d</string>
++    <string name="noir_action_filter_option">%1$s (%2$d)</string>
+ </resources>
+diff --git a/app/src/main/res/values-kk/noir_action_journal.xml b/app/src/main/res/values-kk/noir_action_journal.xml
+index 57aa1d5..7b15273 100644
+--- a/app/src/main/res/values-kk/noir_action_journal.xml
++++ b/app/src/main/res/values-kk/noir_action_journal.xml
+@@ -20,4 +20,11 @@
+     <string name="noir_action_diagnostic_completed">Диагностика аяқталды; бұл сервистің жұмысын растамайды</string>
+     <string name="noir_action_diagnostic_failed">Диагностика аяқталмады</string>
+     <string name="noir_action_diagnostic_cancelled">Диагностика тоқтатылды</string>
++    <string name="noir_action_filter">Сүзгі</string>
++    <string name="noir_action_filter_all">Барлығы</string>
++    <string name="noir_action_filter_updates">Жаңартулар</string>
++    <string name="noir_action_filter_diagnostics">Диагностика</string>
++    <string name="noir_action_filter_empty">Бұл санатта әзірге жазба жоқ.</string>
++    <string name="noir_action_filter_summary">%1$s: %3$d жазбаның %2$d көрсетілді</string>
++    <string name="noir_action_filter_option">%1$s (%2$d)</string>
+ </resources>
+diff --git a/app/src/main/res/values-tr/noir_action_journal.xml b/app/src/main/res/values-tr/noir_action_journal.xml
+index 713a928..8601726 100644
+--- a/app/src/main/res/values-tr/noir_action_journal.xml
++++ b/app/src/main/res/values-tr/noir_action_journal.xml
+@@ -20,4 +20,11 @@
+     <string name="noir_action_diagnostic_completed">Tanılama tamamlandı; bu, hizmetin çalıştığını doğrulamaz</string>
+     <string name="noir_action_diagnostic_failed">Tanılama tamamlanmadı</string>
+     <string name="noir_action_diagnostic_cancelled">Tanılama iptal edildi</string>
++    <string name="noir_action_filter">Filtre</string>
++    <string name="noir_action_filter_all">Tümü</string>
++    <string name="noir_action_filter_updates">Güncellemeler</string>
++    <string name="noir_action_filter_diagnostics">Tanılama</string>
++    <string name="noir_action_filter_empty">Bu kategoride henüz kayıt yok.</string>
++    <string name="noir_action_filter_summary">%1$s: %3$d kayıttan %2$d gösteriliyor</string>
++    <string name="noir_action_filter_option">%1$s (%2$d)</string>
+ </resources>
+diff --git a/app/src/main/res/values-vi/noir_action_journal.xml b/app/src/main/res/values-vi/noir_action_journal.xml
+index 2203e4c..52cc1fe 100644
+--- a/app/src/main/res/values-vi/noir_action_journal.xml
++++ b/app/src/main/res/values-vi/noir_action_journal.xml
+@@ -20,4 +20,11 @@
+     <string name="noir_action_diagnostic_completed">Đã hoàn thành chẩn đoán; điều này không xác nhận dịch vụ hoạt động</string>
+     <string name="noir_action_diagnostic_failed">Chưa hoàn thành chẩn đoán</string>
+     <string name="noir_action_diagnostic_cancelled">Đã hủy chẩn đoán</string>
++    <string name="noir_action_filter">Bộ lọc</string>
++    <string name="noir_action_filter_all">Tất cả</string>
++    <string name="noir_action_filter_updates">Cập nhật</string>
++    <string name="noir_action_filter_diagnostics">Chẩn đoán</string>
++    <string name="noir_action_filter_empty">Chưa có mục nào trong danh mục này.</string>
++    <string name="noir_action_filter_summary">%1$s: đang hiển thị %2$d trên %3$d</string>
++    <string name="noir_action_filter_option">%1$s (%2$d)</string>
+ </resources>
+diff --git a/app/src/main/res/values/noir_action_journal.xml b/app/src/main/res/values/noir_action_journal.xml
+index 9bc37f2..3abeb61 100644
+--- a/app/src/main/res/values/noir_action_journal.xml
++++ b/app/src/main/res/values/noir_action_journal.xml
+@@ -20,4 +20,11 @@
+     <string name="noir_action_diagnostic_completed">Диагностика завершена; это не подтверждение работы сервиса</string>
+     <string name="noir_action_diagnostic_failed">Диагностика не завершена</string>
+     <string name="noir_action_diagnostic_cancelled">Диагностика отменена</string>
++    <string name="noir_action_filter">Фильтр</string>
++    <string name="noir_action_filter_all">Все</string>
++    <string name="noir_action_filter_updates">Обновления</string>
++    <string name="noir_action_filter_diagnostics">Диагностика</string>
++    <string name="noir_action_filter_empty">В этой категории пока нет записей.</string>
++    <string name="noir_action_filter_summary">%1$s: показано %2$d из %3$d</string>
++    <string name="noir_action_filter_option">%1$s (%2$d)</string>
+ </resources>
+diff --git a/app/src/test/java/io/github/romanvht/byedpi/NoirActionJournalTest.kt b/app/src/test/java/io/github/romanvht/byedpi/NoirActionJournalTest.kt
+index f9407b8..9527e63 100644
+--- a/app/src/test/java/io/github/romanvht/byedpi/NoirActionJournalTest.kt
++++ b/app/src/test/java/io/github/romanvht/byedpi/NoirActionJournalTest.kt
+@@ -1,6 +1,7 @@
+ package io.github.romanvht.byedpi
+ 
+ import io.github.romanvht.byedpi.data.NoirActionEvent
++import io.github.romanvht.byedpi.data.NoirActionCategory
+ import io.github.romanvht.byedpi.data.NoirActionJournal
+ import org.junit.Assert.*
+ import org.junit.Test
+@@ -40,4 +41,26 @@ class NoirActionJournalTest {
+             assertNull(NoirActionJournal.decode(raw))
+         }
+     }
++    @Test fun actionFiltersKeepOrderDuplicatesAndOriginalJournal() {
++        val original = listOf(NoirActionEvent.UPDATE_CURRENT, NoirActionEvent.DIAGNOSTIC_COMPLETED,
++            NoirActionEvent.CHECK_FAILED, NoirActionEvent.DIAGNOSTIC_COMPLETED)
++        val copy = original.toList()
++        assertEquals(listOf(NoirActionEvent.UPDATE_CURRENT, NoirActionEvent.CHECK_FAILED),
++            NoirActionJournal.filter(original, NoirActionCategory.UPDATES))
++        assertEquals(listOf(NoirActionEvent.DIAGNOSTIC_COMPLETED, NoirActionEvent.DIAGNOSTIC_COMPLETED),
++            NoirActionJournal.filter(original, NoirActionCategory.DIAGNOSTICS))
++        assertEquals(copy, NoirActionJournal.filter(original, NoirActionCategory.ALL))
++        assertEquals(copy, original)
++    }
++
++    @Test fun allKnownCodesAreCategorizedOnceAndEmptyCategoriesStayEmpty() {
++        val all = NoirActionEvent.entries.toList()
++        val diagnostics = NoirActionJournal.filter(all, NoirActionCategory.DIAGNOSTICS)
++        val updates = NoirActionJournal.filter(all, NoirActionCategory.UPDATES)
++        assertEquals(3, diagnostics.size)
++        assertEquals(all.toSet(), (diagnostics + updates).toSet())
++        assertTrue(diagnostics.intersect(updates.toSet()).isEmpty())
++        assertTrue(NoirActionJournal.filter(updates, NoirActionCategory.DIAGNOSTICS).isEmpty())
++        assertTrue(NoirActionJournal.filter(emptyList(), NoirActionCategory.ALL).isEmpty())
++    }
+ }
+diff --git a/app/src/test/java/io/github/romanvht/byedpi/NoirUpdatePolicyTest.kt b/app/src/test/java/io/github/romanvht/byedpi/NoirUpdatePolicyTest.kt
+index a7953aa..25be561 100644
+--- a/app/src/test/java/io/github/romanvht/byedpi/NoirUpdatePolicyTest.kt
++++ b/app/src/test/java/io/github/romanvht/byedpi/NoirUpdatePolicyTest.kt
+@@ -66,6 +66,11 @@ class NoirUpdatePolicyTest {
+         return "[$row]"
+     }
+ 
++    @Test fun candidateDoesNotDowngradeToPublishedBaseline() {
++        assertNull(NoirUpdateReleasePolicy.selectCatalog(catalog("1.3.8"), NoirVersion(1,3,9)))
++        assertEquals("v1.3.9", NoirUpdateReleasePolicy.selectCatalog(catalog("1.3.9"), NoirVersion(1,3,8))!!.tag)
++    }
++
+     @Test fun staticCatalogAcceptsOnlyPublishedStableAndChecksOlderMetadata() {
+         val json = catalog()
+         val result = NoirUpdateReleasePolicy.selectCatalog(json, current)!!
+diff --git a/qa/android/README.md b/qa/android/README.md
+index cee2a73..7dcdd7a 100644
+--- a/qa/android/README.md
++++ b/qa/android/README.md
+@@ -1,6 +1,6 @@
+ # Android release gate (phone + Android TV)
+ 
+-QA branch push builds and exercises version 1.3.4/code134 with the disposable QA signer. Manual dispatch may request the exact signed private draft (v1.3.4 or RC) and must supply its real SHA256. A denied private draft causes an explicit blocked run, never extra token permissions or a silent fallback. Future releases must update expected version and draft tag. The workflow never publishes.
++QA branch push builds and exercises version 1.3.9/code139 with the disposable QA signer. Manual dispatch may request the exact signed private draft (v1.3.9 or RC) and must supply its real SHA256. A denied private draft causes an explicit blocked run, never extra token permissions or a silent fallback. Future releases must update expected version and draft tag. The workflow never publishes. Both upgrade modes use exact public 1.3.8/code138 as baseline, verify the pinned original APK SHA-256 and permanent certificate; only disposable QA mode re-signs with the temporary emulator key. The 1.3.9 real updater UI additionally opens the local action journal and checks category counts with phone touch or TV D-pad, without clearing the journal.
+ 
+ ## Runtime matrix and evidence
+ 
+diff --git a/qa/android/build-qa-apks.sh b/qa/android/build-qa-apks.sh
+index bc90d20..32a2f36 100755
+--- a/qa/android/build-qa-apks.sh
++++ b/qa/android/build-qa-apks.sh
+@@ -26,10 +26,10 @@ javac -source 8 -target 8 -classpath "$JAR" -d "$tmp/classes" qa/android/Probe.j
+ (cd "$out" && sha256sum noir-qa.apk probe-qa.apk > SHA256SUMS.txt)
+ 
+ if [[ ${NOIR_QA_RESIGN_BASELINE:-0} == 1 ]]; then
+-  # Download the exact original public 1.3.5 binary. Verify its official original digest
++  # Download the exact original public 1.3.8 binary. Verify its official original digest
+   # and production certificate before changing ONLY its APK signature for emulator upgrade QA.
+-  curl --proto '=https' --tlsv1.2 --fail --location --retry 3 'https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/download/v1.3.5/KINQ-NOIR-Mobile-1.3.5.apk' -o "$tmp/prior-original.apk"
+-  printf '%s  %s\n' 1ef34cd7c53ba59cf8544c3e75660601945b88099210808e2ce1b313858e6457 "$tmp/prior-original.apk" | sha256sum -c -
++  curl --proto '=https' --tlsv1.2 --fail --location --retry 3 'https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/download/v1.3.8/KINQ-NOIR-Mobile-1.3.8.apk' -o "$tmp/prior-original.apk"
++  printf '%s  %s\n' 2420d76ff913ae5a53b995c2f4c4730a619cdc9b4bbcbf3d023c39e1112ce5b7 "$tmp/prior-original.apk" | sha256sum -c -
+   "$BT/apksigner" verify --verbose --print-certs "$tmp/prior-original.apk" > "$tmp/prior-orig-certs.txt"
+   grep -Fx 'Signer #1 certificate SHA-256 digest: 1fd2d60e12fb8a012483320d1e74e73dd096ed5e5ad6d0685ca68f68d0a39e17' "$tmp/prior-orig-certs.txt"
+   "$BT/apksigner" sign --ks "$tmp/qa.jks" --ks-pass pass:noirqastream --out "$out/noir-prior.apk" "$tmp/prior-original.apk"
+@@ -37,7 +37,7 @@ if [[ ${NOIR_QA_RESIGN_BASELINE:-0} == 1 ]]; then
+     "$BT/apksigner" verify --print-certs "$apk" | grep 'Signer #1 certificate SHA-256 digest:' > "$apk-cert.txt"
+   done
+   cmp "$out/noir-qa.apk-cert.txt" "$out/noir-prior.apk-cert.txt"
+-  "$BT/aapt" dump badging "$out/noir-prior.apk" | grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='135' versionName='1\.3\.5'"
++  "$BT/aapt" dump badging "$out/noir-prior.apk" | grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='138' versionName='1\.3\.8'"
+   # The APK payload must be unchanged except signing metadata (APK signing block lies outside ZIP entries).
+   python3 - "$tmp/prior-original.apk" "$out/noir-prior.apk" <<'PYAPK'
+ import sys, zipfile, hashlib
+@@ -46,8 +46,8 @@ def contents(path):
+     with zipfile.ZipFile(path) as a:
+         return {i.filename: hashlib.sha256(a.read(i.filename)).hexdigest() for i in a.infolist()
+                 if not i.filename.upper().startswith('META-INF/') and not i.is_dir()}
+-assert contents(sys.argv[1]) == contents(sys.argv[2]), 'Original 1.3.5 payload changed during signing'
+-print('Original 1.3.5 APK payload identical after temporary QA signing')
++assert contents(sys.argv[1]) == contents(sys.argv[2]), 'Original 1.3.8 payload changed during signing'
++print('Original 1.3.8 APK payload identical after temporary QA signing')
+ PYAPK
+   printf '%s\n' 'disposable-key-same-code-upgrade' > "$out/signing-mode.txt"
+   (cd "$out" && sha256sum noir-qa.apk noir-prior.apk probe-qa.apk > SHA256SUMS.txt)
+diff --git a/qa/android/get-signed-candidate.sh b/qa/android/get-signed-candidate.sh
+index 3708f5a..a7a9bcd 100755
+--- a/qa/android/get-signed-candidate.sh
++++ b/qa/android/get-signed-candidate.sh
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env bash
+ set -euo pipefail
+-[[ ${CANDIDATE_TAG:?Required draft tag} =~ ^v1\.3\.8(-rc\.[1-9][0-9]*)?$ ]]
++[[ ${CANDIDATE_TAG:?Required draft tag} =~ ^v1\.3\.9(-rc\.[1-9][0-9]*)?$ ]]
+ [[ ${CANDIDATE_SHA:?Required SHA256} =~ ^[a-f0-9]{64}$ ]]
+ [[ $GITHUB_REPOSITORY == HellReiser-GIF/KINQ-NOIR-Mobile ]]
+ sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK missing}}"
+@@ -11,19 +11,20 @@ if ! gh release view "$CANDIDATE_TAG" -R "$GITHUB_REPOSITORY" --json isDraft --j
+   exit 2
+ fi
+ tmp=$(mktemp -d); trap 'rm -rf -- "$tmp"' EXIT
+-gh release download "$CANDIDATE_TAG" -R "$GITHUB_REPOSITORY" --pattern 'KINQ-NOIR-Mobile-1.3.8.apk' --dir "$tmp"
+-printf '%s  %s\n' "$CANDIDATE_SHA" "$tmp/KINQ-NOIR-Mobile-1.3.8.apk" | sha256sum -c -
+-curl --proto '=https' --tlsv1.2 --fail --location --retry 3 'https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/download/v1.3.5/KINQ-NOIR-Mobile-1.3.5.apk' -o "$tmp/prior.apk"
+-printf '%s  %s\n' 1ef34cd7c53ba59cf8544c3e75660601945b88099210808e2ce1b313858e6457 "$tmp/prior.apk" | sha256sum -c -
+-# Verify v1.3.5 preservation and identical production signing identity. No credentials in this job.
++gh release download "$CANDIDATE_TAG" -R "$GITHUB_REPOSITORY" --pattern 'KINQ-NOIR-Mobile-1.3.9.apk' --dir "$tmp"
++printf '%s  %s\n' "$CANDIDATE_SHA" "$tmp/KINQ-NOIR-Mobile-1.3.9.apk" | sha256sum -c -
++curl --proto '=https' --tlsv1.2 --fail --location --retry 3 'https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/download/v1.3.8/KINQ-NOIR-Mobile-1.3.8.apk' -o "$tmp/prior.apk"
++printf '%s  %s\n' 2420d76ff913ae5a53b995c2f4c4730a619cdc9b4bbcbf3d023c39e1112ce5b7 "$tmp/prior.apk" | sha256sum -c -
++# Verify v1.3.8 preservation and identical production signing identity. No credentials in this job.
+ CERT='1fd2d60e12fb8a012483320d1e74e73dd096ed5e5ad6d0685ca68f68d0a39e17'
+-for apk in "$tmp/KINQ-NOIR-Mobile-1.3.8.apk" "$tmp/prior.apk"; do
++for apk in "$tmp/KINQ-NOIR-Mobile-1.3.9.apk" "$tmp/prior.apk"; do
+   "$BT/apksigner" verify --verbose --print-certs "$apk" > "$apk-cert.txt"
+   grep -Fx "Signer #1 certificate SHA-256 digest: $CERT" "$apk-cert.txt"
+ done
+-"$BT/aapt" dump badging "$tmp/KINQ-NOIR-Mobile-1.3.8.apk" > qa-apks/noir-badging.txt
+-grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='138' versionName='1\.3\.8'" qa-apks/noir-badging.txt
+-mv "$tmp/KINQ-NOIR-Mobile-1.3.8.apk" qa-apks/noir-qa.apk
++"$BT/aapt" dump badging "$tmp/prior.apk" | grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='138' versionName='1\.3\.8'"
++"$BT/aapt" dump badging "$tmp/KINQ-NOIR-Mobile-1.3.9.apk" > qa-apks/noir-badging.txt
++grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='139' versionName='1\.3\.9'" qa-apks/noir-badging.txt
++mv "$tmp/KINQ-NOIR-Mobile-1.3.9.apk" qa-apks/noir-qa.apk
+ mv "$tmp/prior.apk" qa-apks/noir-prior.apk
+ printf '%s\n' 'exact-production-signed-draft-upgrade' > qa-apks/signing-mode.txt
+ (cd qa-apks && sha256sum noir-qa.apk noir-prior.apk probe-qa.apk > SHA256SUMS.txt)
+diff --git a/qa/android/ui_qa.py b/qa/android/ui_qa.py
+index 695e1ea..0b7720f 100644
+--- a/qa/android/ui_qa.py
++++ b/qa/android/ui_qa.py
+@@ -464,6 +464,48 @@ class QA:
+         self.click(id_is('test_proxy_button'),'test tool'); self.wait(id_is('startStopButton'),desc='test screen');self.capture('strategy-test-idle');
+         self.click(id_is('startStopButton'),'start test chooser'); t=self.wait(text_is('What should be tested?','Что проверяем?'),desc='scope chooser')[0];self.capture('strategy-test-scope',t);key('back');self.back_main()
+         self.note('strategy-test-scope-visible','warning',details='No live provider test triggered; domain-specific bypass and video/voice require real networks.')
++    def action_journal_filters(self):
++        # The updater just recorded a real result. No new external request, no data
++        # injection and no clear button is activated. Phone touches, TV D-pad only.
++        self.click(id_is('noir_update_action_history'),'action journal from updater',steps=52)
++        self.wait(text_is('Action journal','Журнал действий'),desc='action journal')
++        def counts(category):
++            t=self.tree()
++            n=t.find(lambda x: re.search(r'(?:All|Updates|Diagnostics|Все|Обновления|Диагностика): (?:showing|показано) [0-9]+ (?:of|из) [0-9]+',x.get('text','')) is not None)
++            assert n is not None,'No action journal summary'
++            match=re.search(r'(All|Updates|Diagnostics|Все|Обновления|Диагностика): (?:showing|показано) ([0-9]+) (?:of|из) ([0-9]+)',n.get('text',''))
++            assert match and match.group(1) in category,'Unexpected filter summary'
++            return int(match.group(2)),int(match.group(3))
++        shown,total=counts(('All','Все'));assert 1<=total<=24 and shown==total
++        self.capture('journal-all')
++        self.click(id_is('button2'),'journal filter')
++        _,rows=self.tree().list_rows()
++        options={}
++        for row in rows:
++            match=re.fullmatch(r'(All|Updates|Diagnostics|Все|Обновления|Диагностика) \(([0-9]+)\)',row.get('text',''))
++            if match:options[match.group(1)]=(row.get('text'),int(match.group(2)))
++        def option(*names):
++            return next(options[name] for name in names if name in options)
++        all_label,all_count=option('All','Все')
++        update_label,update_count=option('Updates','Обновления')
++        diag_label,diag_count=option('Diagnostics','Диагностика')
++        assert all_count==total and update_count>=1 and update_count+diag_count==total
++        self.choose_dialog_row((diag_label,),'journal-diagnostics')
++        self.wait(text_is('Action journal','Журнал действий'),desc='filtered journal')
++        assert counts(('Diagnostics','Диагностика'))==(diag_count,total)
++        self.capture('journal-diagnostics')
++        self.click(id_is('button2'),'journal filter again')
++        self.choose_dialog_row((update_label,),'journal-updates')
++        self.wait(text_is('Action journal','Журнал действий'),desc='updates journal')
++        assert counts(('Updates','Обновления'))==(update_count,total)
++        self.capture('journal-updates')
++        self.click(id_is('button2'),'journal filter back to all')
++        self.choose_dialog_row((all_label,),'journal-all-return')
++        self.wait(text_is('Action journal','Журнал действий'),desc='all journal')
++        assert counts(('All','Все'))==(total,total)
++        self.click(id_is('button1'),'close action journal')
++        self.wait(id_is('noir_update_status'),desc='updater after journal')
++        self.note('action-journal-real-filter-counts',total=total,updates=update_count,diagnostics=diag_count)
+     def update_check(self):
+         self.back_main();self.click(id_is('noir_update_button'),'Check updates');self.wait(id_is('noir_update_status'),desc='update screen');self.capture('update-check-started')
+         attempts=[]
+@@ -475,6 +517,7 @@ class QA:
+                     outcome=n.get('text',''); self.capture('update-check-result-attempt-'+str(retry+1),t);attempts.append(outcome)
+                     if re.search(r'(latest|current version|up to date|up-to-date|актуальн|свежая|установлена последняя|новых версий нет|новых стабильных обновлений нет|no newer stable updates)',outcome,re.I):
+                         self.note('update-check-real-github',status_text=outcome,attempts=attempts)
++                        self.action_journal_filters()
+                         self.back_main();return
+                     action=a.get('text','')
+                     retryable=bool(re.search(r'(could not connect to github|check your connection|try again|retry|не удалось подключиться|проверьте соединение|повторите)',outcome,re.I))
+@@ -508,6 +551,9 @@ class QA:
+     def upgrade(self):
+         file=os.getenv('NOIR_QA_UPGRADE_APK'); self.result['signing_mode']=os.getenv('NOIR_QA_SIGNING_MODE','no-upgrade-apk')
+         baseline_theme=None
++        if file:
++            info=shell('dumpsys','package',PKG)
++            assert 'versionCode=138' in info and 'versionName=1.3.8' in info, 'Expected installed stable 1.3.8 upgrade baseline'
+         # Theme is a separate QA assertion. A failure is preserved but must not prevent
+         # upgrading and testing the rest of the app when it remains usable.
+         try: baseline_theme=self.settings_theme(make_light=True)
+@@ -529,11 +575,11 @@ class QA:
+         # remaining screens on the old version if candidate installation or presentation fails.
+         self.force_restart();shell('am','force-stop',PKG)
+         raw=adb('install','-r',file,timeout=80);assert 'Success' in raw,raw
+-        info=shell('dumpsys','package',PKG);assert 'versionCode=138' in info and 'versionName=1.3.8' in info,'Installed app does not match signed candidate'
++        info=shell('dumpsys','package',PKG);assert 'versionCode=139' in info and 'versionName=1.3.9' in info,'Installed app does not match signed candidate'
+         self.launch();self.wait(id_is('status_button_card'),desc='candidate main after upgrade');self.assert_form()
+         t=self.tree();assert t.find(text_is('Choose your interface','Выберите интерфейс')) is None
+-        assert t.find(text_is('ANDROID TV / 1.3.8' if self.tv else 'MOBILE / 1.3.8')) is not None, 'Dashboard version does not match APK version'
+-        self.capture('candidate-upgrade-main',t);self.note('1.3.5-to-1.3.8-upgrade',version='138 / 1.3.8',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
++        assert t.find(text_is('ANDROID TV / 1.3.9' if self.tv else 'MOBILE / 1.3.9')) is not None, 'Dashboard version does not match APK version'
++        self.capture('candidate-upgrade-main',t);self.note('1.3.8-to-1.3.9-upgrade',version='139 / 1.3.9',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
+         if baseline_theme is not None:
+             self.run_step('theme-upgrade-persistence',lambda:self.settings_theme(check_only=True,expected_values=(baseline_theme,)))
+         else:self.note('theme-upgrade-persistence','fail',details='No reliable baseline theme value was observable')
+@@ -544,9 +590,9 @@ class QA:
+         # Targeted troubleshooting is not evidence of full candidate qualification.
+         if file:
+             shell('am','force-stop',PKG);raw=adb('install','-r',file,timeout=80);assert 'Success' in raw,raw
+-        info=shell('dumpsys','package',PKG);assert 'versionCode=138' in info and 'versionName=1.3.8' in info
++        info=shell('dumpsys','package',PKG);assert 'versionCode=139' in info and 'versionName=1.3.9' in info
+         self.launch();self.wait(id_is('status_button_card'),desc='candidate main for targeted checks');self.assert_form();self.capture('targeted-candidate-main')
+-        self.note('targeted-candidate-identity',version='138 / 1.3.8')
++        self.note('targeted-candidate-identity',version='139 / 1.3.9')
+         if self.tv:
+             self.run_step('domain-lists',self.domain_list_dialog)
+             # Reproduce prior focus state after coming back from the Telegram screen.
+@@ -555,7 +601,7 @@ class QA:
+         else:self.run_step('updater',self.update_check)
+         self.run_step('service-diagnostics',self.service_diagnostics)
+         self.run_step('strategy-catalog',self.strategy_catalog)
+-        self.note('targeted-regression-only','warning',details='No VPN soak repeated; this run establishes only listed regression checks. Full 1.3.8 qualification is required.')
++        self.note('targeted-regression-only','warning',details='No VPN soak repeated; this run establishes only listed regression checks. Full 1.3.9 qualification is required.')
+     def crashes(self):
+         logs=adb('logcat','-d','-b','all','-v','threadtime',timeout=25);(self.out/'logcat-app-session.txt').write_text(logs)
+         bad=[];lines=logs.splitlines()
