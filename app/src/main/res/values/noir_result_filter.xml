@@ -6,7 +6,7 @@
     <string name="noir_detail_filter_attention">Требуют внимания</string>
     <string name="noir_detail_filter_skipped">Не проверено</string>
     <string name="noir_detail_filter_button">Фильтр: %1$s</string>
-    <string name="noir_detail_filter_count">Показано %1$d из %2$d результатов</string>
+    <string name="noir_detail_filter_count">Показано: %1$d / %2$d</string>
     <string name="noir_detail_filter_empty">Нет результатов для выбранного фильтра</string>
     <string name="noir_detail_filter_help">Фильтр меняет только видимый список. Сводка, история и отчёт остаются полными.</string>
 </resources>

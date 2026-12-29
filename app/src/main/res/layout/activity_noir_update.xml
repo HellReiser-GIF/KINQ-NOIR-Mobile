@@ -16,6 +16,7 @@
                     <com.google.android.material.progressindicator.LinearProgressIndicator android:id="@+id/noir_update_progress" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="20dp" android:indeterminate="true"/>
                     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:text="@string/noir_update_safety" android:textSize="14sp" android:textColor="?attr/colorOnSurfaceVariant"/>
                     <com.google.android.material.button.MaterialButton android:id="@+id/noir_update_action" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="20dp" android:text="@string/noir_update_cancel" android:focusable="true" android:clickable="true" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/>
+                    <com.google.android.material.button.MaterialButton android:id="@+id/noir_update_action_history" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="8dp" android:text="@string/noir_action_history_title" android:focusable="true" android:clickable="true" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>

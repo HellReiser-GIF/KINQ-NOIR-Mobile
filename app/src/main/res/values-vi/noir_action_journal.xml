@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_action_history_title">Nhật ký hoạt động</string>
+    <string name="noir_action_history_help">Tối đa 24 kết quả gần đây, chỉ trên thiết bị này. Không có địa chỉ, phiên bản, thời gian, cài đặt hay lỗi thô.</string>
+    <string name="noir_action_history_empty">Chưa có lịch sử.</string>
+    <string name="noir_action_history_unavailable">Không thể đọc hoặc lưu lịch sử.</string>
+    <string name="noir_action_history_clear">Xóa lịch sử</string>
+    <string name="noir_action_history_clear_confirm">Chỉ xóa các mục nhật ký hoạt động? Ứng dụng, cài đặt và kết quả chẩn đoán chi tiết không thay đổi.</string>
+    <string name="noir_action_history_cleared">Đã xóa nhật ký hoạt động.</string>
+    <string name="noir_action_update_current">Không tìm thấy phiên bản mới hơn</string>
+    <string name="noir_action_update_verified">Đã xác minh tệp cập nhật</string>
+    <string name="noir_action_check_failed">Kiểm tra hoặc tải xuống thất bại</string>
+    <string name="noir_action_check_cancelled">Đã hủy kiểm tra hoặc tải xuống</string>
+    <string name="noir_action_verify_failed">Xác minh lại tệp thất bại</string>
+    <string name="noir_action_verify_cancelled">Đã hủy xác minh lại tệp</string>
+    <string name="noir_action_permission_denied">Chưa cấp quyền cài đặt</string>
+    <string name="noir_action_installer_unavailable">Trình cài đặt hệ thống không khả dụng</string>
+    <string name="noir_action_install_reported">Trình cài đặt báo thành công</string>
+    <string name="noir_action_install_not_completed">Chưa hoàn tất cài đặt</string>
+    <string name="noir_action_diagnostic_completed">Đã hoàn thành chẩn đoán; điều này không xác nhận dịch vụ hoạt động</string>
+    <string name="noir_action_diagnostic_failed">Chưa hoàn thành chẩn đoán</string>
+    <string name="noir_action_diagnostic_cancelled">Đã hủy chẩn đoán</string>
+</resources>

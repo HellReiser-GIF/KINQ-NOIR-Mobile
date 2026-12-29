@@ -51,6 +51,9 @@
             <com.google.android.material.button.MaterialButton android:id="@+id/noirClearHistory" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:text="@string/noir_history_clear"
                 android:enabled="false" android:focusable="true" android:minHeight="56dp" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/>
+            <com.google.android.material.button.MaterialButton android:id="@+id/noirDiagnosticActionHistory" android:layout_width="match_parent"
+                android:layout_height="wrap_content" android:text="@string/noir_action_history_title"
+                android:focusable="true" android:minHeight="56dp" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/>
             <LinearLayout android:id="@+id/noirDiagnosticTimeline" android:layout_width="match_parent"
                 android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="8dp"
                 android:paddingBottom="16dp"/>

@@ -5,4 +5,5 @@
     <string name="noir_apps_no_matches">Eşleşen uygulama yok. Aramayı değiştirin veya filtreyi kapatın.</string>
     <string name="noir_apps_none_available">Kullanılabilir uygulama yok.</string>
     <string name="noir_apps_load_error">Uygulama listesi yüklenemedi.</string>
+    <string name="noir_apps_reset_filters">Filtreleri temizle</string>
 </resources>

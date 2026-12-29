@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_action_history_title">İşlem günlüğü</string>
+    <string name="noir_action_history_help">Son 24 sonuç yalnızca bu cihazda saklanır. Adres, sürüm, zaman, ayar veya ham hata metni yoktur.</string>
+    <string name="noir_action_history_empty">Henüz geçmiş yok.</string>
+    <string name="noir_action_history_unavailable">Geçmiş okunamadı veya kaydedilemedi.</string>
+    <string name="noir_action_history_clear">Geçmişi temizle</string>
+    <string name="noir_action_history_clear_confirm">Yalnızca işlem günlüğü kayıtları silinsin mi? Uygulama, ayarlar ve ayrıntılı tanılama sonuçları değişmez.</string>
+    <string name="noir_action_history_cleared">İşlem günlüğü temizlendi.</string>
+    <string name="noir_action_update_current">Daha yeni sürüm bulunamadı</string>
+    <string name="noir_action_update_verified">Güncelleme dosyası doğrulandı</string>
+    <string name="noir_action_check_failed">Kontrol veya indirme başarısız</string>
+    <string name="noir_action_check_cancelled">Kontrol veya indirme iptal edildi</string>
+    <string name="noir_action_verify_failed">Dosyayı yeniden doğrulama başarısız</string>
+    <string name="noir_action_verify_cancelled">Dosyayı yeniden doğrulama iptal edildi</string>
+    <string name="noir_action_permission_denied">Yükleme izni verilmedi</string>
+    <string name="noir_action_installer_unavailable">Sistem yükleyicisi kullanılamıyor</string>
+    <string name="noir_action_install_reported">Yükleyici başarı bildirdi</string>
+    <string name="noir_action_install_not_completed">Yükleme tamamlanmadı</string>
+    <string name="noir_action_diagnostic_completed">Tanılama tamamlandı; bu, hizmetin çalıştığını doğrulamaz</string>
+    <string name="noir_action_diagnostic_failed">Tanılama tamamlanmadı</string>
+    <string name="noir_action_diagnostic_cancelled">Tanılama iptal edildi</string>
+</resources>

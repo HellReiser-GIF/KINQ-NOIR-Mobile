@@ -6,7 +6,7 @@
     <string name="noir_detail_filter_attention">Dikkat gerekiyor</string>
     <string name="noir_detail_filter_skipped">Test edilmedi</string>
     <string name="noir_detail_filter_button">Filtre: %1$s</string>
-    <string name="noir_detail_filter_count">%2$d sonuçtan %1$d tanesi gösteriliyor</string>
+    <string name="noir_detail_filter_count">Gösterilen: %1$d / %2$d</string>
     <string name="noir_detail_filter_empty">Seçilen filtre için sonuç yok</string>
     <string name="noir_detail_filter_help">Filtre yalnızca görünür listeyi değiştirir. Özet, geçmiş ve rapor eksiksiz kalır.</string>
 </resources>

@@ -5,4 +5,5 @@
     <string name="noir_apps_no_matches">Không tìm thấy ứng dụng. Đổi tìm kiếm hoặc tắt bộ lọc.</string>
     <string name="noir_apps_none_available">Không có ứng dụng khả dụng.</string>
     <string name="noir_apps_load_error">Không thể tải danh sách ứng dụng.</string>
+    <string name="noir_apps_reset_filters">Xóa bộ lọc</string>
 </resources>

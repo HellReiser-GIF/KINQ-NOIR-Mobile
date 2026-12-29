@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_action_history_title">Әрекеттер журналы</string>
+    <string name="noir_action_history_help">Соңғы 24 нәтиже тек осы құрылғыда сақталады. Мекенжайлар, нұсқалар, уақыт, баптаулар немесе қате мәтіндері жоқ.</string>
+    <string name="noir_action_history_empty">Тарих әзірге бос.</string>
+    <string name="noir_action_history_unavailable">Тарихты оқу немесе сақтау мүмкін болмады.</string>
+    <string name="noir_action_history_clear">Тарихты тазалау</string>
+    <string name="noir_action_history_clear_confirm">Тек әрекеттер журналының жазбаларын жою керек пе? Қолданба, баптаулар және диагностика нәтижелері өзгермейді.</string>
+    <string name="noir_action_history_cleared">Әрекеттер журналы тазартылды.</string>
+    <string name="noir_action_update_current">Жаңа нұсқа табылмады</string>
+    <string name="noir_action_update_verified">Жаңарту файлы тексерілді</string>
+    <string name="noir_action_check_failed">Тексеру немесе жүктеу қатесі</string>
+    <string name="noir_action_check_cancelled">Тексеру немесе жүктеу тоқтатылды</string>
+    <string name="noir_action_verify_failed">Файлды қайта тексеру қатесі</string>
+    <string name="noir_action_verify_cancelled">Файлды қайта тексеру тоқтатылды</string>
+    <string name="noir_action_permission_denied">Орнатуға рұқсат берілмеді</string>
+    <string name="noir_action_installer_unavailable">Жүйелік орнатқыш қолжетімсіз</string>
+    <string name="noir_action_install_reported">Орнатқыш сәтті аяқталғанын хабарлады</string>
+    <string name="noir_action_install_not_completed">Орнату аяқталмаған</string>
+    <string name="noir_action_diagnostic_completed">Диагностика аяқталды; бұл сервистің жұмысын растамайды</string>
+    <string name="noir_action_diagnostic_failed">Диагностика аяқталмады</string>
+    <string name="noir_action_diagnostic_cancelled">Диагностика тоқтатылды</string>
+</resources>

@@ -5,6 +5,13 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class NoirAppVisibilityTest {
+    @Test fun clearButtonAvailableForEitherControlAndWhitespace() {
+        assertFalse(NoirAppVisibility.hasActiveFilter("", false))
+        assertTrue(NoirAppVisibility.hasActiveFilter("", true))
+        assertTrue(NoirAppVisibility.hasActiveFilter("notes", false))
+        assertTrue(NoirAppVisibility.hasActiveFilter("  ", false))
+        assertTrue(NoirAppVisibility.hasActiveFilter("notes", true))
+    }
     @Test fun caseInsensitiveAndCyrillicAcrossLabelAndPackage() {
         assertTrue(NoirAppVisibility.matches("Ёлка Фото", "org.photo.app", false, "елка PHOTO", false))
         assertFalse(NoirAppVisibility.matches("Ёлка Фото", "org.photo.app", false, "unused", false))

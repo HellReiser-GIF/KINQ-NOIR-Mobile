@@ -8,6 +8,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.CheckBox
 import android.widget.ProgressBar
 import android.widget.SearchView
@@ -21,6 +22,7 @@ import androidx.recyclerview.widget.RecyclerView
 import io.github.romanvht.byedpi.R
 import io.github.romanvht.byedpi.adapters.AppSelectionAdapter
 import io.github.romanvht.byedpi.data.AppInfo
+import io.github.romanvht.byedpi.data.NoirAppVisibility
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -33,6 +35,8 @@ class AppSelectionFragment : Fragment() {
     private lateinit var searchView: SearchView
     private lateinit var progressBar: ProgressBar
     private lateinit var selectedOnly: CheckBox
+    private lateinit var resetFilters: Button
+    private var resettingFilters = false
     private lateinit var counts: TextView
     private lateinit var empty: TextView
     private var adapter: AppSelectionAdapter? = null
@@ -48,6 +52,7 @@ class AppSelectionFragment : Fragment() {
         searchView = view.findViewById(R.id.searchView)
         progressBar = view.findViewById(R.id.progressBar)
         selectedOnly = view.findViewById(R.id.noir_apps_selected_only)
+        resetFilters = view.findViewById(R.id.noir_apps_reset_filters)
         counts = view.findViewById(R.id.noir_apps_counts)
         empty = view.findViewById(R.id.noir_apps_empty)
         recyclerView.layoutManager = LinearLayoutManager(context)
@@ -61,6 +66,7 @@ class AppSelectionFragment : Fragment() {
             }
         })
         selectedOnly.setOnCheckedChangeListener { _, _ -> applyFilter() }
+        resetFilters.setOnClickListener { clearFilters() }
         loadApps()
     }
 
@@ -73,6 +79,7 @@ class AppSelectionFragment : Fragment() {
     override fun onDestroyView() {
         searchView.setOnQueryTextListener(null)
         selectedOnly.setOnCheckedChangeListener(null)
+        resetFilters.setOnClickListener(null)
         recyclerView.adapter = null
         adapter?.close()
         adapter = null
@@ -80,13 +87,32 @@ class AppSelectionFragment : Fragment() {
     }
 
     private fun applyFilter() {
-        adapter?.setFilter(searchView.query.toString(), selectedOnly.isChecked)
+        if (resettingFilters) return
+        val query = searchView.query.toString()
+        resetFilters.isEnabled = adapter != null && NoirAppVisibility.hasActiveFilter(query, selectedOnly.isChecked)
+        adapter?.setFilter(query, selectedOnly.isChecked)
+    }
+
+    private fun clearFilters() {
+        if (!resetFilters.isEnabled) return
+        // Both controls can fire listeners. Batch their changes, then refresh once.
+        resettingFilters = true
+        try {
+            searchView.setQuery("", false)
+            selectedOnly.isChecked = false
+            // Preserve a valid D-pad focus destination before disabling the button.
+            if (resetFilters.hasFocus()) selectedOnly.requestFocus()
+        } finally {
+            resettingFilters = false
+        }
+        applyFilter()
     }
 
     private fun loadApps() {
         progressBar.visibility = View.VISIBLE
         searchView.visibility = View.GONE
         selectedOnly.visibility = View.GONE
+        resetFilters.visibility = View.GONE
         counts.visibility = View.GONE
         empty.visibility = View.GONE
         val context = requireContext().applicationContext
@@ -105,6 +131,7 @@ class AppSelectionFragment : Fragment() {
                 applyFilter()
                 searchView.visibility = View.VISIBLE
                 selectedOnly.visibility = View.VISIBLE
+                resetFilters.visibility = View.VISIBLE
                 counts.visibility = View.VISIBLE
             } catch (e: CancellationException) {
                 throw e

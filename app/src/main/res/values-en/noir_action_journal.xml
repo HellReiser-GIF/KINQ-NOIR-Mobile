@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_action_history_title">Action journal</string>
+    <string name="noir_action_history_help">Up to 24 recent results, on this device only. No addresses, versions, times, settings or raw errors.</string>
+    <string name="noir_action_history_empty">No history yet.</string>
+    <string name="noir_action_history_unavailable">Could not read or save history.</string>
+    <string name="noir_action_history_clear">Clear history</string>
+    <string name="noir_action_history_clear_confirm">Clear only action journal entries? The app, settings and detailed diagnostic results stay unchanged.</string>
+    <string name="noir_action_history_cleared">Action journal cleared.</string>
+    <string name="noir_action_update_current">No newer version found</string>
+    <string name="noir_action_update_verified">Update file verified</string>
+    <string name="noir_action_check_failed">Check or download failed</string>
+    <string name="noir_action_check_cancelled">Check or download cancelled</string>
+    <string name="noir_action_verify_failed">File recheck failed</string>
+    <string name="noir_action_verify_cancelled">File recheck cancelled</string>
+    <string name="noir_action_permission_denied">Install permission not granted</string>
+    <string name="noir_action_installer_unavailable">System installer unavailable</string>
+    <string name="noir_action_install_reported">Installer reported success</string>
+    <string name="noir_action_install_not_completed">Installation not completed</string>
+    <string name="noir_action_diagnostic_completed">Diagnostics completed; this does not confirm service operation</string>
+    <string name="noir_action_diagnostic_failed">Diagnostics not completed</string>
+    <string name="noir_action_diagnostic_cancelled">Diagnostics cancelled</string>
+</resources>
