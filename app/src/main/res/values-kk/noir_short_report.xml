@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_short_report_title">Қысқа иесіздендірілген жиынтық</string>
+    <string name="noir_short_report_header">KINQ NOIR — қысқа жиынтық · %1$s ұясы</string>
+    <string name="noir_short_report_no_data">%1$s: толық тексеру жоқ</string>
+    <string name="noir_short_report_line">%1$s: мақсат %2$d; жауап %3$d; сәтті тексеру %4$d; жауап жоқ %5$d; тексерілмеген %6$d</string>
+    <string name="noir_short_report_limit">Тек соңғы толық тексерулер. Кіру, бейне және дауыс тексерілген жоқ.</string>
+    <string name="noir_short_report_copy">Көшіру</string>
+    <string name="noir_short_report_copied">Жиынтық көшірілді</string>
+    <string name="noir_short_report_copy_failed">Жиынтықты көшіру мүмкін болмады.</string>
+    <string name="noir_short_report_help">Таңдалған ұядағы соңғы толық тексерудің жиынтық саны ғана. Көшіру алдында алдын ала қарау; мекенжайлар, параметрлер және күндер қосылмайды.</string>
+</resources>

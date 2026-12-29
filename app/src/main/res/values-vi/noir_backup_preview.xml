@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_backup_export_notice">Tệp cài đặt không được mã hóa. Hãy lưu an toàn và không công khai.</string>
+    <string name="noir_backup_source_version">Phiên bản bản sao: %1$s</string>
+    <string name="noir_backup_version_unknown">không rõ</string>
+    <string name="noir_backup_import_notice">Nhập các mục đã chọn có thể thay thế dữ liệu hiện tại. Hãy lưu bản sao của bạn trước. Các mục trống không được chọn tự động.</string>
+    <string name="noir_backup_section_count">%1$s · số mục: %2$d</string>
+    <string name="noir_backup_empty_section">%1$s · trống (có thể xóa dữ liệu)</string>
+</resources>

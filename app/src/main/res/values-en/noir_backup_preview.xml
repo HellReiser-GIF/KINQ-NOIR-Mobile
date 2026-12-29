@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_backup_export_notice">The settings file is not encrypted. Keep it safe and do not publish it.</string>
+    <string name="noir_backup_source_version">Backup version: %1$s</string>
+    <string name="noir_backup_version_unknown">unknown</string>
+    <string name="noir_backup_import_notice">Importing selected sections may replace current data. Save your own backup first. Empty sections are not selected automatically.</string>
+    <string name="noir_backup_section_count">%1$s · entries: %2$d</string>
+    <string name="noir_backup_empty_section">%1$s · empty (may clear data)</string>
+</resources>

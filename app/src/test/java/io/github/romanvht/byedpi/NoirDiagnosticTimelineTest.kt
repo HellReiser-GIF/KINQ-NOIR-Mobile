@@ -51,4 +51,41 @@ class NoirDiagnosticTimelineTest {
         assertThrows(IllegalArgumentException::class.java) { NoirDiagnosticTimeline.append(emptyList(), merged) }
         assertTrue(NoirDiagnosticTimeline.decode(NoirDiagnosticHistory.encode(merged), service, slot).isEmpty())
     }
+
+    @Test fun resultFiltersDoNotMutateFullSnapshotOrCountSkippedAsFailure() {
+        val outcomes = listOf("ok", "ws-ok", "http-error", "ws-rejected", "timeout",
+            "restricted", "worker-busy", "protocol-error", "unknown")
+        val observations = outcomes.mapIndexed { i, status ->
+            NoirDiagnosticObservation(NoirServiceResult(targets[i], status), 1)
+        }
+        fun filtered(filter: NoirDiagnosticTimeline.DetailFilter) =
+            NoirDiagnosticTimeline.filterDetails(observations, filter).map { it.result.status }
+        assertEquals(outcomes, filtered(NoirDiagnosticTimeline.DetailFilter.ALL))
+        assertEquals(listOf("ok", "ws-ok"), filtered(NoirDiagnosticTimeline.DetailFilter.SUCCESSFUL))
+        assertEquals(listOf("http-error", "ws-rejected", "timeout", "protocol-error", "unknown"),
+            filtered(NoirDiagnosticTimeline.DetailFilter.ATTENTION))
+        assertEquals(listOf("restricted", "worker-busy"), filtered(NoirDiagnosticTimeline.DetailFilter.SKIPPED))
+        assertTrue(NoirDiagnosticTimeline.filterDetails(emptyList(), NoirDiagnosticTimeline.DetailFilter.ALL).isEmpty())
+        assertEquals(outcomes, observations.map { it.result.status })
+    }
+
+    @Test fun shortSummaryUsesOnlyFullSelectedSlotAndAggregateCounts() {
+        val sample = rows().mapIndexed { i, row -> when (i) {
+            0 -> row.copy(status = "restricted", httpStatus = null, elapsedMs = 0)
+            1 -> row.copy(status = "timeout", httpStatus = null, elapsedMs = 7000)
+            2 -> row.copy(status = "ws-rejected", httpStatus = 403, elapsedMs = 300)
+            3 -> row.copy(status = "http-error", httpStatus = 404, elapsedMs = 60)
+            else -> row
+        } }
+        val full = record(1, sample)
+        val otherSlot = record(2, rows(), NoirDiagnosticSlot.B)
+        val failed = record(1, rows().map { it.copy(status = "timeout", httpStatus = null) })
+        val retry = NoirDiagnosticHistory.mergeRetry(failed, rows(), 2)!!
+        val result = NoirDiagnosticTimeline.shortSummaries(listOf(retry, otherSlot, full), NoirDiagnosticSlot.A)
+        assertEquals(listOf(NoirDiagnosticTimeline.ShortSummary(service, targets.size, targets.size - 2,
+            targets.size - 4, 1, 1)), result)
+        assertTrue(NoirDiagnosticTimeline.shortSummaries(listOf(retry, otherSlot), NoirDiagnosticSlot.A).isEmpty())
+        assertFalse(result.toString().contains("DIRECT"))
+        assertFalse(result.toString().contains("https://"))
+    }
 }

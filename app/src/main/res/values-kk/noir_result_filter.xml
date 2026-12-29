@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_detail_filter_title">Жеке нәтижелер сүзгісі</string>
+    <string name="noir_detail_filter_all">Барлық нәтижелер</string>
+    <string name="noir_detail_filter_successful">Сәтті тексерулер</string>
+    <string name="noir_detail_filter_attention">Назар аудару қажет</string>
+    <string name="noir_detail_filter_skipped">Тексерілмеген</string>
+    <string name="noir_detail_filter_button">Сүзгі: %1$s</string>
+    <string name="noir_detail_filter_count">%2$d нәтиженің %1$d көрсетілді</string>
+    <string name="noir_detail_filter_empty">Таңдалған сүзгі бойынша нәтиже жоқ</string>
+    <string name="noir_detail_filter_help">Сүзгі тек көрінетін тізімді өзгертеді. Жиынтық, тарих және есеп толық қалады.</string>
+</resources>

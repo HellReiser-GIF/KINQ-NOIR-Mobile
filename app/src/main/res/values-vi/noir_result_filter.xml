@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_detail_filter_title">Lọc từng kết quả</string>
+    <string name="noir_detail_filter_all">Tất cả kết quả</string>
+    <string name="noir_detail_filter_successful">Kiểm tra thành công</string>
+    <string name="noir_detail_filter_attention">Cần chú ý</string>
+    <string name="noir_detail_filter_skipped">Chưa kiểm tra</string>
+    <string name="noir_detail_filter_button">Bộ lọc: %1$s</string>
+    <string name="noir_detail_filter_count">Hiển thị %1$d trên %2$d kết quả</string>
+    <string name="noir_detail_filter_empty">Không có kết quả cho bộ lọc đã chọn</string>
+    <string name="noir_detail_filter_help">Bộ lọc chỉ thay đổi danh sách hiển thị. Tóm tắt, lịch sử và báo cáo vẫn đầy đủ.</string>
+</resources>

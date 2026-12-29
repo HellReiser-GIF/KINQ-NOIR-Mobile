@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_apps_selected_only">Только выбранные</string>
+    <string name="noir_apps_counts">Показано %1$d из %2$d · выбрано %3$d</string>
+    <string name="noir_apps_no_matches">Приложения не найдены. Измените запрос или выключите фильтр.</string>
+    <string name="noir_apps_none_available">Нет доступных приложений.</string>
+    <string name="noir_apps_load_error">Не удалось получить список приложений.</string>
+</resources>

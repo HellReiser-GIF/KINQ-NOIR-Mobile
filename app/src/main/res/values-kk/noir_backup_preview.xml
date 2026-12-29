@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_backup_export_notice">Параметрлер файлы шифрланбайды. Оны қауіпсіз жерде сақтаңыз және жарияламаңыз.</string>
+    <string name="noir_backup_source_version">Көшірме нұсқасы: %1$s</string>
+    <string name="noir_backup_version_unknown">белгісіз</string>
+    <string name="noir_backup_import_notice">Таңдалған бөлімдерді импорттау ағымдағы деректерді ауыстыруы мүмкін. Алдымен өз көшірмеңізді сақтаңыз. Бос бөлімдер автоматты түрде таңдалмайды.</string>
+    <string name="noir_backup_section_count">%1$s · жазба саны: %2$d</string>
+    <string name="noir_backup_empty_section">%1$s · бос (деректерді тазартуы мүмкін)</string>
+</resources>

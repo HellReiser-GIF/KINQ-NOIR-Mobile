@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_short_report_title">Tóm tắt ngắn đã ẩn thông tin</string>
+    <string name="noir_short_report_header">KINQ NOIR — tóm tắt ngắn · ô %1$s</string>
+    <string name="noir_short_report_no_data">%1$s: chưa có kiểm tra đầy đủ</string>
+    <string name="noir_short_report_line">%1$s: mục tiêu %2$d; phản hồi %3$d; kiểm tra thành công %4$d; không phản hồi %5$d; chưa kiểm tra %6$d</string>
+    <string name="noir_short_report_limit">Chỉ các lần kiểm tra đầy đủ gần nhất. Đăng nhập, video và thoại chưa được kiểm tra.</string>
+    <string name="noir_short_report_copy">Sao chép</string>
+    <string name="noir_short_report_copied">Đã sao chép tóm tắt</string>
+    <string name="noir_short_report_copy_failed">Không thể sao chép tóm tắt.</string>
+    <string name="noir_short_report_help">Chỉ số tổng hợp từ lần kiểm tra đầy đủ gần nhất trong ô đã chọn. Xem trước khi sao chép; không chứa địa chỉ, cài đặt và ngày tháng.</string>
+</resources>

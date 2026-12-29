@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_apps_selected_only">Chỉ ứng dụng đã chọn</string>
+    <string name="noir_apps_counts">Hiển thị %1$d / %2$d · đã chọn %3$d</string>
+    <string name="noir_apps_no_matches">Không tìm thấy ứng dụng. Đổi tìm kiếm hoặc tắt bộ lọc.</string>
+    <string name="noir_apps_none_available">Không có ứng dụng khả dụng.</string>
+    <string name="noir_apps_load_error">Không thể tải danh sách ứng dụng.</string>
+</resources>

@@ -5,6 +5,14 @@ import android.view.View
 import android.widget.LinearLayout
 import androidx.test.core.app.ActivityScenario
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.espresso.Espresso.onView
+import androidx.test.espresso.Espresso.pressBack
+import androidx.test.espresso.action.ViewActions.click
+import androidx.test.espresso.action.ViewActions.scrollTo
+import androidx.test.espresso.assertion.ViewAssertions.matches
+import androidx.test.espresso.matcher.ViewMatchers.isDisplayed
+import androidx.test.espresso.matcher.ViewMatchers.withId
+import androidx.test.espresso.matcher.ViewMatchers.withText
 import androidx.test.platform.app.InstrumentationRegistry
 import io.github.romanvht.byedpi.activities.NoirServiceDiagnosticsActivity
 import io.github.romanvht.byedpi.data.*
@@ -47,7 +55,23 @@ class NoirDiagnosticTimelineEntryTest {
                     val labels = (0 until timeline.childCount).map { timeline.getChildAt(it) }.filterIsInstance<android.widget.TextView>()
                     assertTrue(labels.any { it.text.toString() == activity.getString(R.string.noir_timeline_row, rows.size - 2, 1, 1, "125 ms") })
                     assertTrue(activity.findViewById<View>(R.id.noirServiceYouTube).isFocusable)
+                    assertTrue(activity.findViewById<View>(R.id.noirShortReport).isEnabled)
+                    assertTrue(activity.findViewById<View>(R.id.noirShortReport).isFocusable)
                 }
+                // Open only the preview with fixture data; do not write to the clipboard.
+                var expected = ""
+                scenario.onActivity { activity ->
+                    expected = buildString {
+                        appendLine(activity.getString(R.string.noir_short_report_header, "A"))
+                        appendLine(activity.getString(R.string.noir_short_report_line, "YouTube",
+                            rows.size, rows.size - 2, rows.size - 2, 1, 1))
+                        appendLine(activity.getString(R.string.noir_short_report_no_data, "Discord"))
+                        append(activity.getString(R.string.noir_short_report_limit))
+                    }
+                }
+                onView(withId(R.id.noirShortReport)).perform(scrollTo(), click())
+                onView(withText(expected)).check(matches(isDisplayed()))
+                pressBack()
             }
         } finally {
             val edit = prefs.edit().clear()

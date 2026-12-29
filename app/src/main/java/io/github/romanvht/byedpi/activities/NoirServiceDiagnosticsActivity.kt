@@ -1,5 +1,7 @@
 package io.github.romanvht.byedpi.activities
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.ContentValues
 import android.net.ConnectivityManager
 import android.net.Network
@@ -40,10 +42,13 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
     private lateinit var retryYoutube: Button
     private lateinit var retryDiscord: Button
     private lateinit var export: Button
+    private lateinit var shortReportButton: Button
     private lateinit var clear: Button
     private lateinit var cancel: Button
     private lateinit var status: TextView
     private lateinit var results: TextView
+    private lateinit var filterButton: Button
+    private var detailFilter = NoirDiagnosticTimeline.DetailFilter.ALL
     private lateinit var timelineView: LinearLayout
     private lateinit var history: NoirDiagnosticHistoryStore
     private var running: Job? = null
@@ -75,11 +80,28 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
         retryYoutube = findViewById(R.id.noirRetryYouTube)
         retryDiscord = findViewById(R.id.noirRetryDiscord)
         export = findViewById(R.id.noirExportReport)
+        shortReportButton = findViewById(R.id.noirShortReport)
         clear = findViewById(R.id.noirClearHistory)
         cancel = findViewById(R.id.noirServiceCancel)
         status = findViewById(R.id.noirServiceStatus)
         results = findViewById(R.id.noirServiceResults)
         timelineView = findViewById(R.id.noirDiagnosticTimeline)
+        filterButton = findViewById(R.id.noirDiagnosticDetailFilter)
+        detailFilter = savedInstanceState?.getString("detailFilter")?.let {
+            runCatching { NoirDiagnosticTimeline.DetailFilter.valueOf(it) }.getOrNull()
+        } ?: NoirDiagnosticTimeline.DetailFilter.ALL
+        updateFilterLabel()
+        filterButton.setOnClickListener {
+            val filters = NoirDiagnosticTimeline.DetailFilter.values()
+            val choices = filters.map { getString(filterLabel(it)) }.toTypedArray()
+            AlertDialog.Builder(this).setTitle(R.string.noir_detail_filter_title)
+                .setSingleChoiceItems(choices, detailFilter.ordinal) { dialog, index ->
+                    detailFilter = filters[index]
+                    updateFilterLabel()
+                    renderReports()
+                    dialog.dismiss()
+                }.setNegativeButton(android.R.string.cancel, null).show()
+        }
         baseline.isChecked = false // Direct path always requires explicit user selection.
         slots.check(R.id.noirDiagnosticSlotA)
         youtube.setOnClickListener { start(NoirService.YOUTUBE, false) }
@@ -87,6 +109,7 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
         retryYoutube.setOnClickListener { start(NoirService.YOUTUBE, true) }
         retryDiscord.setOnClickListener { start(NoirService.DISCORD, true) }
         export.setOnClickListener { exportReport() }
+        shortReportButton.setOnClickListener { previewShortReport() }
         clear.setOnClickListener {
             AlertDialog.Builder(this).setMessage(R.string.noir_history_clear_confirm)
                 .setNegativeButton(android.R.string.cancel, null)
@@ -104,6 +127,22 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
         renderReports()
         refreshControls()
         youtube.requestFocus()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putString("detailFilter", detailFilter.name)
+        super.onSaveInstanceState(outState)
+    }
+
+    private fun filterLabel(filter: NoirDiagnosticTimeline.DetailFilter) = when (filter) {
+        NoirDiagnosticTimeline.DetailFilter.ALL -> R.string.noir_detail_filter_all
+        NoirDiagnosticTimeline.DetailFilter.SUCCESSFUL -> R.string.noir_detail_filter_successful
+        NoirDiagnosticTimeline.DetailFilter.ATTENTION -> R.string.noir_detail_filter_attention
+        NoirDiagnosticTimeline.DetailFilter.SKIPPED -> R.string.noir_detail_filter_skipped
+    }
+
+    private fun updateFilterLabel() {
+        filterButton.text = getString(R.string.noir_detail_filter_button, getString(filterLabel(detailFilter)))
     }
 
     private fun selectedSlot() =
@@ -196,6 +235,7 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
         retryDiscord.isEnabled = canRetry(NoirService.DISCORD)
         val hasRecords = history.latest().isNotEmpty()
         export.isEnabled = idle && hasRecords
+        shortReportButton.isEnabled = idle && NoirService.values().any { history.full(it, selectedSlot()) != null }
         clear.isEnabled = idle && hasRecords
     }
 
@@ -253,7 +293,10 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
                 if (snapshot != null) {
                     appendLine()
                     appendLine(getString(R.string.noir_history_details, selected.name))
-                    for (observation in snapshot.observations) {
+                    val visible = NoirDiagnosticTimeline.filterDetails(snapshot.observations, detailFilter)
+                    appendLine(getString(R.string.noir_detail_filter_count, visible.size, snapshot.observations.size))
+                    if (visible.isEmpty()) appendLine(getString(R.string.noir_detail_filter_empty))
+                    for (observation in visible) {
                         appendLine(format(observation.result))
                         appendLine(getString(R.string.noir_history_observed, time(observation.observedAtMs)))
                         appendLine()
@@ -358,6 +401,35 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
         }
         // Only fixed built-in endpoint URLs are displayed locally; redacted export never includes them.
         return (label?.let { getString(it) } ?: row.target.id) + "\n" + row.target.endpoint + "\n" + formatOutcome(row)
+    }
+
+    /** Local preview first; copies only aggregate counts after the user presses Copy. */
+    private fun previewShortReport() {
+        if (busy || exporting) return
+        val slot = selectedSlot()
+        val records = NoirService.values().mapNotNull { history.full(it, slot) }
+        val summaries = NoirDiagnosticTimeline.shortSummaries(records, slot)
+        if (summaries.isEmpty()) return
+        val report = buildString {
+            appendLine(getString(R.string.noir_short_report_header, slot.name))
+            for (service in NoirService.values()) {
+                val summary = summaries.firstOrNull { it.service == service }
+                if (summary == null) appendLine(getString(R.string.noir_short_report_no_data, serviceName(service)))
+                else appendLine(getString(R.string.noir_short_report_line, serviceName(service), summary.targets,
+                    summary.responses, summary.successful, summary.noResponse, summary.skipped))
+            }
+            append(getString(R.string.noir_short_report_limit))
+        }
+        AlertDialog.Builder(this).setTitle(R.string.noir_short_report_title).setMessage(report)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.noir_short_report_copy) { _, _ ->
+                val copied = runCatching {
+                    val manager = getSystemService(CLIPBOARD_SERVICE) as? ClipboardManager ?: return@runCatching false
+                    manager.setPrimaryClip(ClipData.newPlainText("KINQ NOIR", report))
+                    true
+                }.getOrDefault(false)
+                status.setText(if (copied) R.string.noir_short_report_copied else R.string.noir_short_report_copy_failed)
+            }.show()
     }
 
     /** Explicit user action only; MediaStore works without a broad storage permission or picker. */

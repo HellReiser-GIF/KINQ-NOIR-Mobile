@@ -33,7 +33,7 @@ class NoirStrategyCatalogProductionFixtureTest {
         assertThrows(IllegalArgumentException::class.java) {
             NoirStrategyCatalog.verify(bytes, pin, 3, "1.3.3")
         }
-        listOf("1.3.2", "1.3.6").forEach { version ->
+        listOf("1.3.2", "1.3.6", "1.3.7").forEach { version ->
             assertThrows(IllegalArgumentException::class.java) { NoirStrategyCatalog.verify(bytes, pin, 0, version) }
         }
         assertEquals(3, NoirStrategyCatalog.verify(bytes, pin, 2, "1.3.3").sequence)
