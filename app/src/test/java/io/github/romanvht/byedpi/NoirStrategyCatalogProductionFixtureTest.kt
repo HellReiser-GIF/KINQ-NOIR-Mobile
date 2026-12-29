@@ -14,7 +14,7 @@ class NoirStrategyCatalogProductionFixtureTest {
         .digest(bytes).joinToString("") { "%02x".format(it) }
 
     @Test fun productionSequenceThreeIsAuthenticFor133Through135() {
-        val file = locate("../updates/strategy-catalog.json", "updates/strategy-catalog.json")
+        val file = locate("../qa/fixtures/strategy-catalog-seq3.json", "qa/fixtures/strategy-catalog-seq3.json")
         val bytes = file.readBytes()
         // This is the exact current edition qualification test. Review/update expected edition when
         // qualifying a future signed catalog data update, without modifying verifier rules.
@@ -44,4 +44,32 @@ class NoirStrategyCatalogProductionFixtureTest {
         assertFalse(fallback.first.enabled)
         assertEquals(verified.commands, fallback.second.commands)
     }
+
+    @Test fun productionSequenceFourAuthenticFor133Through138() {
+        val old = locate("../qa/fixtures/strategy-catalog-seq3.json", "qa/fixtures/strategy-catalog-seq3.json").readBytes()
+        val bytes = locate("../updates/strategy-catalog.json", "updates/strategy-catalog.json").readBytes()
+        assertEquals("8c98161b7b350de56116ce5989fdd2d6b68c5ff2c79d99f6f33fb9db22b287b2", sha(bytes))
+        val pin = NoirStrategyCatalog.TRUSTED_SPKI
+        val before = NoirStrategyCatalog.verify(old, pin, 2, "1.3.5")
+        listOf("1.3.3","1.3.4","1.3.5","1.3.6","1.3.7","1.3.8").forEach { ver ->
+            val after = NoirStrategyCatalog.verify(bytes, pin, 3, ver)
+            assertEquals(4, after.sequence)
+            assertEquals(32, after.commands.size)
+            assertEquals(before.commands, after.commands)
+        }
+        assertThrows(IllegalArgumentException::class.java) { NoirStrategyCatalog.verify(bytes,pin,4,"1.3.8") }
+        listOf("1.3.2","1.3.9").forEach { ver ->
+            assertThrows(IllegalArgumentException::class.java) { NoirStrategyCatalog.verify(bytes,pin,3,ver) }
+        }
+        val env = com.google.gson.JsonParser.parseString(bytes.toString(Charsets.UTF_8)).asJsonObject
+        val sig = Base64.getDecoder().decode(env.get("signature").asString)
+        sig[0] = (sig[0].toInt() xor 1).toByte()
+        env.addProperty("signature", Base64.getEncoder().encodeToString(sig))
+        assertThrows(IllegalArgumentException::class.java) { NoirStrategyCatalog.verify(env.toString().toByteArray(),pin,3,"1.3.8") }
+        val verified = NoirStrategyCatalog.verify(bytes,pin,3,"1.3.8")
+        val saved = NoirStrategyCatalog.parseSaved(NoirStrategyCatalog.encodeSaved(NoirStrategyCatalog.save(verified,false)),pin)
+        assertEquals(4,saved.first.sequence)
+        assertEquals(verified.commands,saved.second.commands)
+    }
+
 }

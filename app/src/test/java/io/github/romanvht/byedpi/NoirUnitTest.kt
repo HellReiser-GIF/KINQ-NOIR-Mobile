@@ -101,11 +101,40 @@ class NoirUnitTest {
     @Test fun focusedChecksAreDistinctAndBounded() {
         assertEquals(36, NoirTestScope.YOUTUBE_QUICK.builtinLimit)
         assertNull(NoirTestScope.YOUTUBE_FULL.builtinLimit)
-        assertEquals(3, NoirTestScope.YOUTUBE_QUICK.sites!!.size)
-        assertEquals(3, NoirTestScope.DISCORD_QUICK.sites!!.size)
-        assertEquals(6, NoirTestScope.BOTH_QUICK.sites!!.distinct().size)
+        assertEquals(6, NoirTestScope.YOUTUBE_QUICK.sites!!.size)
+        assertEquals(6, NoirTestScope.DISCORD_QUICK.sites!!.size)
+        assertEquals(12, NoirTestScope.BOTH_QUICK.sites!!.distinct().size)
         assertNull(NoirTestScope.ACTIVE.sites)
         assertEquals(NoirTestScope.ACTIVE, NoirTestScope.fromId("unknown"))
+    }
+    @Test fun fullCoverageIncludesVisibleListedDomainsAndDedupesHosts() {
+        val lists = listOf(
+            io.github.romanvht.byedpi.data.DomainList("youtube","YouTube",listOf("YouTube.com","jnn-pa.googleapis.com","https://bad.example","127.0.0.1","router.local"),false,true),
+            io.github.romanvht.byedpi.data.DomainList("googlevideo","CDN",listOf("rr1---sn-test.googlevideo.com"),false,true),
+            io.github.romanvht.byedpi.data.DomainList("discord","Discord",listOf("discord.com","discordcdn.com"),false,true))
+        val yt = NoirTestScope.YOUTUBE_FULL.resolveSites(lists)
+        val dc = NoirTestScope.DISCORD_FULL.resolveSites(lists)
+        assertTrue(yt.contains("https://jnn-pa.googleapis.com/"))
+        assertTrue(yt.contains("https://rr1---sn-test.googlevideo.com/"))
+        assertTrue(dc.contains("https://discordcdn.com/"))
+        assertTrue(yt.none { it.contains("bad.example") || it.contains("127.0.0.1") || it.contains("router.local") })
+        assertEquals(yt.size, yt.map { java.net.URI(it).host }.distinct().size)
+        assertEquals(yt.size + dc.size, NoirTestScope.BOTH_FULL.resolveSites(lists).size)
+        assertTrue(NoirTestScope.YOUTUBE_FULL.fullFocused)
+        assertFalse(NoirTestScope.ACTIVE.fullFocused)
+    }
+    @Test fun bestMeasuredPartialRequiresFreshCompletedComparableResults() {
+        fun row(command: String, ok: Int, code: Int, rev: Int? = NoirTestScope.COVERAGE_REVISION, site: String = "youtube.com") =
+            StrategyResult(command, ok, 2, 2, true,
+                mutableListOf(SiteResult(site, ok, 2, 120L, listOf(code))), coverageRevision=rev)
+        val best = row("best",1,200)
+        val responseOnly = row("responseOnly",0,403)
+        assertEquals(best, StrategyResult.bestObserved(listOf(responseOnly,best)))
+        assertNull(StrategyResult.bestObserved(listOf(responseOnly)))
+        assertNull(StrategyResult.bestObserved(listOf(row("old",2,200,null))))
+        assertNull(StrategyResult.bestObserved(listOf(best,row("incomparable",1,200,site="discord.com"))))
+        assertEquals(1,best.respondingTargets)
+        assertNull(StrategyResult.bestVerified(listOf(best)))
     }
     @Test fun reachabilityRequiresSuccessOrSafeRedirect() {
         val requested = URL("https://discord.com/api/v10/gateway")

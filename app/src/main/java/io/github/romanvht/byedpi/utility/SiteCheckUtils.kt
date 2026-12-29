@@ -63,6 +63,7 @@ class SiteCheckUtils(
     ): SiteResult = withContext(Dispatchers.IO) {
         var responseCount = 0
         val responseTimes = mutableListOf<Long>()
+        val httpCodes = mutableListOf<Int>()
 
         val formattedUrl = if (site.startsWith("http://") || site.startsWith("https://")) site
         else "https://$site"
@@ -71,7 +72,7 @@ class SiteCheckUtils(
             URL(formattedUrl)
         } catch (_: Exception) {
             Log.e("SiteChecker", "Invalid URL: $formattedUrl")
-            return@withContext SiteResult(site, 0, requestsCount)
+            return@withContext SiteResult(site, 0, requestsCount, httpCodes = emptyList())
         }
 
         val proxy = Proxy(Proxy.Type.SOCKS, InetSocketAddress(proxyIp, proxyPort))
@@ -93,6 +94,7 @@ class SiteCheckUtils(
                 connection.setRequestProperty("Connection", "close")
 
                 val responseCode = connection.responseCode
+                if (responseCode in 100..599) httpCodes.add(responseCode)
                 val reachable = NoirHttpResponse.reachable(responseCode, url, connection.getHeaderField("Location"))
                 // Download at most a small initial fragment. Never read a full video/CDN body.
                 // A failed read on an expected nonempty body is not a successful check.
@@ -122,6 +124,6 @@ class SiteCheckUtils(
             }
         }
 
-        SiteResult(site, responseCount, requestsCount, responseTimes.median())
+        SiteResult(site, responseCount, requestsCount, responseTimes.median(), httpCodes.distinct())
     }
 }

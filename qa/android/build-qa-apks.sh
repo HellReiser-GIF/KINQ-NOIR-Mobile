@@ -26,10 +26,10 @@ javac -source 8 -target 8 -classpath "$JAR" -d "$tmp/classes" qa/android/Probe.j
 (cd "$out" && sha256sum noir-qa.apk probe-qa.apk > SHA256SUMS.txt)
 
 if [[ ${NOIR_QA_RESIGN_BASELINE:-0} == 1 ]]; then
-  # Download the exact original public 1.3.4 binary. Verify its official original digest
+  # Download the exact original public 1.3.5 binary. Verify its official original digest
   # and production certificate before changing ONLY its APK signature for emulator upgrade QA.
-  curl --proto '=https' --tlsv1.2 --fail --location --retry 3 'https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/download/v1.3.4/KINQ-NOIR-Mobile-1.3.4.apk' -o "$tmp/prior-original.apk"
-  printf '%s  %s\n' 0a3a08bb110e9c29f527ff9ab9883e925b0b2702c2bb584bc8d54994b1459ee5 "$tmp/prior-original.apk" | sha256sum -c -
+  curl --proto '=https' --tlsv1.2 --fail --location --retry 3 'https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/download/v1.3.5/KINQ-NOIR-Mobile-1.3.5.apk' -o "$tmp/prior-original.apk"
+  printf '%s  %s\n' 1ef34cd7c53ba59cf8544c3e75660601945b88099210808e2ce1b313858e6457 "$tmp/prior-original.apk" | sha256sum -c -
   "$BT/apksigner" verify --verbose --print-certs "$tmp/prior-original.apk" > "$tmp/prior-orig-certs.txt"
   grep -Fx 'Signer #1 certificate SHA-256 digest: 1fd2d60e12fb8a012483320d1e74e73dd096ed5e5ad6d0685ca68f68d0a39e17' "$tmp/prior-orig-certs.txt"
   "$BT/apksigner" sign --ks "$tmp/qa.jks" --ks-pass pass:noirqastream --out "$out/noir-prior.apk" "$tmp/prior-original.apk"
@@ -37,7 +37,7 @@ if [[ ${NOIR_QA_RESIGN_BASELINE:-0} == 1 ]]; then
     "$BT/apksigner" verify --print-certs "$apk" | grep 'Signer #1 certificate SHA-256 digest:' > "$apk-cert.txt"
   done
   cmp "$out/noir-qa.apk-cert.txt" "$out/noir-prior.apk-cert.txt"
-  "$BT/aapt" dump badging "$out/noir-prior.apk" | grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='134' versionName='1\.3\.4'"
+  "$BT/aapt" dump badging "$out/noir-prior.apk" | grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='135' versionName='1\.3\.5'"
   # The APK payload must be unchanged except signing metadata (APK signing block lies outside ZIP entries).
   python3 - "$tmp/prior-original.apk" "$out/noir-prior.apk" <<'PYAPK'
 import sys, zipfile, hashlib
@@ -46,8 +46,8 @@ def contents(path):
     with zipfile.ZipFile(path) as a:
         return {i.filename: hashlib.sha256(a.read(i.filename)).hexdigest() for i in a.infolist()
                 if not i.filename.upper().startswith('META-INF/') and not i.is_dir()}
-assert contents(sys.argv[1]) == contents(sys.argv[2]), 'Original 1.3.4 payload changed during signing'
-print('Original 1.3.4 APK payload identical after temporary QA signing')
+assert contents(sys.argv[1]) == contents(sys.argv[2]), 'Original 1.3.5 payload changed during signing'
+print('Original 1.3.5 APK payload identical after temporary QA signing')
 PYAPK
   printf '%s\n' 'disposable-key-same-code-upgrade' > "$out/signing-mode.txt"
   (cd "$out" && sha256sum noir-qa.apk noir-prior.apk probe-qa.apk > SHA256SUMS.txt)

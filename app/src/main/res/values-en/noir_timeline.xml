@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_timeline_heading">Full check history · %1$s (up to 5)</string>
+    <string name="noir_timeline_explanation">Manual checks at different times. Routes may change. Responses include HTTP errors; media was not tested. Median time to received headers is not connection speed. Partial retries are excluded.</string>
+    <string name="noir_timeline_row">Responses: %1$d · no response: %2$d · not tested: %3$d · median: %4$s</string>
+    <string name="noir_outcome_response">Protocol response received; application functionality is not confirmed.</string>
+    <string name="noir_outcome_http">The server returned an HTTP error; this is not a missing connection.</string>
+    <string name="noir_outcome_ws">The server responded but the WebSocket check did not pass.</string>
+    <string name="noir_outcome_untested">Request was not sent; this is not counted as a network failure.</string>
+    <string name="noir_outcome_dns">Could not resolve the network address for the name.</string>
+    <string name="noir_outcome_tls">Could not establish a verified secure connection.</string>
+    <string name="noir_outcome_timeout">No response within the time limit; the cause is unknown.</string>
+    <string name="noir_outcome_connection">Connection failed; the cause may be local or remote.</string>
+    <string name="noir_outcome_protocol">Received data did not pass protocol format validation.</string>
+    <string name="noir_outcome_other">Another network error occurred; the cause is unknown.</string>
+    <string name="noir_timeline_slot_empty">No checks yet for label %1$s.</string>
+    <string name="noir_update_verified_version_label">Verified APK version: %1$s</string>
+</resources>

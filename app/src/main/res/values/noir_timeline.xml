@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="noir_timeline_heading">История полных проверок · %1$s (до 5)</string>
+    <string name="noir_timeline_explanation">Ручные проверки в разные моменты. Маршруты могут меняться. Ответы включают ошибки HTTP; медиаданные не проверены. Медиана времени до полученных заголовков не является скоростью соединения. Повторы отдельных целей исключены.</string>
+    <string name="noir_timeline_row">Ответов: %1$d · без ответа: %2$d · не проверено: %3$d · медиана: %4$s</string>
+    <string name="noir_outcome_response">Получен ответ протокола; работа приложения не подтверждена.</string>
+    <string name="noir_outcome_http">Сервер ответил кодом ошибки HTTP; это не отсутствие соединения.</string>
+    <string name="noir_outcome_ws">Сервер ответил, но проверка WebSocket не пройдена.</string>
+    <string name="noir_outcome_untested">Запрос не выполнен; результат не считается отказом сети.</string>
+    <string name="noir_outcome_dns">Не удалось получить сетевой адрес имени.</string>
+    <string name="noir_outcome_tls">Не удалось установить проверенное защищённое соединение.</string>
+    <string name="noir_outcome_timeout">Ответ не получен в заданный срок; причина не установлена.</string>
+    <string name="noir_outcome_connection">Сетевое соединение не установлено; причина может быть локальной или удалённой.</string>
+    <string name="noir_outcome_protocol">Полученные данные не прошли проверку формата протокола.</string>
+    <string name="noir_outcome_other">Проверка завершилась иной сетевой ошибкой; причина не установлена.</string>
+    <string name="noir_timeline_slot_empty">Для метки %1$s проверок пока нет.</string>
+    <string name="noir_update_verified_version_label">Проверенная версия APK: %1$s</string>
+</resources>

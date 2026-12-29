@@ -79,7 +79,7 @@ class StrategyResultAdapter(
                 holder.progressBar.isIndeterminate = false
                 holder.progressBar.max = strategy.totalRequests
                 holder.progressBar.progress = strategy.successCount
-                holder.progressTextView.text = context.formatTestResult(strategy.successCount, strategy.totalRequests, strategy.responseTimeMs)
+                holder.progressTextView.text = formatCoverage(strategy)
             }
         } else {
             holder.progressLayout.visibility = View.GONE
@@ -128,7 +128,7 @@ class StrategyResultAdapter(
                     holder.progressBar.isIndeterminate = false
                     holder.progressBar.max = strategy.totalRequests
                     holder.progressBar.progress = strategy.successCount
-                    holder.progressTextView.text = context.formatTestResult(strategy.successCount, strategy.totalRequests, strategy.responseTimeMs)
+                    holder.progressTextView.text = formatCoverage(strategy)
                 }
             }
 
@@ -143,6 +143,11 @@ class StrategyResultAdapter(
                 }
             }
         }
+    }
+
+    private fun formatCoverage(strategy: StrategyResult): String {
+        val base = context.formatTestResult(strategy.successCount, strategy.totalRequests, strategy.responseTimeMs)
+        return strategy.respondingTargets?.let { base + "\n" + context.getString(R.string.noir_http_targets, it, strategy.siteResults.size) } ?: base
     }
 
     override fun getItemCount(): Int {

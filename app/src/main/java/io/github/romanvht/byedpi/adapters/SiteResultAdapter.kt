@@ -27,7 +27,11 @@ class SiteResultAdapter : RecyclerView.Adapter<SiteResultAdapter.SiteViewHolder>
     override fun onBindViewHolder(holder: SiteViewHolder, position: Int) {
         val site = sites[position]
         holder.siteTextView.text = site.site
-        holder.resultTextView.text = holder.itemView.context.formatTestResult(site.successCount, site.totalCount, site.responseTimeMs)
+        val ctx = holder.itemView.context
+        val summary = ctx.formatTestResult(site.successCount, site.totalCount, site.responseTimeMs)
+        holder.resultTextView.text = site.httpCodes?.let { codes ->
+            summary + " · " + ctx.getString(R.string.noir_http_codes, codes.joinToString(", ").ifEmpty { "—" })
+        } ?: summary
     }
 
     override fun getItemCount(): Int {

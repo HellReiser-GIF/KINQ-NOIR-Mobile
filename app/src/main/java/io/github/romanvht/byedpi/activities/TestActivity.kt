@@ -82,15 +82,16 @@ class TestActivity : BaseActivity() {
         recommendationButton.setOnClickListener {
             val state = TestService.state.value
             val best = if (!state.isRunning && !state.failed && !state.wasInterrupted && requestedCommands == null)
-                StrategyResult.bestVerified(state.strategies) else null
+                StrategyResult.bestObserved(state.strategies) else null
             if (best != null) {
                 AlertDialog.Builder(this)
                     .setTitle(R.string.noir_best_strategy)
-                    .setMessage(getString(R.string.noir_best_strategy_confirmation, best.command))
+                     .setMessage(getString(R.string.noir_best_observed_confirmation,
+                        best.successCount, best.totalRequests, best.respondingTargets ?: 0, best.siteResults.size, best.command))
                     .setPositiveButton(R.string.cmd_history_apply) { _, _ ->
                         val latest = TestService.state.value
                         if (!latest.isRunning && !latest.failed && !latest.wasInterrupted &&
-                            StrategyResult.bestVerified(latest.strategies)?.command == best.command) {
+                            StrategyResult.bestObserved(latest.strategies)?.command == best.command) {
                             addToHistory(best.command)
                         }
                     }
@@ -231,8 +232,9 @@ class TestActivity : BaseActivity() {
         startStopButton.text = getString(if (state.isRunning) R.string.test_stop else R.string.test_start)
         startStopButton.isEnabled = !state.isStopping
         val recommendation = if (!state.isRunning && !state.failed && !state.wasInterrupted && requestedCommands == null)
-            StrategyResult.bestVerified(state.strategies) else null
+            StrategyResult.bestObserved(state.strategies) else null
         recommendationButton.visibility = if (recommendation != null) View.VISIBLE else View.GONE
+        recommendationButton.text = getString(R.string.noir_best_observed)
         if (state.isRunning) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
