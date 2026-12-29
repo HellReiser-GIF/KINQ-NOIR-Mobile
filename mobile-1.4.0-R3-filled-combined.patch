@@ -1,0 +1,1251 @@
+diff --git a/.gitattributes b/.gitattributes
+index 7ef8ec2..5d64dc0 100644
+--- a/.gitattributes
++++ b/.gitattributes
+@@ -1,3 +1,4 @@
+ # Signed catalog bytes must remain unchanged on every OS.
+ updates/strategy-catalog.json -text
+ qa/fixtures/strategy-catalog-seq3.json -text
++qa/fixtures/strategy-catalog-seq4.json -text
+diff --git a/.github/workflows/android-emulator-qa.yml b/.github/workflows/android-emulator-qa.yml
+index a5e1510..9714777 100644
+--- a/.github/workflows/android-emulator-qa.yml
++++ b/.github/workflows/android-emulator-qa.yml
+@@ -1,11 +1,11 @@
+ name: Android + Android TV release emulator QA
+ on:
+   push:
+-    branches: [qa/android-1.3-rc, release-prep/mobile-1.3.3, feature/expanded-service-diagnostics, release-prep/mobile-1.3.5, release-prep/mobile-1.3.8]
++    branches: [qa/android-1.3-rc, release-prep/mobile-1.3.3, feature/expanded-service-diagnostics, release-prep/mobile-1.3.5, release-prep/mobile-1.3.8, release-prep/mobile-1.3.9]
+   workflow_dispatch:
+     inputs:
+       candidate_tag:
+-        description: "Optional authenticated draft tag (v1.3.8 or v1.3.8-rc.N) containing signed candidate APK"
++        description: "Optional authenticated draft tag (v1.3.9 or v1.3.9-rc.N) containing signed candidate APK"
+         required: false
+         type: string
+       candidate_sha256:
+@@ -63,7 +63,7 @@ jobs:
+       - name: Retain unsigned universal build for authorized release maintainer
+         uses: actions/upload-artifact@v4
+         with:
+-          name: KINQ-NOIR-Mobile-1.3.8-UNSIGNED-NOT-FOR-INSTALL
++          name: KINQ-NOIR-Mobile-1.3.9-UNSIGNED-NOT-FOR-INSTALL
+           path: app/build/outputs/apk/release/*universal*unsigned.apk
+           if-no-files-found: error
+           retention-days: 7
+@@ -125,7 +125,7 @@ jobs:
+           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'build-tools;35.0.0'
+       # Signed draft stays private: device job downloads directly, never uploads it as an artifact.
+-      - name: Optional exact signed draft APK and public 1.3.4 upgrade baseline
++      - name: Optional exact signed draft APK and public 1.3.8 upgrade baseline
+         if: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_tag != '' }}
+         env:
+           GH_TOKEN: ${{ github.token }}
+@@ -135,7 +135,7 @@ jobs:
+         run: |
+           source qa/android/sdk-env.sh
+           qa/android/get-signed-candidate.sh
+-      - name: Rebuild minified candidate plus original public 1.3.4 APK signed with same temporary QA key
++      - name: Rebuild minified candidate plus original public 1.3.8 APK signed with same temporary QA key
+         if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.candidate_tag == '') }}
+         shell: bash
+         run: |
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index c46a3a4..460624f 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,6 +2,18 @@
+ 
+ Статус на 29.12.2026: 1.3.8 — последний публичный стабильный выпуск. 1.3.6 и 1.3.7 также опубликованы. Все три номера синхронизированы для Windows, Android и Android TV.
+ 
++## 1.4.0 — заготовка R2 (только исходники, не для установки)
++
++- В диагностике счётчики фильтров успешных проверок, требующих внимания и непроверенных целей вычисляются по последним сохранённым отдельным результатам выбранного слота YouTube и Discord, включая повторные замеры. Отдельно показано отсутствие сохранённых результатов; один шаг сбрасывает видимый фильтр без изменения истории, экспорта и маршрута.
++- В сравнении исходных полных замеров A/B показаны цели с успехом только в B, только в A, в обоих или ни в одном; пропуски и неизвестные результаты отделены. Сравнение требует одинакового набора целей, без повторных замеров. Это наблюдения, не рейтинг профилей.
++- Метаданные сборки оставлены на 1.3.9 до отдельной интеграции и проверок версии 1.4.0. Это не готовый выпуск и не доказательство работы видео/голоса.
++
++## 1.3.9 — предварительный кандидат R1 (не опубликован)
++
++- В локальном журнале действий фильтры «Все», «Обновления», «Диагностика» с количеством записей и отдельным пустым состоянием. Сохраняются порядок, повторы и локальная ограниченная история; выбор фильтра ничего не изменяет и не вызывает сетевых запросов.
++- Очистка после явного подтверждения по-прежнему удаляет весь локальный журнал. Формат хранения, сетевые стратегии и проверка подписей не изменены.
++- Согласованные метаданные кандидата 1.3.9; стабильные каталоги загрузки продолжают указывать 1.3.8. До выпуска обязательны полный CI, проверка обновления с 1.3.8 и новый совместимый подписанный каталог стратегий. Фактический новый релиз пока отсутствует.
++
+ ## 1.3.8 — стабильный выпуск
+ Опубликован: 2026-12-29T03:18:22Z · [GitHub Release](https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/tag/v1.3.8)
+ 
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index 7dd2f6e..2d628ed 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -18,8 +18,8 @@ android {
+         minSdk = 31
+         //noinspection OldTargetApi
+         targetSdk = 34
+-        versionCode = 138
+-        versionName = "1.3.8"
++        versionCode = 139
++        versionName = "1.3.9"
+ 
+         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+ 
+diff --git a/app/src/main/java/io/github/romanvht/byedpi/activities/NoirActionHistoryDialog.kt b/app/src/main/java/io/github/romanvht/byedpi/activities/NoirActionHistoryDialog.kt
+index 0f3004a..7db2d72 100644
+--- a/app/src/main/java/io/github/romanvht/byedpi/activities/NoirActionHistoryDialog.kt
++++ b/app/src/main/java/io/github/romanvht/byedpi/activities/NoirActionHistoryDialog.kt
+@@ -5,6 +5,8 @@ import androidx.annotation.StringRes
+ import androidx.appcompat.app.AlertDialog
+ import io.github.romanvht.byedpi.R
+ import io.github.romanvht.byedpi.data.NoirActionEvent
++import io.github.romanvht.byedpi.data.NoirActionCategory
++import io.github.romanvht.byedpi.data.NoirActionJournal
+ import io.github.romanvht.byedpi.utility.NoirActionJournalStore
+ 
+ /** Same local bounded journal from update and diagnostic screens. */
+@@ -25,17 +27,44 @@ internal object NoirActionHistoryDialog {
+         NoirActionEvent.DIAGNOSTIC_CANCELLED -> R.string.noir_action_diagnostic_cancelled
+     }
+ 
+-    fun show(context: Context) {
++    @StringRes private fun categoryLabel(category: NoirActionCategory): Int = when (category) {
++        NoirActionCategory.ALL -> R.string.noir_action_filter_all
++        NoirActionCategory.UPDATES -> R.string.noir_action_filter_updates
++        NoirActionCategory.DIAGNOSTICS -> R.string.noir_action_filter_diagnostics
++    }
++
++    private fun selectFilter(context: Context, events: List<NoirActionEvent>, selected: NoirActionCategory) {
++        val categories = NoirActionCategory.entries.toTypedArray()
++        val labels = categories.map { category -> context.getString(R.string.noir_action_filter_option,
++            context.getString(categoryLabel(category)), NoirActionJournal.filter(events, category).size) }.toTypedArray()
++        AlertDialog.Builder(context).setTitle(R.string.noir_action_filter)
++            .setSingleChoiceItems(labels, categories.indexOf(selected)) { dialog, index ->
++                dialog.dismiss()
++                if (index in categories.indices) show(context, categories[index])
++            }
++            .setNegativeButton(android.R.string.cancel) { _, _ -> show(context, selected) }
++            .setOnCancelListener { show(context, selected) }
++            .show()
++    }
++
++    fun show(context: Context, category: NoirActionCategory = NoirActionCategory.ALL) {
+         val actionJournal = NoirActionJournalStore(context)
+         val events = try { actionJournal.read() } catch (_: Exception) { null }
++        val visible = events?.let { NoirActionJournal.filter(it, category) }
+         val text = when {
+-            events == null -> context.getString(R.string.noir_action_history_unavailable)
+-            events.isEmpty() -> context.getString(R.string.noir_action_history_empty)
+-            else -> events.joinToString("\n") { "• " + context.getString(historyLabel(it)) }
++            visible == null -> context.getString(R.string.noir_action_history_unavailable)
++            events.isNullOrEmpty() -> context.getString(R.string.noir_action_history_empty)
++            visible.isEmpty() -> context.getString(R.string.noir_action_filter_empty)
++            else -> visible.joinToString("\n") { "• " + context.getString(historyLabel(it)) }
+         }
++        val summary = if (visible == null) "" else context.getString(R.string.noir_action_filter_summary,
++            context.getString(categoryLabel(category)), visible.size, events.size) + "\n\n"
+         val builder = AlertDialog.Builder(context).setTitle(R.string.noir_action_history_title)
+-            .setMessage(context.getString(R.string.noir_action_history_help) + "\n\n" + text)
++            .setMessage(context.getString(R.string.noir_action_history_help) + "\n\n" + summary + text)
+             .setPositiveButton(android.R.string.ok, null)
++        if (!events.isNullOrEmpty()) builder.setNegativeButton(R.string.noir_action_filter) { _, _ ->
++            selectFilter(context, events, category)
++        }
+         if (events == null || events.isNotEmpty()) builder.setNeutralButton(R.string.noir_action_history_clear) { _, _ ->
+             AlertDialog.Builder(context).setMessage(R.string.noir_action_history_clear_confirm)
+                 .setNegativeButton(android.R.string.cancel, null)
+diff --git a/app/src/main/java/io/github/romanvht/byedpi/activities/NoirServiceDiagnosticsActivity.kt b/app/src/main/java/io/github/romanvht/byedpi/activities/NoirServiceDiagnosticsActivity.kt
+index c44ff69..657f35d 100644
+--- a/app/src/main/java/io/github/romanvht/byedpi/activities/NoirServiceDiagnosticsActivity.kt
++++ b/app/src/main/java/io/github/romanvht/byedpi/activities/NoirServiceDiagnosticsActivity.kt
+@@ -51,6 +51,8 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
+     private lateinit var status: TextView
+     private lateinit var results: TextView
+     private lateinit var filterButton: Button
++    private lateinit var filterCountsView: TextView
++    private lateinit var resetFilterButton: Button
+     private var detailFilter = NoirDiagnosticTimeline.DetailFilter.ALL
+     private lateinit var timelineView: LinearLayout
+     private lateinit var history: NoirDiagnosticHistoryStore
+@@ -92,15 +94,27 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
+         results = findViewById(R.id.noirServiceResults)
+         timelineView = findViewById(R.id.noirDiagnosticTimeline)
+         filterButton = findViewById(R.id.noirDiagnosticDetailFilter)
++        filterCountsView = findViewById(R.id.noirDiagnosticFilterCounts)
++        resetFilterButton = findViewById(R.id.noirDiagnosticResetFilter)
++        resetFilterButton.setOnClickListener {
++            detailFilter = NoirDiagnosticTimeline.DetailFilter.ALL
++            updateFilterLabel()
++            renderReports()
++            filterButton.requestFocus()
++        }
+         detailFilter = savedInstanceState?.getString("detailFilter")?.let {
+             runCatching { NoirDiagnosticTimeline.DetailFilter.valueOf(it) }.getOrNull()
+         } ?: NoirDiagnosticTimeline.DetailFilter.ALL
+-        updateFilterLabel()
+         filterButton.setOnClickListener {
+             val filters = NoirDiagnosticTimeline.DetailFilter.values()
+-            val choices = filters.map { getString(filterLabel(it)) }.toTypedArray()
++            val counts = NoirDiagnosticTimeline.latestFilterCounts(history.latest(), selectedSlot())
++            val choices = filters.map { filter ->
++                val label = getString(filterLabel(filter))
++                if (counts == null) label else getString(R.string.noir_detail_filter_option, label, counts.getValue(filter))
++            }.toTypedArray()
+             AlertDialog.Builder(this).setTitle(R.string.noir_detail_filter_title)
+                 .setSingleChoiceItems(choices, detailFilter.ordinal) { dialog, index ->
++                    if (index !in filters.indices) return@setSingleChoiceItems
+                     detailFilter = filters[index]
+                     updateFilterLabel()
+                     renderReports()
+@@ -148,6 +162,7 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
+ 
+     private fun updateFilterLabel() {
+         filterButton.text = getString(R.string.noir_detail_filter_button, getString(filterLabel(detailFilter)))
++        resetFilterButton.visibility = if (detailFilter == NoirDiagnosticTimeline.DetailFilter.ALL) View.GONE else View.VISIBLE
+     }
+ 
+     private fun selectedSlot() =
+@@ -266,10 +281,16 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
+ 
+     private fun renderReports() {
+         val selected = selectedSlot()
++        val latest = history.latest()
++        val counts = NoirDiagnosticTimeline.latestFilterCounts(latest, selected)
++        updateFilterLabel()
++        filterCountsView.text = if (counts == null) getString(R.string.noir_detail_filter_no_records, selected.name)
++            else getString(R.string.noir_detail_filter_slot_counts, selected.name,
++                counts.getValue(detailFilter), counts.getValue(NoirDiagnosticTimeline.DetailFilter.ALL))
+         renderTimeline(selected)
+         val sections = NoirService.values().mapNotNull { service ->
+-            val a = history.get(service, NoirDiagnosticSlot.A)
+-            val b = history.get(service, NoirDiagnosticSlot.B)
++            val a = latest.firstOrNull { it.service == service && it.slot == NoirDiagnosticSlot.A }
++            val b = latest.firstOrNull { it.service == service && it.slot == NoirDiagnosticSlot.B }
+             if (a == null && b == null) return@mapNotNull null
+             val snapshot = if (selected == NoirDiagnosticSlot.A) a else b
+             buildString {
+@@ -293,10 +314,19 @@ class NoirServiceDiagnosticsActivity : BaseActivity() {
+                     appendLine(summary(fullA))
+                     appendLine("B · ${routeLabel(fullB.route)}")
+                     appendLine(summary(fullB))
+-                    val changes = NoirDiagnosticHistory.differences(fullA, fullB)
+-                    appendLine(getString(R.string.noir_history_comparison, changes.size))
+-                    for ((left, right) in changes) {
+-                        appendLine("${left.target.id}: A ${formatOutcome(left)} → B ${formatOutcome(right)}")
++                    val comparison = NoirDiagnosticTimeline.compareOutcomes(fullA, fullB)
++                    if (comparison == null) {
++                        appendLine(getString(R.string.noir_outcome_comparison_unavailable))
++                    } else {
++                        appendLine(getString(R.string.noir_outcome_comparison_change, comparison.gained, comparison.lost))
++                        appendLine(getString(R.string.noir_outcome_comparison_stable, comparison.bothSuccessful,
++                            comparison.neitherSuccessful, comparison.notComparable))
++                        appendLine(getString(R.string.noir_outcome_comparison_limit))
++                        val changes = NoirDiagnosticHistory.differences(fullA, fullB)
++                        appendLine(getString(R.string.noir_history_comparison, changes.size))
++                        for ((left, right) in changes) {
++                            appendLine("${left.target.id}: A ${formatOutcome(left)} → B ${formatOutcome(right)}")
++                        }
+                     }
+                 }
+                 if (snapshot == null) appendLine(getString(R.string.noir_timeline_slot_empty, selected.name))
+diff --git a/app/src/main/java/io/github/romanvht/byedpi/data/NoirActionJournal.kt b/app/src/main/java/io/github/romanvht/byedpi/data/NoirActionJournal.kt
+index b7d20ed..0b7df76 100644
+--- a/app/src/main/java/io/github/romanvht/byedpi/data/NoirActionJournal.kt
++++ b/app/src/main/java/io/github/romanvht/byedpi/data/NoirActionJournal.kt
+@@ -8,7 +8,22 @@ enum class NoirActionEvent {
+     DIAGNOSTIC_COMPLETED, DIAGNOSTIC_FAILED, DIAGNOSTIC_CANCELLED
+ }
+ 
++enum class NoirActionCategory { ALL, UPDATES, DIAGNOSTICS }
++
+ object NoirActionJournal {
++    private fun categoryOf(event: NoirActionEvent): NoirActionCategory = when (event) {
++        NoirActionEvent.DIAGNOSTIC_COMPLETED, NoirActionEvent.DIAGNOSTIC_FAILED,
++        NoirActionEvent.DIAGNOSTIC_CANCELLED -> NoirActionCategory.DIAGNOSTICS
++        NoirActionEvent.UPDATE_CURRENT, NoirActionEvent.UPDATE_VERIFIED,
++        NoirActionEvent.CHECK_FAILED, NoirActionEvent.CHECK_CANCELLED,
++        NoirActionEvent.VERIFY_FAILED, NoirActionEvent.VERIFY_CANCELLED,
++        NoirActionEvent.INSTALL_PERMISSION_DENIED, NoirActionEvent.INSTALLER_UNAVAILABLE,
++        NoirActionEvent.INSTALL_REPORTED_SUCCESS, NoirActionEvent.INSTALL_NOT_COMPLETED -> NoirActionCategory.UPDATES
++    }
++
++    fun filter(events: List<NoirActionEvent>, category: NoirActionCategory): List<NoirActionEvent> =
++        events.filter { category == NoirActionCategory.ALL || categoryOf(it) == category }
++
+     const val LIMIT = 24
+     const val MAX_CHARS = 1024
+ 
+diff --git a/app/src/main/java/io/github/romanvht/byedpi/data/NoirDiagnosticTimeline.kt b/app/src/main/java/io/github/romanvht/byedpi/data/NoirDiagnosticTimeline.kt
+index 0d5726c..bc93685 100644
+--- a/app/src/main/java/io/github/romanvht/byedpi/data/NoirDiagnosticTimeline.kt
++++ b/app/src/main/java/io/github/romanvht/byedpi/data/NoirDiagnosticTimeline.kt
+@@ -16,7 +16,7 @@ object NoirDiagnosticTimeline {
+         "dns-error" -> Outcome.DNS
+         "tls-error" -> Outcome.TLS
+         "timeout" -> Outcome.TIMEOUT
+-        "connection-refused", "no-route" -> Outcome.CONNECTION
++        "connection-refused", "no-route", "network-error" -> Outcome.CONNECTION
+         "protocol-error" -> Outcome.PROTOCOL
+         else -> Outcome.OTHER
+     }
+@@ -34,6 +34,44 @@ object NoirDiagnosticTimeline {
+             }
+         }
+ 
++    /** Visible details only: one latest snapshot for each service in the selected slot,
++     * including merged retries; no history, other slot or full-report export. */
++    fun latestFilterCounts(records: List<NoirDiagnosticSnapshot>, slot: NoirDiagnosticSlot): Map<DetailFilter, Int>? {
++        val observations = NoirService.values().mapNotNull { service ->
++            records.firstOrNull { it.service == service && it.slot == slot }
++        }.flatMap { it.observations }
++        if (observations.isEmpty()) return null
++        return DetailFilter.entries.associateWith { filter -> filterDetails(observations, filter).size }
++    }
++
++    /** Same complete target set, original full checks only. These are observations,
++     * not evidence of which profile caused a change. Skipped/unknown pairs are excluded. */
++    data class OutcomeComparison(val gained: Int, val lost: Int, val bothSuccessful: Int,
++        val neitherSuccessful: Int, val notComparable: Int)
++    fun compareOutcomes(a: NoirDiagnosticSnapshot, b: NoirDiagnosticSnapshot): OutcomeComparison? {
++        if (a.slot != NoirDiagnosticSlot.A || b.slot != NoirDiagnosticSlot.B ||
++            a.service != b.service || a.retried || b.retried) return null
++        // Strict existing history codec ensures known targets, order, and valid results.
++        if (runCatching { NoirDiagnosticHistory.encode(a); NoirDiagnosticHistory.encode(b) }.isFailure) return null
++        var gained = 0; var lost = 0; var both = 0; var neither = 0; var unavailable = 0
++        fun successful(row: NoirServiceResult): Boolean? = when (outcome(row)) {
++            Outcome.NOT_TESTED, Outcome.OTHER -> null
++            Outcome.RESPONSE -> true
++            else -> false
++        }
++        for ((left, right) in a.observations.zip(b.observations)) {
++            val x = successful(left.result); val y = successful(right.result)
++            when {
++                x == null || y == null -> unavailable++
++                x && y -> both++
++                !x && y -> gained++
++                x && !y -> lost++
++                else -> neither++
++            }
++        }
++        return OutcomeComparison(gained, lost, both, neither, unavailable)
++    }
++
+     /** Shareable projection deliberately contains only finite service labels and aggregate counts. */
+     data class ShortSummary(val service: NoirService, val targets: Int, val responses: Int,
+         val successful: Int, val noResponse: Int, val skipped: Int)
+diff --git a/app/src/main/res/layout/activity_noir_service_diagnostics.xml b/app/src/main/res/layout/activity_noir_service_diagnostics.xml
+index 3f31071..8527058 100644
+--- a/app/src/main/res/layout/activity_noir_service_diagnostics.xml
++++ b/app/src/main/res/layout/activity_noir_service_diagnostics.xml
+@@ -60,6 +60,12 @@
+             <com.google.android.material.button.MaterialButton android:id="@+id/noirDiagnosticDetailFilter" android:layout_width="match_parent"
+                 android:layout_height="wrap_content" android:text="@string/noir_detail_filter_title"
+                 android:minHeight="56dp" android:focusable="true" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/>
++            <TextView android:id="@+id/noirDiagnosticFilterCounts" android:layout_width="match_parent"
++                android:layout_height="wrap_content" android:textSize="16sp"
++                android:accessibilityLiveRegion="polite" android:paddingTop="4dp"/>
++            <com.google.android.material.button.MaterialButton android:id="@+id/noirDiagnosticResetFilter" android:layout_width="match_parent"
++                android:layout_height="wrap_content" android:text="@string/noir_detail_filter_reset"
++                android:visibility="gone" android:minHeight="56dp" android:focusable="true" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/>
+             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+                 android:text="@string/noir_detail_filter_help" android:textSize="16sp" android:paddingTop="4dp"/>
+             <TextView android:id="@+id/noirServiceResults" android:layout_width="match_parent"
+diff --git a/app/src/main/res/values-en/noir_action_journal.xml b/app/src/main/res/values-en/noir_action_journal.xml
+index 4abcf97..54deebd 100644
+--- a/app/src/main/res/values-en/noir_action_journal.xml
++++ b/app/src/main/res/values-en/noir_action_journal.xml
+@@ -20,4 +20,11 @@
+     <string name="noir_action_diagnostic_completed">Diagnostics completed; this does not confirm service operation</string>
+     <string name="noir_action_diagnostic_failed">Diagnostics not completed</string>
+     <string name="noir_action_diagnostic_cancelled">Diagnostics cancelled</string>
++    <string name="noir_action_filter">Filter</string>
++    <string name="noir_action_filter_all">All</string>
++    <string name="noir_action_filter_updates">Updates</string>
++    <string name="noir_action_filter_diagnostics">Diagnostics</string>
++    <string name="noir_action_filter_empty">No entries in this category yet.</string>
++    <string name="noir_action_filter_summary">%1$s: showing %2$d of %3$d</string>
++    <string name="noir_action_filter_option">%1$s (%2$d)</string>
+ </resources>
+diff --git a/app/src/main/res/values-en/noir_outcome_comparison.xml b/app/src/main/res/values-en/noir_outcome_comparison.xml
+new file mode 100644
+index 0000000..3c955aa
+--- /dev/null
++++ b/app/src/main/res/values-en/noir_outcome_comparison.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="noir_outcome_comparison_change">Successful in B only: %1$d · successful in A only: %2$d</string>
++    <string name="noir_outcome_comparison_stable">Successful in both: %1$d · unsuccessful in both: %2$d · not comparable: %3$d</string>
++    <string name="noir_outcome_comparison_limit">Success means HTTPS 2xx/3xx or WSS Upgrade 101. Skipped or unknown pairs are excluded from success comparisons. These are observations, not profile rankings.</string>
++    <string name="noir_outcome_comparison_unavailable">Comparison unavailable: two complete checks with identical targets are required.</string>
++</resources>
+diff --git a/app/src/main/res/values-en/noir_result_filter.xml b/app/src/main/res/values-en/noir_result_filter.xml
+index fd57729..7859c69 100644
+--- a/app/src/main/res/values-en/noir_result_filter.xml
++++ b/app/src/main/res/values-en/noir_result_filter.xml
+@@ -8,5 +8,9 @@
+     <string name="noir_detail_filter_button">Filter: %1$s</string>
+     <string name="noir_detail_filter_count">Showing: %1$d / %2$d</string>
+     <string name="noir_detail_filter_empty">No results for the selected filter</string>
+-    <string name="noir_detail_filter_help">The filter changes only the visible list. Summary, history and report remain complete.</string>
++    <string name="noir_detail_filter_help">Counts refer to the latest individual results in the selected slot, including retries, not the entire history or all targets. The filter changes only the visible list. Summary, history and report remain complete.</string>
++    <string name="noir_detail_filter_option">%1$s (%2$d)</string>
++    <string name="noir_detail_filter_slot_counts">Slot %1$s, latest YouTube and Discord results: showing %2$d of %3$d.</string>
++    <string name="noir_detail_filter_no_records">Slot %1$s: no saved individual results yet.</string>
++    <string name="noir_detail_filter_reset">Reset result filter</string>
+ </resources>
+diff --git a/app/src/main/res/values-kk/noir_action_journal.xml b/app/src/main/res/values-kk/noir_action_journal.xml
+index 57aa1d5..7b15273 100644
+--- a/app/src/main/res/values-kk/noir_action_journal.xml
++++ b/app/src/main/res/values-kk/noir_action_journal.xml
+@@ -20,4 +20,11 @@
+     <string name="noir_action_diagnostic_completed">Диагностика аяқталды; бұл сервистің жұмысын растамайды</string>
+     <string name="noir_action_diagnostic_failed">Диагностика аяқталмады</string>
+     <string name="noir_action_diagnostic_cancelled">Диагностика тоқтатылды</string>
++    <string name="noir_action_filter">Сүзгі</string>
++    <string name="noir_action_filter_all">Барлығы</string>
++    <string name="noir_action_filter_updates">Жаңартулар</string>
++    <string name="noir_action_filter_diagnostics">Диагностика</string>
++    <string name="noir_action_filter_empty">Бұл санатта әзірге жазба жоқ.</string>
++    <string name="noir_action_filter_summary">%1$s: %3$d жазбаның %2$d көрсетілді</string>
++    <string name="noir_action_filter_option">%1$s (%2$d)</string>
+ </resources>
+diff --git a/app/src/main/res/values-kk/noir_outcome_comparison.xml b/app/src/main/res/values-kk/noir_outcome_comparison.xml
+new file mode 100644
+index 0000000..da428ce
+--- /dev/null
++++ b/app/src/main/res/values-kk/noir_outcome_comparison.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="noir_outcome_comparison_change">Тек B-де сәтті: %1$d · тек A-да сәтті: %2$d</string>
++    <string name="noir_outcome_comparison_stable">Екеуінде де сәтті: %1$d · екеуінде де сәтсіз: %2$d · салыстыру мүмкін емес: %3$d</string>
++    <string name="noir_outcome_comparison_limit">Сәттілік: HTTPS 2xx/3xx немесе WSS Upgrade 101. Өткізілген не белгісіз нәтиже жұптары салыстырылмайды. Бұл профильдер рейтингі емес, бақылаулар.</string>
++    <string name="noir_outcome_comparison_unavailable">Салыстыру қолжетімсіз: мақсаттары бірдей екі толық тексеру қажет.</string>
++</resources>
+diff --git a/app/src/main/res/values-kk/noir_result_filter.xml b/app/src/main/res/values-kk/noir_result_filter.xml
+index 790c100..7b052e4 100644
+--- a/app/src/main/res/values-kk/noir_result_filter.xml
++++ b/app/src/main/res/values-kk/noir_result_filter.xml
+@@ -8,5 +8,9 @@
+     <string name="noir_detail_filter_button">Сүзгі: %1$s</string>
+     <string name="noir_detail_filter_count">Көрсетілгені: %1$d / %2$d</string>
+     <string name="noir_detail_filter_empty">Таңдалған сүзгі бойынша нәтиже жоқ</string>
+-    <string name="noir_detail_filter_help">Сүзгі тек көрінетін тізімді өзгертеді. Жиынтық, тарих және есеп толық қалады.</string>
++    <string name="noir_detail_filter_help">Сандар таңдалған ұядағы соңғы жеке нәтижелерге, соның ішінде қайталауларға қатысты, бүкіл тарихқа немесе барлық нысандарға емес. Сүзгі тек көрінетін тізімді өзгертеді. Жиынтық, тарих және есеп толық қалады.</string>
++    <string name="noir_detail_filter_option">%1$s (%2$d)</string>
++    <string name="noir_detail_filter_slot_counts">%1$s ұясы, YouTube және Discord соңғы нәтижелері: %3$d ішінен %2$d көрсетілді.</string>
++    <string name="noir_detail_filter_no_records">%1$s ұясы: сақталған жеке нәтижелер әзірге жоқ.</string>
++    <string name="noir_detail_filter_reset">Нәтижелер сүзгісін қалпына келтіру</string>
+ </resources>
+diff --git a/app/src/main/res/values-tr/noir_action_journal.xml b/app/src/main/res/values-tr/noir_action_journal.xml
+index 713a928..8601726 100644
+--- a/app/src/main/res/values-tr/noir_action_journal.xml
++++ b/app/src/main/res/values-tr/noir_action_journal.xml
+@@ -20,4 +20,11 @@
+     <string name="noir_action_diagnostic_completed">Tanılama tamamlandı; bu, hizmetin çalıştığını doğrulamaz</string>
+     <string name="noir_action_diagnostic_failed">Tanılama tamamlanmadı</string>
+     <string name="noir_action_diagnostic_cancelled">Tanılama iptal edildi</string>
++    <string name="noir_action_filter">Filtre</string>
++    <string name="noir_action_filter_all">Tümü</string>
++    <string name="noir_action_filter_updates">Güncellemeler</string>
++    <string name="noir_action_filter_diagnostics">Tanılama</string>
++    <string name="noir_action_filter_empty">Bu kategoride henüz kayıt yok.</string>
++    <string name="noir_action_filter_summary">%1$s: %3$d kayıttan %2$d gösteriliyor</string>
++    <string name="noir_action_filter_option">%1$s (%2$d)</string>
+ </resources>
+diff --git a/app/src/main/res/values-tr/noir_outcome_comparison.xml b/app/src/main/res/values-tr/noir_outcome_comparison.xml
+new file mode 100644
+index 0000000..6962f37
+--- /dev/null
++++ b/app/src/main/res/values-tr/noir_outcome_comparison.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="noir_outcome_comparison_change">Yalnızca B başarılı: %1$d · yalnızca A başarılı: %2$d</string>
++    <string name="noir_outcome_comparison_stable">İkisinde de başarılı: %1$d · ikisinde de başarısız: %2$d · karşılaştırılamaz: %3$d</string>
++    <string name="noir_outcome_comparison_limit">Başarı: HTTPS 2xx/3xx veya WSS Upgrade 101. Atlanan ya da bilinmeyen sonuç çiftleri başarı karşılaştırmasına dahil edilmez. Bunlar gözlemlerdir, profil sıralaması değildir.</string>
++    <string name="noir_outcome_comparison_unavailable">Karşılaştırma yapılamıyor: aynı hedeflerle iki tam denetim gerekli.</string>
++</resources>
+diff --git a/app/src/main/res/values-tr/noir_result_filter.xml b/app/src/main/res/values-tr/noir_result_filter.xml
+index 8e0cec2..1bdd9ff 100644
+--- a/app/src/main/res/values-tr/noir_result_filter.xml
++++ b/app/src/main/res/values-tr/noir_result_filter.xml
+@@ -8,5 +8,9 @@
+     <string name="noir_detail_filter_button">Filtre: %1$s</string>
+     <string name="noir_detail_filter_count">Gösterilen: %1$d / %2$d</string>
+     <string name="noir_detail_filter_empty">Seçilen filtre için sonuç yok</string>
+-    <string name="noir_detail_filter_help">Filtre yalnızca görünür listeyi değiştirir. Özet, geçmiş ve rapor eksiksiz kalır.</string>
++    <string name="noir_detail_filter_help">Sayılar tüm geçmişi veya tüm hedefleri değil, seçili yuvadaki yeniden denemeler dahil son tekil sonuçları gösterir. Filtre yalnızca görünür listeyi değiştirir. Özet, geçmiş ve rapor eksiksiz kalır.</string>
++    <string name="noir_detail_filter_option">%1$s (%2$d)</string>
++    <string name="noir_detail_filter_slot_counts">%1$s yuvası, son YouTube ve Discord sonuçları: %3$d sonuçtan %2$d tanesi gösteriliyor.</string>
++    <string name="noir_detail_filter_no_records">%1$s yuvası: henüz kaydedilmiş tekil sonuç yok.</string>
++    <string name="noir_detail_filter_reset">Sonuç filtresini sıfırla</string>
+ </resources>
+diff --git a/app/src/main/res/values-vi/noir_action_journal.xml b/app/src/main/res/values-vi/noir_action_journal.xml
+index 2203e4c..52cc1fe 100644
+--- a/app/src/main/res/values-vi/noir_action_journal.xml
++++ b/app/src/main/res/values-vi/noir_action_journal.xml
+@@ -20,4 +20,11 @@
+     <string name="noir_action_diagnostic_completed">Đã hoàn thành chẩn đoán; điều này không xác nhận dịch vụ hoạt động</string>
+     <string name="noir_action_diagnostic_failed">Chưa hoàn thành chẩn đoán</string>
+     <string name="noir_action_diagnostic_cancelled">Đã hủy chẩn đoán</string>
++    <string name="noir_action_filter">Bộ lọc</string>
++    <string name="noir_action_filter_all">Tất cả</string>
++    <string name="noir_action_filter_updates">Cập nhật</string>
++    <string name="noir_action_filter_diagnostics">Chẩn đoán</string>
++    <string name="noir_action_filter_empty">Chưa có mục nào trong danh mục này.</string>
++    <string name="noir_action_filter_summary">%1$s: đang hiển thị %2$d trên %3$d</string>
++    <string name="noir_action_filter_option">%1$s (%2$d)</string>
+ </resources>
+diff --git a/app/src/main/res/values-vi/noir_outcome_comparison.xml b/app/src/main/res/values-vi/noir_outcome_comparison.xml
+new file mode 100644
+index 0000000..1313c1a
+--- /dev/null
++++ b/app/src/main/res/values-vi/noir_outcome_comparison.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="noir_outcome_comparison_change">Chỉ B thành công: %1$d · chỉ A thành công: %2$d</string>
++    <string name="noir_outcome_comparison_stable">Cả hai thành công: %1$d · cả hai không thành công: %2$d · không thể so sánh: %3$d</string>
++    <string name="noir_outcome_comparison_limit">Thành công là HTTPS 2xx/3xx hoặc WSS Upgrade 101. Các cặp bị bỏ qua hoặc chưa rõ kết quả không được so sánh thành công. Đây là quan sát, không phải xếp hạng cấu hình.</string>
++    <string name="noir_outcome_comparison_unavailable">Không thể so sánh: cần hai lần kiểm tra đầy đủ có cùng mục tiêu.</string>
++</resources>
+diff --git a/app/src/main/res/values-vi/noir_result_filter.xml b/app/src/main/res/values-vi/noir_result_filter.xml
+index f7366c9..0f2b50f 100644
+--- a/app/src/main/res/values-vi/noir_result_filter.xml
++++ b/app/src/main/res/values-vi/noir_result_filter.xml
+@@ -8,5 +8,9 @@
+     <string name="noir_detail_filter_button">Bộ lọc: %1$s</string>
+     <string name="noir_detail_filter_count">Hiển thị: %1$d / %2$d</string>
+     <string name="noir_detail_filter_empty">Không có kết quả cho bộ lọc đã chọn</string>
+-    <string name="noir_detail_filter_help">Bộ lọc chỉ thay đổi danh sách hiển thị. Tóm tắt, lịch sử và báo cáo vẫn đầy đủ.</string>
++    <string name="noir_detail_filter_help">Các số đếm chỉ áp dụng cho kết quả riêng lẻ mới nhất trong ô đã chọn, kể cả lần thử lại, không phải toàn bộ lịch sử hoặc tất cả đích. Bộ lọc chỉ thay đổi danh sách hiển thị. Tóm tắt, lịch sử và báo cáo vẫn đầy đủ.</string>
++    <string name="noir_detail_filter_option">%1$s (%2$d)</string>
++    <string name="noir_detail_filter_slot_counts">Ô %1$s, kết quả YouTube và Discord mới nhất: hiển thị %2$d trên %3$d.</string>
++    <string name="noir_detail_filter_no_records">Ô %1$s: chưa có kết quả riêng lẻ đã lưu.</string>
++    <string name="noir_detail_filter_reset">Đặt lại bộ lọc kết quả</string>
+ </resources>
+diff --git a/app/src/main/res/values/noir_action_journal.xml b/app/src/main/res/values/noir_action_journal.xml
+index 9bc37f2..3abeb61 100644
+--- a/app/src/main/res/values/noir_action_journal.xml
++++ b/app/src/main/res/values/noir_action_journal.xml
+@@ -20,4 +20,11 @@
+     <string name="noir_action_diagnostic_completed">Диагностика завершена; это не подтверждение работы сервиса</string>
+     <string name="noir_action_diagnostic_failed">Диагностика не завершена</string>
+     <string name="noir_action_diagnostic_cancelled">Диагностика отменена</string>
++    <string name="noir_action_filter">Фильтр</string>
++    <string name="noir_action_filter_all">Все</string>
++    <string name="noir_action_filter_updates">Обновления</string>
++    <string name="noir_action_filter_diagnostics">Диагностика</string>
++    <string name="noir_action_filter_empty">В этой категории пока нет записей.</string>
++    <string name="noir_action_filter_summary">%1$s: показано %2$d из %3$d</string>
++    <string name="noir_action_filter_option">%1$s (%2$d)</string>
+ </resources>
+diff --git a/app/src/main/res/values/noir_outcome_comparison.xml b/app/src/main/res/values/noir_outcome_comparison.xml
+new file mode 100644
+index 0000000..4b8009e
+--- /dev/null
++++ b/app/src/main/res/values/noir_outcome_comparison.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="noir_outcome_comparison_change">Успех в B, но не в A: %1$d · успех в A, но не в B: %2$d</string>
++    <string name="noir_outcome_comparison_stable">Успех в обоих: %1$d · без успеха в обоих: %2$d · не сравниваются: %3$d</string>
++    <string name="noir_outcome_comparison_limit">Успех: HTTPS 2xx/3xx или WSS Upgrade 101. Пары с пропуском или неизвестным исходом исключены из сравнения успеха. Это наблюдения, а не рейтинг профилей.</string>
++    <string name="noir_outcome_comparison_unavailable">Сравнение недоступно: нужны два полных замера с одинаковыми целями.</string>
++</resources>
+diff --git a/app/src/main/res/values/noir_result_filter.xml b/app/src/main/res/values/noir_result_filter.xml
+index 44c4cdc..5edf4d0 100644
+--- a/app/src/main/res/values/noir_result_filter.xml
++++ b/app/src/main/res/values/noir_result_filter.xml
+@@ -8,5 +8,9 @@
+     <string name="noir_detail_filter_button">Фильтр: %1$s</string>
+     <string name="noir_detail_filter_count">Показано: %1$d / %2$d</string>
+     <string name="noir_detail_filter_empty">Нет результатов для выбранного фильтра</string>
+-    <string name="noir_detail_filter_help">Фильтр меняет только видимый список. Сводка, история и отчёт остаются полными.</string>
++    <string name="noir_detail_filter_help">Числа относятся к последним отдельным результатам выбранного слота, в том числе повторным, а не ко всей истории или всем целям. Фильтр меняет только видимый список. Сводка, история и отчёт остаются полными.</string>
++    <string name="noir_detail_filter_option">%1$s (%2$d)</string>
++    <string name="noir_detail_filter_slot_counts">Слот %1$s, последние результаты YouTube и Discord: показано %2$d из %3$d.</string>
++    <string name="noir_detail_filter_no_records">Слот %1$s: сохранённых отдельных результатов пока нет.</string>
++    <string name="noir_detail_filter_reset">Сбросить фильтр результатов</string>
+ </resources>
+diff --git a/app/src/test/java/io/github/romanvht/byedpi/NoirActionJournalTest.kt b/app/src/test/java/io/github/romanvht/byedpi/NoirActionJournalTest.kt
+index f9407b8..9527e63 100644
+--- a/app/src/test/java/io/github/romanvht/byedpi/NoirActionJournalTest.kt
++++ b/app/src/test/java/io/github/romanvht/byedpi/NoirActionJournalTest.kt
+@@ -1,6 +1,7 @@
+ package io.github.romanvht.byedpi
+ 
+ import io.github.romanvht.byedpi.data.NoirActionEvent
++import io.github.romanvht.byedpi.data.NoirActionCategory
+ import io.github.romanvht.byedpi.data.NoirActionJournal
+ import org.junit.Assert.*
+ import org.junit.Test
+@@ -40,4 +41,26 @@ class NoirActionJournalTest {
+             assertNull(NoirActionJournal.decode(raw))
+         }
+     }
++    @Test fun actionFiltersKeepOrderDuplicatesAndOriginalJournal() {
++        val original = listOf(NoirActionEvent.UPDATE_CURRENT, NoirActionEvent.DIAGNOSTIC_COMPLETED,
++            NoirActionEvent.CHECK_FAILED, NoirActionEvent.DIAGNOSTIC_COMPLETED)
++        val copy = original.toList()
++        assertEquals(listOf(NoirActionEvent.UPDATE_CURRENT, NoirActionEvent.CHECK_FAILED),
++            NoirActionJournal.filter(original, NoirActionCategory.UPDATES))
++        assertEquals(listOf(NoirActionEvent.DIAGNOSTIC_COMPLETED, NoirActionEvent.DIAGNOSTIC_COMPLETED),
++            NoirActionJournal.filter(original, NoirActionCategory.DIAGNOSTICS))
++        assertEquals(copy, NoirActionJournal.filter(original, NoirActionCategory.ALL))
++        assertEquals(copy, original)
++    }
++
++    @Test fun allKnownCodesAreCategorizedOnceAndEmptyCategoriesStayEmpty() {
++        val all = NoirActionEvent.entries.toList()
++        val diagnostics = NoirActionJournal.filter(all, NoirActionCategory.DIAGNOSTICS)
++        val updates = NoirActionJournal.filter(all, NoirActionCategory.UPDATES)
++        assertEquals(3, diagnostics.size)
++        assertEquals(all.toSet(), (diagnostics + updates).toSet())
++        assertTrue(diagnostics.intersect(updates.toSet()).isEmpty())
++        assertTrue(NoirActionJournal.filter(updates, NoirActionCategory.DIAGNOSTICS).isEmpty())
++        assertTrue(NoirActionJournal.filter(emptyList(), NoirActionCategory.ALL).isEmpty())
++    }
+ }
+diff --git a/app/src/test/java/io/github/romanvht/byedpi/NoirDiagnosticTimelineTest.kt b/app/src/test/java/io/github/romanvht/byedpi/NoirDiagnosticTimelineTest.kt
+index 9c6e8e8..a045c7c 100644
+--- a/app/src/test/java/io/github/romanvht/byedpi/NoirDiagnosticTimelineTest.kt
++++ b/app/src/test/java/io/github/romanvht/byedpi/NoirDiagnosticTimelineTest.kt
+@@ -88,4 +88,74 @@ class NoirDiagnosticTimelineTest {
+         assertFalse(result.toString().contains("DIRECT"))
+         assertFalse(result.toString().contains("https://"))
+     }
++    @Test fun latestFilterCountsAreScopedAndReadOnlyIncludingRetries() {
++        val a = record(1, rows().mapIndexed { i, row -> when (i) {
++            0 -> row.copy(status = "restricted", httpStatus = null)
++            1 -> row.copy(status = "timeout", httpStatus = null)
++            else -> row
++        } })
++        val retry = NoirDiagnosticHistory.mergeRetry(a, listOf(rows()[1]), 2)!!
++        val b = record(1, rows().map { it.copy(status = "timeout", httpStatus = null) }, NoirDiagnosticSlot.B)
++        val y = NoirDiagnosticHistory.create(NoirService.YOUTUBE, slot, route,
++            NoirServiceDiagnostics.targets(NoirService.YOUTUBE).map {
++                NoirServiceResult(it, "http-error", 404, 45)
++            }, 1)!!
++        val inputs = listOf(retry, b, y, a)
++        val bytes = inputs.map(NoirDiagnosticHistory::encode)
++        val expected = mapOf(NoirDiagnosticTimeline.DetailFilter.ALL to targets.size + y.observations.size,
++            NoirDiagnosticTimeline.DetailFilter.SUCCESSFUL to targets.size - 1,
++            NoirDiagnosticTimeline.DetailFilter.ATTENTION to y.observations.size,
++            NoirDiagnosticTimeline.DetailFilter.SKIPPED to 1)
++        assertEquals(expected, NoirDiagnosticTimeline.latestFilterCounts(inputs, slot))
++        assertEquals(targets.size, NoirDiagnosticTimeline.latestFilterCounts(inputs, NoirDiagnosticSlot.B)!!
++            .getValue(NoirDiagnosticTimeline.DetailFilter.ATTENTION))
++        assertNull(NoirDiagnosticTimeline.latestFilterCounts(listOf(b), slot))
++        assertNull(NoirDiagnosticTimeline.latestFilterCounts(emptyList(), slot))
++        assertEquals(bytes, inputs.map(NoirDiagnosticHistory::encode))
++    }
++
++    @Test fun allSkippedLatestReportIsNotAbsent() {
++        val skipped = record(1, rows().map { it.copy(status = "restricted", httpStatus = null) })
++        val counts = NoirDiagnosticTimeline.latestFilterCounts(listOf(skipped), slot)!!
++        assertEquals(targets.size, counts.getValue(NoirDiagnosticTimeline.DetailFilter.ALL))
++        assertEquals(targets.size, counts.getValue(NoirDiagnosticTimeline.DetailFilter.SKIPPED))
++        assertEquals(0, counts.getValue(NoirDiagnosticTimeline.DetailFilter.ATTENTION))
++        assertEquals(0, counts.getValue(NoirDiagnosticTimeline.DetailFilter.SUCCESSFUL))
++    }
++
++    @Test fun comparisonCountsTransitionsAndExcludesSkippedFromSuccessClaims() {
++        val a = record(1, rows().mapIndexed { i, row -> when (i) {
++            0 -> row.copy(status = "timeout", httpStatus = null)
++            3 -> row.copy(status = "restricted", httpStatus = null)
++            4 -> row.copy(status = "network-error", httpStatus = null)
++            5 -> row.copy(status = "worker-busy", httpStatus = null)
++            else -> row
++        } })
++        val b = record(2, rows().mapIndexed { i, row -> when (i) {
++            1 -> row.copy(status = "tls-error", httpStatus = null)
++            4 -> row.copy(status = "http-error", httpStatus = 403)
++            6 -> row.copy(status = "restricted", httpStatus = null)
++            else -> row
++        } }, NoirDiagnosticSlot.B)
++        val before = listOf(a,b).map(NoirDiagnosticHistory::encode)
++        assertEquals(NoirDiagnosticTimeline.OutcomeComparison(1,1,targets.size-6,1,3),
++            NoirDiagnosticTimeline.compareOutcomes(a,b))
++        assertEquals(before, listOf(a,b).map(NoirDiagnosticHistory::encode))
++        assertEquals(NoirDiagnosticTimeline.Outcome.CONNECTION,
++            NoirDiagnosticTimeline.outcome(a.observations[4].result))
++    }
++
++    @Test fun comparisonRejectsMismatchedIncompleteOrRetriedSnapshots() {
++        val a = record(1)
++        val b = record(2, label = NoirDiagnosticSlot.B)
++        assertNull(NoirDiagnosticTimeline.compareOutcomes(b,a))
++        assertNull(NoirDiagnosticTimeline.compareOutcomes(a,a))
++        assertNull(NoirDiagnosticTimeline.compareOutcomes(a,b.copy(retried = true)))
++        assertNull(NoirDiagnosticTimeline.compareOutcomes(a,b.copy(observations = b.observations.drop(1))))
++        assertNull(NoirDiagnosticTimeline.compareOutcomes(a,b.copy(observations = b.observations.reversed())))
++        assertNull(NoirDiagnosticTimeline.compareOutcomes(a,b.copy(service = NoirService.YOUTUBE)))
++        val skipped = record(1, rows().map { it.copy(status = "restricted", httpStatus = null) })
++        assertEquals(NoirDiagnosticTimeline.OutcomeComparison(0,0,0,0,targets.size),
++            NoirDiagnosticTimeline.compareOutcomes(skipped,b))
++    }
+ }
+diff --git a/app/src/test/java/io/github/romanvht/byedpi/NoirStrategyCatalogProductionFixtureTest.kt b/app/src/test/java/io/github/romanvht/byedpi/NoirStrategyCatalogProductionFixtureTest.kt
+index cadf08f..61f3ffd 100644
+--- a/app/src/test/java/io/github/romanvht/byedpi/NoirStrategyCatalogProductionFixtureTest.kt
++++ b/app/src/test/java/io/github/romanvht/byedpi/NoirStrategyCatalogProductionFixtureTest.kt
+@@ -47,7 +47,7 @@ class NoirStrategyCatalogProductionFixtureTest {
+ 
+     @Test fun productionSequenceFourAuthenticFor133Through138() {
+         val old = locate("../qa/fixtures/strategy-catalog-seq3.json", "qa/fixtures/strategy-catalog-seq3.json").readBytes()
+-        val bytes = locate("../updates/strategy-catalog.json", "updates/strategy-catalog.json").readBytes()
++        val bytes = locate("../qa/fixtures/strategy-catalog-seq4.json", "qa/fixtures/strategy-catalog-seq4.json").readBytes()
+         assertEquals("8c98161b7b350de56116ce5989fdd2d6b68c5ff2c79d99f6f33fb9db22b287b2", sha(bytes))
+         val pin = NoirStrategyCatalog.TRUSTED_SPKI
+         val before = NoirStrategyCatalog.verify(old, pin, 2, "1.3.5")
+diff --git a/app/src/test/java/io/github/romanvht/byedpi/NoirUpdatePolicyTest.kt b/app/src/test/java/io/github/romanvht/byedpi/NoirUpdatePolicyTest.kt
+index a7953aa..25be561 100644
+--- a/app/src/test/java/io/github/romanvht/byedpi/NoirUpdatePolicyTest.kt
++++ b/app/src/test/java/io/github/romanvht/byedpi/NoirUpdatePolicyTest.kt
+@@ -66,6 +66,11 @@ class NoirUpdatePolicyTest {
+         return "[$row]"
+     }
+ 
++    @Test fun candidateDoesNotDowngradeToPublishedBaseline() {
++        assertNull(NoirUpdateReleasePolicy.selectCatalog(catalog("1.3.8"), NoirVersion(1,3,9)))
++        assertEquals("v1.3.9", NoirUpdateReleasePolicy.selectCatalog(catalog("1.3.9"), NoirVersion(1,3,8))!!.tag)
++    }
++
+     @Test fun staticCatalogAcceptsOnlyPublishedStableAndChecksOlderMetadata() {
+         val json = catalog()
+         val result = NoirUpdateReleasePolicy.selectCatalog(json, current)!!
+diff --git a/qa/android/FilledHistoryInstrumentation.java b/qa/android/FilledHistoryInstrumentation.java
+new file mode 100644
+index 0000000..2d403bc
+--- /dev/null
++++ b/qa/android/FilledHistoryInstrumentation.java
+@@ -0,0 +1,93 @@
++package noir.qa.filled;
++
++import android.app.Activity;
++import android.app.Instrumentation;
++import android.content.Context;
++import android.content.SharedPreferences;
++import android.content.pm.PackageInfo;
++import android.content.pm.PackageManager;
++import android.content.pm.Signature;
++import android.os.Build;
++import android.os.Bundle;
++import java.io.ByteArrayOutputStream;
++import java.io.InputStream;
++import java.security.MessageDigest;
++import java.util.HashMap;
++import java.util.Map;
++import java.nio.charset.StandardCharsets;
++import org.json.JSONObject;
++
++/** Disposable same-signer emulator-only instrumentation. No production hooks or arbitrary paths. */
++public final class FilledHistoryInstrumentation extends Instrumentation {
++    private static final String TARGET = "com.kinq.noir.mobile";
++    private static final String PRODUCTION = "1fd2d60e12fb8a012483320d1e74e73dd096ed5e5ad6d0685ca68f68d0a39e17";
++    private static final String EXPECTED = "867bfa949758bbb68abd42e776947bfc33575e689e5ba43303014eecc0dde953";
++    private String mode;
++    @Override public void onCreate(Bundle args) {
++        super.onCreate(args);
++        mode = args.getString("fixture_mode", "");
++        start();
++    }
++    private static void require(boolean valid, String reason) {
++        if (!valid) throw new IllegalStateException(reason);
++    }
++    private static String sha(byte[] bytes) throws Exception {
++        StringBuilder out = new StringBuilder();
++        for(byte b : MessageDigest.getInstance("SHA-256").digest(bytes)) out.append(String.format(java.util.Locale.ROOT,"%02x",b & 255));
++        return out.toString();
++    }
++    private Map<String,String> fixture() throws Exception {
++        byte[] bytes;
++        try(InputStream in = getContext().getAssets().open("android-fixture-prefs.json");
++            ByteArrayOutputStream out = new ByteArrayOutputStream()) {
++            byte[] buf = new byte[1024]; int n;
++            while((n=in.read(buf))!=-1) { out.write(buf,0,n); require(out.size()<=32768,"fixture too large"); }
++            bytes=out.toByteArray();
++        }
++        require(EXPECTED.equals(sha(bytes)),"fixture digest mismatch");
++        JSONObject object=new JSONObject(new String(bytes,StandardCharsets.UTF_8));
++        require(object.length()==12,"unexpected fixture key count");
++        Map<String,String> expected=new HashMap<>();
++        for(String service : new String[]{"YOUTUBE","DISCORD"})
++            for(String slot : new String[]{"A","B"})
++                for(String part : new String[]{"latest","full","timeline"}) {
++                    String key=service+"_"+slot+"_"+part;
++                    Object value=object.get(key);
++                    require(value instanceof String && ((String)value).length()<=16384,"invalid fixture value");
++                    expected.put(key,(String)value);
++                }
++        return expected;
++    }
++    @Override public void onStart() {
++        Bundle result=new Bundle();
++        try {
++            require("seed".equals(mode)||"verify".equals(mode),"unknown mode");
++            require("ranchu".equals(Build.HARDWARE)||"goldfish".equals(Build.HARDWARE),"not an Android emulator");
++            Context target=getTargetContext();
++            require(TARGET.equals(target.getPackageName()),"wrong target");
++            PackageManager pm=target.getPackageManager();
++            PackageInfo info=pm.getPackageInfo(TARGET,PackageManager.GET_SIGNING_CERTIFICATES);
++            require(info.getLongVersionCode()==139L && "1.3.9".equals(info.versionName),"wrong QA version");
++            require(pm.checkSignatures(TARGET,getContext().getPackageName())==PackageManager.SIGNATURE_MATCH,"QA signatures differ");
++            Signature[] certs=info.signingInfo.getApkContentsSigners();
++            require(certs.length==1 && !PRODUCTION.equals(sha(certs[0].toByteArray())),"production signer refused");
++            require(!info.signingInfo.hasPastSigningCertificates(),"unexpected signing lineage");
++            Map<String,String> expected=fixture();
++            SharedPreferences prefs=target.getSharedPreferences("noir_diagnostic_history_v1",Context.MODE_PRIVATE);
++            if("seed".equals(mode)) {
++                require(prefs.getAll().isEmpty(),"existing history; no overwrite");
++                SharedPreferences.Editor edit=prefs.edit();
++                for(Map.Entry<String,String> entry:expected.entrySet()) edit.putString(entry.getKey(),entry.getValue());
++                require(edit.commit(),"fixture persistence failed");
++            }
++            require(expected.equals(prefs.getAll()),"persisted fixture changed");
++            result.putString("fixture", "seed".equals(mode)?"seeded":"verified");
++            result.putInt("keys",12);
++            result.putString("fixtureHash",EXPECTED);
++            finish(Activity.RESULT_OK,result);
++        } catch(Exception failure) {
++            result.putString("fixture_error",failure.getClass().getSimpleName()+": "+failure.getMessage());
++            finish(Activity.RESULT_CANCELED,result);
++        }
++    }
++}
+diff --git a/qa/android/README.md b/qa/android/README.md
+index cee2a73..7dcdd7a 100644
+--- a/qa/android/README.md
++++ b/qa/android/README.md
+@@ -1,6 +1,6 @@
+ # Android release gate (phone + Android TV)
+ 
+-QA branch push builds and exercises version 1.3.4/code134 with the disposable QA signer. Manual dispatch may request the exact signed private draft (v1.3.4 or RC) and must supply its real SHA256. A denied private draft causes an explicit blocked run, never extra token permissions or a silent fallback. Future releases must update expected version and draft tag. The workflow never publishes.
++QA branch push builds and exercises version 1.3.9/code139 with the disposable QA signer. Manual dispatch may request the exact signed private draft (v1.3.9 or RC) and must supply its real SHA256. A denied private draft causes an explicit blocked run, never extra token permissions or a silent fallback. Future releases must update expected version and draft tag. The workflow never publishes. Both upgrade modes use exact public 1.3.8/code138 as baseline, verify the pinned original APK SHA-256 and permanent certificate; only disposable QA mode re-signs with the temporary emulator key. The 1.3.9 real updater UI additionally opens the local action journal and checks category counts with phone touch or TV D-pad, without clearing the journal.
+ 
+ ## Runtime matrix and evidence
+ 
+diff --git a/qa/android/build-qa-apks.sh b/qa/android/build-qa-apks.sh
+index bc90d20..49eed83 100755
+--- a/qa/android/build-qa-apks.sh
++++ b/qa/android/build-qa-apks.sh
+@@ -26,10 +26,10 @@ javac -source 8 -target 8 -classpath "$JAR" -d "$tmp/classes" qa/android/Probe.j
+ (cd "$out" && sha256sum noir-qa.apk probe-qa.apk > SHA256SUMS.txt)
+ 
+ if [[ ${NOIR_QA_RESIGN_BASELINE:-0} == 1 ]]; then
+-  # Download the exact original public 1.3.5 binary. Verify its official original digest
++  # Download the exact original public 1.3.8 binary. Verify its official original digest
+   # and production certificate before changing ONLY its APK signature for emulator upgrade QA.
+-  curl --proto '=https' --tlsv1.2 --fail --location --retry 3 'https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/download/v1.3.5/KINQ-NOIR-Mobile-1.3.5.apk' -o "$tmp/prior-original.apk"
+-  printf '%s  %s\n' 1ef34cd7c53ba59cf8544c3e75660601945b88099210808e2ce1b313858e6457 "$tmp/prior-original.apk" | sha256sum -c -
++  curl --proto '=https' --tlsv1.2 --fail --location --retry 3 'https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/download/v1.3.8/KINQ-NOIR-Mobile-1.3.8.apk' -o "$tmp/prior-original.apk"
++  printf '%s  %s\n' 2420d76ff913ae5a53b995c2f4c4730a619cdc9b4bbcbf3d023c39e1112ce5b7 "$tmp/prior-original.apk" | sha256sum -c -
+   "$BT/apksigner" verify --verbose --print-certs "$tmp/prior-original.apk" > "$tmp/prior-orig-certs.txt"
+   grep -Fx 'Signer #1 certificate SHA-256 digest: 1fd2d60e12fb8a012483320d1e74e73dd096ed5e5ad6d0685ca68f68d0a39e17' "$tmp/prior-orig-certs.txt"
+   "$BT/apksigner" sign --ks "$tmp/qa.jks" --ks-pass pass:noirqastream --out "$out/noir-prior.apk" "$tmp/prior-original.apk"
+@@ -37,7 +37,7 @@ if [[ ${NOIR_QA_RESIGN_BASELINE:-0} == 1 ]]; then
+     "$BT/apksigner" verify --print-certs "$apk" | grep 'Signer #1 certificate SHA-256 digest:' > "$apk-cert.txt"
+   done
+   cmp "$out/noir-qa.apk-cert.txt" "$out/noir-prior.apk-cert.txt"
+-  "$BT/aapt" dump badging "$out/noir-prior.apk" | grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='135' versionName='1\.3\.5'"
++  "$BT/aapt" dump badging "$out/noir-prior.apk" | grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='138' versionName='1\.3\.8'"
+   # The APK payload must be unchanged except signing metadata (APK signing block lies outside ZIP entries).
+   python3 - "$tmp/prior-original.apk" "$out/noir-prior.apk" <<'PYAPK'
+ import sys, zipfile, hashlib
+@@ -46,9 +46,27 @@ def contents(path):
+     with zipfile.ZipFile(path) as a:
+         return {i.filename: hashlib.sha256(a.read(i.filename)).hexdigest() for i in a.infolist()
+                 if not i.filename.upper().startswith('META-INF/') and not i.is_dir()}
+-assert contents(sys.argv[1]) == contents(sys.argv[2]), 'Original 1.3.5 payload changed during signing'
+-print('Original 1.3.5 APK payload identical after temporary QA signing')
++assert contents(sys.argv[1]) == contents(sys.argv[2]), 'Original 1.3.8 payload changed during signing'
++print('Original 1.3.8 APK payload identical after temporary QA signing')
+ PYAPK
+   printf '%s\n' 'disposable-key-same-code-upgrade' > "$out/signing-mode.txt"
+   (cd "$out" && sha256sum noir-qa.apk noir-prior.apk probe-qa.apk > SHA256SUMS.txt)
+ fi
++
++# Only this isolated synthetic fixture job builds an additional instrumentation APK.
++if [[ ${NOIR_QA_FILLED_FIXTURE:-0} == 1 ]]; then
++  mkdir "$tmp/filled-classes" "$tmp/filled-dex" "$tmp/filled-assets"
++  cp qa/android/filled-fixture/android-fixture-prefs.json "$tmp/filled-assets/"
++  javac -source 8 -target 8 -classpath "$JAR" -d "$tmp/filled-classes" qa/android/FilledHistoryInstrumentation.java
++  "$BT/d8" --lib "$JAR" --min-api 31 --output "$tmp/filled-dex" "$tmp/filled-classes/noir/qa/filled/FilledHistoryInstrumentation.class"
++  "$BT/aapt2" link -I "$JAR" --manifest qa/android/filled-manifest.xml -A "$tmp/filled-assets" -o "$tmp/filled-unsigned.apk"
++  (cd "$tmp/filled-dex" && zip -q "$tmp/filled-unsigned.apk" classes.dex)
++  "$BT/zipalign" -f 4 "$tmp/filled-unsigned.apk" "$tmp/filled.apk"
++  "$BT/apksigner" sign --ks "$tmp/qa.jks" --ks-pass pass:noirqastream --out "$out/filled-qa.apk" "$tmp/filled.apk"
++  for apk in "$out/noir-qa.apk" "$out/filled-qa.apk"; do
++    "$BT/apksigner" verify --print-certs "$apk" | grep 'Signer #1 certificate SHA-256 digest:' > "$tmp/$(basename "$apk").cert"
++  done
++  cmp "$tmp/noir-qa.apk.cert" "$tmp/filled-qa.apk.cert"
++  if grep -F '1fd2d60e12fb8a012483320d1e74e73dd096ed5e5ad6d0685ca68f68d0a39e17' "$tmp/filled-qa.apk.cert"; then exit 1; fi
++  (cd "$out" && sha256sum filled-qa.apk >> SHA256SUMS.txt)
++fi
+diff --git a/qa/android/filled-fixture/android-fixture-prefs.json b/qa/android/filled-fixture/android-fixture-prefs.json
+new file mode 100644
+index 0000000..d130602
+--- /dev/null
++++ b/qa/android/filled-fixture/android-fixture-prefs.json
+@@ -0,0 +1,14 @@
++{
++  "YOUTUBE_A_latest": "1|YOUTUBE|A|DIRECT|1798502400000|F\nyoutube-site|timeout|-|5000|1798502400000\nyoutube-connectivity|ok|204|13|1798502400000\nyoutube-root|ok|204|14|1798502400000\nyoutube-mobile|http-error|403|15|1798502400000\nyoutube-short|restricted|-|-|1798502400000\nyoutube-embed|ok|204|17|1798502400000\nyoutube-api|ok|204|18|1798502400000\nyoutube-app-api|ok|204|19|1798502400000\nyoutube-image-cdn|ok|204|20|1798502400000\nyoutube-image-alt|ok|204|21|1798502400000\nyoutube-static|ok|204|22|1798502400000\nyoutube-avatars|ok|204|23|1798502400000\nyoutube-avatars-alt|ok|204|24|1798502400000\nyoutube-video-redirector|ok|204|25|1798502400000\nyoutube-video-manifest|ok|204|26|1798502400000\n",
++  "YOUTUBE_A_full": "1|YOUTUBE|A|DIRECT|1798502400000|F\nyoutube-site|timeout|-|5000|1798502400000\nyoutube-connectivity|ok|204|13|1798502400000\nyoutube-root|ok|204|14|1798502400000\nyoutube-mobile|http-error|403|15|1798502400000\nyoutube-short|restricted|-|-|1798502400000\nyoutube-embed|ok|204|17|1798502400000\nyoutube-api|ok|204|18|1798502400000\nyoutube-app-api|ok|204|19|1798502400000\nyoutube-image-cdn|ok|204|20|1798502400000\nyoutube-image-alt|ok|204|21|1798502400000\nyoutube-static|ok|204|22|1798502400000\nyoutube-avatars|ok|204|23|1798502400000\nyoutube-avatars-alt|ok|204|24|1798502400000\nyoutube-video-redirector|ok|204|25|1798502400000\nyoutube-video-manifest|ok|204|26|1798502400000\n",
++  "YOUTUBE_A_timeline": "1|YOUTUBE|A|DIRECT|1798502400000|F\nyoutube-site|timeout|-|5000|1798502400000\nyoutube-connectivity|ok|204|13|1798502400000\nyoutube-root|ok|204|14|1798502400000\nyoutube-mobile|http-error|403|15|1798502400000\nyoutube-short|restricted|-|-|1798502400000\nyoutube-embed|ok|204|17|1798502400000\nyoutube-api|ok|204|18|1798502400000\nyoutube-app-api|ok|204|19|1798502400000\nyoutube-image-cdn|ok|204|20|1798502400000\nyoutube-image-alt|ok|204|21|1798502400000\nyoutube-static|ok|204|22|1798502400000\nyoutube-avatars|ok|204|23|1798502400000\nyoutube-avatars-alt|ok|204|24|1798502400000\nyoutube-video-redirector|ok|204|25|1798502400000\nyoutube-video-manifest|ok|204|26|1798502400000\n",
++  "YOUTUBE_B_latest": "1|YOUTUBE|B|DIRECT|1798502460000|F\nyoutube-site|ok|204|12|1798502460000\nyoutube-connectivity|timeout|-|5000|1798502460000\nyoutube-root|ok|204|14|1798502460000\nyoutube-mobile|http-error|403|15|1798502460000\nyoutube-short|ok|204|16|1798502460000\nyoutube-embed|restricted|-|-|1798502460000\nyoutube-api|ok|204|18|1798502460000\nyoutube-app-api|ok|204|19|1798502460000\nyoutube-image-cdn|ok|204|20|1798502460000\nyoutube-image-alt|ok|204|21|1798502460000\nyoutube-static|ok|204|22|1798502460000\nyoutube-avatars|ok|204|23|1798502460000\nyoutube-avatars-alt|ok|204|24|1798502460000\nyoutube-video-redirector|ok|204|25|1798502460000\nyoutube-video-manifest|ok|204|26|1798502460000\n",
++  "YOUTUBE_B_full": "1|YOUTUBE|B|DIRECT|1798502460000|F\nyoutube-site|ok|204|12|1798502460000\nyoutube-connectivity|timeout|-|5000|1798502460000\nyoutube-root|ok|204|14|1798502460000\nyoutube-mobile|http-error|403|15|1798502460000\nyoutube-short|ok|204|16|1798502460000\nyoutube-embed|restricted|-|-|1798502460000\nyoutube-api|ok|204|18|1798502460000\nyoutube-app-api|ok|204|19|1798502460000\nyoutube-image-cdn|ok|204|20|1798502460000\nyoutube-image-alt|ok|204|21|1798502460000\nyoutube-static|ok|204|22|1798502460000\nyoutube-avatars|ok|204|23|1798502460000\nyoutube-avatars-alt|ok|204|24|1798502460000\nyoutube-video-redirector|ok|204|25|1798502460000\nyoutube-video-manifest|ok|204|26|1798502460000\n",
++  "YOUTUBE_B_timeline": "1|YOUTUBE|B|DIRECT|1798502460000|F\nyoutube-site|ok|204|12|1798502460000\nyoutube-connectivity|timeout|-|5000|1798502460000\nyoutube-root|ok|204|14|1798502460000\nyoutube-mobile|http-error|403|15|1798502460000\nyoutube-short|ok|204|16|1798502460000\nyoutube-embed|restricted|-|-|1798502460000\nyoutube-api|ok|204|18|1798502460000\nyoutube-app-api|ok|204|19|1798502460000\nyoutube-image-cdn|ok|204|20|1798502460000\nyoutube-image-alt|ok|204|21|1798502460000\nyoutube-static|ok|204|22|1798502460000\nyoutube-avatars|ok|204|23|1798502460000\nyoutube-avatars-alt|ok|204|24|1798502460000\nyoutube-video-redirector|ok|204|25|1798502460000\nyoutube-video-manifest|ok|204|26|1798502460000\n",
++  "DISCORD_A_latest": "1|DISCORD|A|DIRECT|1798502400000|F\ndiscord-web|timeout|-|5000|1798502400000\ndiscord-discovery|ok|204|13|1798502400000\ndiscord-gateway|ws-rejected|403|14|1798502400000\ndiscord-cdn|ok|204|15|1798502400000\ndiscord-media|restricted|-|-|1798502400000\ndiscord-image-proxy-1|http-error|403|17|1798502400000\ndiscord-image-proxy-2|ok|204|18|1798502400000\ndiscord-updates|ok|204|19|1798502400000\ndiscord-invites|ok|204|20|1798502400000\ndiscord-legacy|ok|204|21|1798502400000\ndiscord-download|ok|204|22|1798502400000\ndiscord-attachments|ok|204|23|1798502400000\ndiscord-status|ok|204|24|1798502400000\n",
++  "DISCORD_A_full": "1|DISCORD|A|DIRECT|1798502400000|F\ndiscord-web|timeout|-|5000|1798502400000\ndiscord-discovery|ok|204|13|1798502400000\ndiscord-gateway|ws-rejected|403|14|1798502400000\ndiscord-cdn|ok|204|15|1798502400000\ndiscord-media|restricted|-|-|1798502400000\ndiscord-image-proxy-1|http-error|403|17|1798502400000\ndiscord-image-proxy-2|ok|204|18|1798502400000\ndiscord-updates|ok|204|19|1798502400000\ndiscord-invites|ok|204|20|1798502400000\ndiscord-legacy|ok|204|21|1798502400000\ndiscord-download|ok|204|22|1798502400000\ndiscord-attachments|ok|204|23|1798502400000\ndiscord-status|ok|204|24|1798502400000\n",
++  "DISCORD_A_timeline": "1|DISCORD|A|DIRECT|1798502400000|F\ndiscord-web|timeout|-|5000|1798502400000\ndiscord-discovery|ok|204|13|1798502400000\ndiscord-gateway|ws-rejected|403|14|1798502400000\ndiscord-cdn|ok|204|15|1798502400000\ndiscord-media|restricted|-|-|1798502400000\ndiscord-image-proxy-1|http-error|403|17|1798502400000\ndiscord-image-proxy-2|ok|204|18|1798502400000\ndiscord-updates|ok|204|19|1798502400000\ndiscord-invites|ok|204|20|1798502400000\ndiscord-legacy|ok|204|21|1798502400000\ndiscord-download|ok|204|22|1798502400000\ndiscord-attachments|ok|204|23|1798502400000\ndiscord-status|ok|204|24|1798502400000\n",
++  "DISCORD_B_latest": "1|DISCORD|B|DIRECT|1798502460000|F\ndiscord-web|ok|204|12|1798502460000\ndiscord-discovery|timeout|-|5000|1798502460000\ndiscord-gateway|ws-ok|101|14|1798502460000\ndiscord-cdn|ok|204|15|1798502460000\ndiscord-media|restricted|-|-|1798502460000\ndiscord-image-proxy-1|http-error|403|17|1798502460000\ndiscord-image-proxy-2|ok|204|18|1798502460000\ndiscord-updates|ok|204|19|1798502460000\ndiscord-invites|ok|204|20|1798502460000\ndiscord-legacy|ok|204|21|1798502460000\ndiscord-download|ok|204|22|1798502460000\ndiscord-attachments|ok|204|23|1798502460000\ndiscord-status|ok|204|24|1798502460000\n",
++  "DISCORD_B_full": "1|DISCORD|B|DIRECT|1798502460000|F\ndiscord-web|ok|204|12|1798502460000\ndiscord-discovery|timeout|-|5000|1798502460000\ndiscord-gateway|ws-ok|101|14|1798502460000\ndiscord-cdn|ok|204|15|1798502460000\ndiscord-media|restricted|-|-|1798502460000\ndiscord-image-proxy-1|http-error|403|17|1798502460000\ndiscord-image-proxy-2|ok|204|18|1798502460000\ndiscord-updates|ok|204|19|1798502460000\ndiscord-invites|ok|204|20|1798502460000\ndiscord-legacy|ok|204|21|1798502460000\ndiscord-download|ok|204|22|1798502460000\ndiscord-attachments|ok|204|23|1798502460000\ndiscord-status|ok|204|24|1798502460000\n",
++  "DISCORD_B_timeline": "1|DISCORD|B|DIRECT|1798502460000|F\ndiscord-web|ok|204|12|1798502460000\ndiscord-discovery|timeout|-|5000|1798502460000\ndiscord-gateway|ws-ok|101|14|1798502460000\ndiscord-cdn|ok|204|15|1798502460000\ndiscord-media|restricted|-|-|1798502460000\ndiscord-image-proxy-1|http-error|403|17|1798502460000\ndiscord-image-proxy-2|ok|204|18|1798502460000\ndiscord-updates|ok|204|19|1798502460000\ndiscord-invites|ok|204|20|1798502460000\ndiscord-legacy|ok|204|21|1798502460000\ndiscord-download|ok|204|22|1798502460000\ndiscord-attachments|ok|204|23|1798502460000\ndiscord-status|ok|204|24|1798502460000\n"
++}
+diff --git a/qa/android/filled-fixture/expectations.json b/qa/android/filled-fixture/expectations.json
+new file mode 100644
+index 0000000..188a3d9
+--- /dev/null
++++ b/qa/android/filled-fixture/expectations.json
+@@ -0,0 +1,34 @@
++{
++  "counts": {
++    "A": {
++      "all": 28,
++      "successful": 21,
++      "attention": 5,
++      "skipped": 2
++    },
++    "B": {
++      "all": 28,
++      "successful": 22,
++      "attention": 4,
++      "skipped": 2
++    }
++  },
++  "comparison": {
++    "youtube": {
++      "gained": 1,
++      "lost": 1,
++      "bothSuccessful": 10,
++      "neitherSuccessful": 1,
++      "notComparable": 2
++    },
++    "discord": {
++      "gained": 2,
++      "lost": 1,
++      "bothSuccessful": 8,
++      "neitherSuccessful": 1,
++      "notComparable": 1
++    }
++  },
++  "synthetic": true,
++  "targets": 28
++}
+diff --git a/qa/android/filled-manifest.xml b/qa/android/filled-manifest.xml
+new file mode 100644
+index 0000000..1420a3d
+--- /dev/null
++++ b/qa/android/filled-manifest.xml
+@@ -0,0 +1,5 @@
++<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="noir.qa.filled">
++    <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="36"/>
++    <application android:label="NOIR disposable filled-history QA" android:allowBackup="false" android:debuggable="false"/>
++    <instrumentation android:name="noir.qa.filled.FilledHistoryInstrumentation" android:targetPackage="com.kinq.noir.mobile" android:label="QA synthetic fixture only"/>
++</manifest>
+diff --git a/qa/android/get-signed-candidate.sh b/qa/android/get-signed-candidate.sh
+index 3708f5a..a7a9bcd 100755
+--- a/qa/android/get-signed-candidate.sh
++++ b/qa/android/get-signed-candidate.sh
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env bash
+ set -euo pipefail
+-[[ ${CANDIDATE_TAG:?Required draft tag} =~ ^v1\.3\.8(-rc\.[1-9][0-9]*)?$ ]]
++[[ ${CANDIDATE_TAG:?Required draft tag} =~ ^v1\.3\.9(-rc\.[1-9][0-9]*)?$ ]]
+ [[ ${CANDIDATE_SHA:?Required SHA256} =~ ^[a-f0-9]{64}$ ]]
+ [[ $GITHUB_REPOSITORY == HellReiser-GIF/KINQ-NOIR-Mobile ]]
+ sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK missing}}"
+@@ -11,19 +11,20 @@ if ! gh release view "$CANDIDATE_TAG" -R "$GITHUB_REPOSITORY" --json isDraft --j
+   exit 2
+ fi
+ tmp=$(mktemp -d); trap 'rm -rf -- "$tmp"' EXIT
+-gh release download "$CANDIDATE_TAG" -R "$GITHUB_REPOSITORY" --pattern 'KINQ-NOIR-Mobile-1.3.8.apk' --dir "$tmp"
+-printf '%s  %s\n' "$CANDIDATE_SHA" "$tmp/KINQ-NOIR-Mobile-1.3.8.apk" | sha256sum -c -
+-curl --proto '=https' --tlsv1.2 --fail --location --retry 3 'https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/download/v1.3.5/KINQ-NOIR-Mobile-1.3.5.apk' -o "$tmp/prior.apk"
+-printf '%s  %s\n' 1ef34cd7c53ba59cf8544c3e75660601945b88099210808e2ce1b313858e6457 "$tmp/prior.apk" | sha256sum -c -
+-# Verify v1.3.5 preservation and identical production signing identity. No credentials in this job.
++gh release download "$CANDIDATE_TAG" -R "$GITHUB_REPOSITORY" --pattern 'KINQ-NOIR-Mobile-1.3.9.apk' --dir "$tmp"
++printf '%s  %s\n' "$CANDIDATE_SHA" "$tmp/KINQ-NOIR-Mobile-1.3.9.apk" | sha256sum -c -
++curl --proto '=https' --tlsv1.2 --fail --location --retry 3 'https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/download/v1.3.8/KINQ-NOIR-Mobile-1.3.8.apk' -o "$tmp/prior.apk"
++printf '%s  %s\n' 2420d76ff913ae5a53b995c2f4c4730a619cdc9b4bbcbf3d023c39e1112ce5b7 "$tmp/prior.apk" | sha256sum -c -
++# Verify v1.3.8 preservation and identical production signing identity. No credentials in this job.
+ CERT='1fd2d60e12fb8a012483320d1e74e73dd096ed5e5ad6d0685ca68f68d0a39e17'
+-for apk in "$tmp/KINQ-NOIR-Mobile-1.3.8.apk" "$tmp/prior.apk"; do
++for apk in "$tmp/KINQ-NOIR-Mobile-1.3.9.apk" "$tmp/prior.apk"; do
+   "$BT/apksigner" verify --verbose --print-certs "$apk" > "$apk-cert.txt"
+   grep -Fx "Signer #1 certificate SHA-256 digest: $CERT" "$apk-cert.txt"
+ done
+-"$BT/aapt" dump badging "$tmp/KINQ-NOIR-Mobile-1.3.8.apk" > qa-apks/noir-badging.txt
+-grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='138' versionName='1\.3\.8'" qa-apks/noir-badging.txt
+-mv "$tmp/KINQ-NOIR-Mobile-1.3.8.apk" qa-apks/noir-qa.apk
++"$BT/aapt" dump badging "$tmp/prior.apk" | grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='138' versionName='1\.3\.8'"
++"$BT/aapt" dump badging "$tmp/KINQ-NOIR-Mobile-1.3.9.apk" > qa-apks/noir-badging.txt
++grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='139' versionName='1\.3\.9'" qa-apks/noir-badging.txt
++mv "$tmp/KINQ-NOIR-Mobile-1.3.9.apk" qa-apks/noir-qa.apk
+ mv "$tmp/prior.apk" qa-apks/noir-prior.apk
+ printf '%s\n' 'exact-production-signed-draft-upgrade' > qa-apks/signing-mode.txt
+ (cd qa-apks && sha256sum noir-qa.apk noir-prior.apk probe-qa.apk > SHA256SUMS.txt)
+diff --git a/qa/android/run-emulator.sh b/qa/android/run-emulator.sh
+index 410f4b4..a81176f 100755
+--- a/qa/android/run-emulator.sh
++++ b/qa/android/run-emulator.sh
+@@ -115,6 +115,10 @@ else
+   adb install qa-apks/noir-qa.apk
+ fi
+ adb install qa-apks/probe-qa.apk
++if [[ ${NOIR_QA_SUITE:-full} == filled-fixture ]]; then
++  [[ "$ANDROID_SERIAL" == emulator-5554 && -f qa-apks/filled-qa.apk && ! -f qa-apks/noir-prior.apk ]]
++  adb install qa-apks/filled-qa.apk
++fi
+ # Notification permission only, not VPN consent. VPN authorization must be handled through actual OS dialog.
+ adb shell pm grant com.kinq.noir.mobile android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+ adb logcat -c
+diff --git a/qa/android/ui_qa.py b/qa/android/ui_qa.py
+index 695e1ea..c673dd2 100644
+--- a/qa/android/ui_qa.py
++++ b/qa/android/ui_qa.py
+@@ -400,8 +400,102 @@ class QA:
+         for control in ('noirRetryYouTube','noirRetryDiscord','noirExportReport','noirClearHistory'):
+             node=t.find(id_is(control))
+             if node is not None:assert not enabled(node), f'{control} was enabled without a saved result'
++        # Fresh isolated QA install: refused route above never created a saved observation.
++        self.click(id_is('noirDiagnosticDetailFilter'),'open result filter without saved reports',steps=55)
++        self.wait(text_is('Filter individual results','Фильтр отдельных результатов'),desc='detail filter dialog')
++        self.choose_dialog_row(('Needs attention','Требуют внимания'),'detail-filter-attention')
++        self.click(id_is('noirDiagnosticResetFilter'),'reset result filter',steps=40,activate=False) if self.tv else None
++        empty=lambda n:rid(n)=='noirDiagnosticFilterCounts' and n.get('text','') in (
++            'Slot A: no saved individual results yet.','Слот A: сохранённых отдельных результатов пока нет.')
++        self.wait(empty,desc='selected slot has no saved results, not zero-success report')
++        self.capture('detail-filter-empty-slot')
++        self.click(id_is('noirDiagnosticResetFilter'),'reset result filter',steps=40)
++        t,n=self.wait(id_is('noirDiagnosticDetailFilter'),desc='detail filter reset')
++        assert n.get('text','') in ('Filter: All results','Фильтр: Все результаты')
++        assert t.find(id_is('noirDiagnosticResetFilter')) is None
++        if self.tv:assert t.matches_focus(n,t.focus()),'Focus must return to the filter after reset'
++        self.note('diagnostic-filter-empty-reset','pass',details='No saved report, reset restores all, no network requests.')
+         key('back');self.back_main()
+         self.note('separate-service-controls','pass',details='No live provider request; unknown engine route is refused.')
++    def filled_fixture_instrumentation(self,mode):
++        # Official instrumentation executes in the disposable QA target context only.
++        assert os.getenv('ANDROID_SERIAL')=='emulator-5554'
++        assert shell('getprop','ro.kernel.qemu')=='1'
++        import hashlib
++        fixture=Path(__file__).parent/'filled-fixture'/'android-fixture-prefs.json'
++        digest=hashlib.sha256(fixture.read_bytes()).hexdigest()
++        assert mode in ('seed','verify')
++        shell('am','force-stop',PKG)
++        output=shell('am','instrument','-w','-r','-e','fixture_mode',mode,
++                     'noir.qa.filled/noir.qa.filled.FilledHistoryInstrumentation',timeout=40)
++        (self.out/f'filled-instrument-{mode}.txt').write_text(output)
++        expected='seeded' if mode=='seed' else 'verified'
++        assert 'INSTRUMENTATION_CODE: -1' in output and f'fixture={expected}' in output and 'keys=12' in output and f'fixtureHash={digest}' in output, output
++        self.note('filled-fixture-'+mode,synthetic=True,keys=12,fixture_hash=digest)
++    def filled_fixture(self):
++        # Keep the existing empty UI gate in this separate fresh test, then populate only
++        # the test store. Do not select any probe, export, clear or routing control afterward.
++        self.service_diagnostics()
++        self.filled_fixture_instrumentation('seed')
++        exp=json.loads((Path(__file__).parent/'filled-fixture'/'expectations.json').read_text())
++        assert exp['synthetic'] is True
++        options={'all':('All results','Все результаты'),'successful':('Successful checks','Успешные проверки'),
++                 'attention':('Needs attention','Требуют внимания'),'skipped':('Not tested','Не проверено')}
++        counts_by_service={
++            'A':{'youtube':[15,12,2,1],'discord':[13,9,3,1]},
++            'B':{'youtube':[15,12,2,1],'discord':[13,10,2,1]}}
++        def expose(control):
++            for _ in range(12):
++                t=self.tree();n=t.find(id_is(control))
++                if n is not None:return t,n
++                if self.tv:key('down')
++                else:
++                    w,h=self.size();shell('input','swipe',w//2,int(h*.8),w//2,int(h*.35),330)
++                time.sleep(.15)
++            raise AssertionError('Filled UI control not visible: '+control)
++        try:
++            self.launch();self.wait(id_is('status_button_card'),desc='main after synthetic seed')
++            self.assert_form();self.back_main()
++            self.click(id_is('noir_service_diagnostics_button'),'filled diagnostics',steps=60)
++            self.wait(id_is('noirServiceYouTube'),desc='filled diagnostic screen')
++            for slot in ('A','B'):
++                self.click(id_is('noirDiagnosticSlot'+slot),'filled slot '+slot,steps=60)
++                assert self.tree().find(id_is('noirDiagnosticSlot'+slot)).get('checked')=='true'
++                for idx,(mode,labels) in enumerate(options.items()):
++                    count=exp['counts'][slot][mode]
++                    self.click(id_is('noirDiagnosticDetailFilter'),'filled filter '+mode,steps=60)
++                    t,_=self.wait(text_is('Filter individual results','Фильтр отдельных результатов'),desc='filled filter dialog')
++                    _,rows=t.list_rows()
++                    assert len(rows)==4
++                    for row,(kind,translations) in zip(rows, options.items()):
++                        assert row.get('text') in tuple(f'{label} ({exp["counts"][slot][kind]})' for label in translations)
++                    self.choose_dialog_row(tuple(f'{label} ({count})' for label in labels),'filled-'+slot+'-'+mode)
++                    t,n=expose('noirDiagnosticFilterCounts')
++                    assert n.get('text') in (f'Slot {slot}, latest YouTube and Discord results: showing {count} of 28.',f'Слот {slot}, последние результаты YouTube и Discord: показано {count} из 28.'),n.get('text')
++                    self.capture('filled-count-'+slot+'-'+mode,t)
++                    # Results is a selectable native TextView, not a mock backend. Read its
++                    # accessible text after bringing it onscreen via scroll or D-pad.
++                    t,n=expose('noirServiceResults');raw=n.get('text','')
++                    assert raw, 'Native details text unavailable'
++                    service_sections=raw.split('————')
++                    assert len(service_sections)==2
++                    for service,section in zip(('youtube','discord'), service_sections):
++                        v=counts_by_service[slot][service];c=exp['comparison'][service]
++                        assert f'Showing: {v[idx]} / {v[0]}' in section or f'Показано: {v[idx]} / {v[0]}' in section
++                        assert f'Successful in B only: {c["gained"]} · successful in A only: {c["lost"]}' in section or f'Успех в B, но не в A: {c["gained"]} · успех в A, но не в B: {c["lost"]}' in section
++                        assert f'Successful in both: {c["bothSuccessful"]} · unsuccessful in both: {c["neitherSuccessful"]} · not comparable: {c["notComparable"]}' in section or f'Успех в обоих: {c["bothSuccessful"]} · без успеха в обоих: {c["neitherSuccessful"]} · не сравниваются: {c["notComparable"]}' in section
++                        assert 'These are observations, not profile rankings.' in section or 'Это наблюдения, а не рейтинг профилей.' in section
++                    self.capture('filled-details-'+slot+'-'+mode,t)
++                self.click(id_is('noirDiagnosticResetFilter'),'filled reset '+slot,steps=60)
++                t,n=self.wait(id_is('noirDiagnosticDetailFilter'),desc='filled reset returns filter')
++                assert n.get('text') in ('Filter: All results','Фильтр: Все результаты')
++                assert t.find(id_is('noirDiagnosticResetFilter')) is None
++                if self.tv:assert t.matches_focus(n,t.focus()),'Filled reset focus was not restored'
++                self.note('filled-slot-'+slot,filters=4,comparisons=2,reset_focus=self.tv)
++            key('back');self.back_main()
++        finally:
++            self.filled_fixture_instrumentation('verify')
++        self.note('filled-diagnostics-ui',synthetic=True,slots=2,filters=8,comparisons=2,history_preserved=True)
+     def strategy_catalog(self):
+         # Dedicated focusable control; no toolbar overflow dependency on a TV remote.
+         self.back_main()
+@@ -464,6 +558,48 @@ class QA:
+         self.click(id_is('test_proxy_button'),'test tool'); self.wait(id_is('startStopButton'),desc='test screen');self.capture('strategy-test-idle');
+         self.click(id_is('startStopButton'),'start test chooser'); t=self.wait(text_is('What should be tested?','Что проверяем?'),desc='scope chooser')[0];self.capture('strategy-test-scope',t);key('back');self.back_main()
+         self.note('strategy-test-scope-visible','warning',details='No live provider test triggered; domain-specific bypass and video/voice require real networks.')
++    def action_journal_filters(self):
++        # The updater just recorded a real result. No new external request, no data
++        # injection and no clear button is activated. Phone touches, TV D-pad only.
++        self.click(id_is('noir_update_action_history'),'action journal from updater',steps=52)
++        self.wait(text_is('Action journal','Журнал действий'),desc='action journal')
++        def counts(category):
++            t=self.tree()
++            n=t.find(lambda x: re.search(r'(?:All|Updates|Diagnostics|Все|Обновления|Диагностика): (?:showing|показано) [0-9]+ (?:of|из) [0-9]+',x.get('text','')) is not None)
++            assert n is not None,'No action journal summary'
++            match=re.search(r'(All|Updates|Diagnostics|Все|Обновления|Диагностика): (?:showing|показано) ([0-9]+) (?:of|из) ([0-9]+)',n.get('text',''))
++            assert match and match.group(1) in category,'Unexpected filter summary'
++            return int(match.group(2)),int(match.group(3))
++        shown,total=counts(('All','Все'));assert 1<=total<=24 and shown==total
++        self.capture('journal-all')
++        self.click(id_is('button2'),'journal filter')
++        _,rows=self.tree().list_rows()
++        options={}
++        for row in rows:
++            match=re.fullmatch(r'(All|Updates|Diagnostics|Все|Обновления|Диагностика) \(([0-9]+)\)',row.get('text',''))
++            if match:options[match.group(1)]=(row.get('text'),int(match.group(2)))
++        def option(*names):
++            return next(options[name] for name in names if name in options)
++        all_label,all_count=option('All','Все')
++        update_label,update_count=option('Updates','Обновления')
++        diag_label,diag_count=option('Diagnostics','Диагностика')
++        assert all_count==total and update_count>=1 and update_count+diag_count==total
++        self.choose_dialog_row((diag_label,),'journal-diagnostics')
++        self.wait(text_is('Action journal','Журнал действий'),desc='filtered journal')
++        assert counts(('Diagnostics','Диагностика'))==(diag_count,total)
++        self.capture('journal-diagnostics')
++        self.click(id_is('button2'),'journal filter again')
++        self.choose_dialog_row((update_label,),'journal-updates')
++        self.wait(text_is('Action journal','Журнал действий'),desc='updates journal')
++        assert counts(('Updates','Обновления'))==(update_count,total)
++        self.capture('journal-updates')
++        self.click(id_is('button2'),'journal filter back to all')
++        self.choose_dialog_row((all_label,),'journal-all-return')
++        self.wait(text_is('Action journal','Журнал действий'),desc='all journal')
++        assert counts(('All','Все'))==(total,total)
++        self.click(id_is('button1'),'close action journal')
++        self.wait(id_is('noir_update_status'),desc='updater after journal')
++        self.note('action-journal-real-filter-counts',total=total,updates=update_count,diagnostics=diag_count)
+     def update_check(self):
+         self.back_main();self.click(id_is('noir_update_button'),'Check updates');self.wait(id_is('noir_update_status'),desc='update screen');self.capture('update-check-started')
+         attempts=[]
+@@ -475,6 +611,7 @@ class QA:
+                     outcome=n.get('text',''); self.capture('update-check-result-attempt-'+str(retry+1),t);attempts.append(outcome)
+                     if re.search(r'(latest|current version|up to date|up-to-date|актуальн|свежая|установлена последняя|новых версий нет|новых стабильных обновлений нет|no newer stable updates)',outcome,re.I):
+                         self.note('update-check-real-github',status_text=outcome,attempts=attempts)
++                        self.action_journal_filters()
+                         self.back_main();return
+                     action=a.get('text','')
+                     retryable=bool(re.search(r'(could not connect to github|check your connection|try again|retry|не удалось подключиться|проверьте соединение|повторите)',outcome,re.I))
+@@ -508,6 +645,9 @@ class QA:
+     def upgrade(self):
+         file=os.getenv('NOIR_QA_UPGRADE_APK'); self.result['signing_mode']=os.getenv('NOIR_QA_SIGNING_MODE','no-upgrade-apk')
+         baseline_theme=None
++        if file:
++            info=shell('dumpsys','package',PKG)
++            assert 'versionCode=138' in info and 'versionName=1.3.8' in info, 'Expected installed stable 1.3.8 upgrade baseline'
+         # Theme is a separate QA assertion. A failure is preserved but must not prevent
+         # upgrading and testing the rest of the app when it remains usable.
+         try: baseline_theme=self.settings_theme(make_light=True)
+@@ -529,11 +669,11 @@ class QA:
+         # remaining screens on the old version if candidate installation or presentation fails.
+         self.force_restart();shell('am','force-stop',PKG)
+         raw=adb('install','-r',file,timeout=80);assert 'Success' in raw,raw
+-        info=shell('dumpsys','package',PKG);assert 'versionCode=138' in info and 'versionName=1.3.8' in info,'Installed app does not match signed candidate'
++        info=shell('dumpsys','package',PKG);assert 'versionCode=139' in info and 'versionName=1.3.9' in info,'Installed app does not match signed candidate'
+         self.launch();self.wait(id_is('status_button_card'),desc='candidate main after upgrade');self.assert_form()
+         t=self.tree();assert t.find(text_is('Choose your interface','Выберите интерфейс')) is None
+-        assert t.find(text_is('ANDROID TV / 1.3.8' if self.tv else 'MOBILE / 1.3.8')) is not None, 'Dashboard version does not match APK version'
+-        self.capture('candidate-upgrade-main',t);self.note('1.3.5-to-1.3.8-upgrade',version='138 / 1.3.8',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
++        assert t.find(text_is('ANDROID TV / 1.3.9' if self.tv else 'MOBILE / 1.3.9')) is not None, 'Dashboard version does not match APK version'
++        self.capture('candidate-upgrade-main',t);self.note('1.3.8-to-1.3.9-upgrade',version='139 / 1.3.9',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
+         if baseline_theme is not None:
+             self.run_step('theme-upgrade-persistence',lambda:self.settings_theme(check_only=True,expected_values=(baseline_theme,)))
+         else:self.note('theme-upgrade-persistence','fail',details='No reliable baseline theme value was observable')
+@@ -544,9 +684,9 @@ class QA:
+         # Targeted troubleshooting is not evidence of full candidate qualification.
+         if file:
+             shell('am','force-stop',PKG);raw=adb('install','-r',file,timeout=80);assert 'Success' in raw,raw
+-        info=shell('dumpsys','package',PKG);assert 'versionCode=138' in info and 'versionName=1.3.8' in info
++        info=shell('dumpsys','package',PKG);assert 'versionCode=139' in info and 'versionName=1.3.9' in info
+         self.launch();self.wait(id_is('status_button_card'),desc='candidate main for targeted checks');self.assert_form();self.capture('targeted-candidate-main')
+-        self.note('targeted-candidate-identity',version='138 / 1.3.8')
++        self.note('targeted-candidate-identity',version='139 / 1.3.9')
+         if self.tv:
+             self.run_step('domain-lists',self.domain_list_dialog)
+             # Reproduce prior focus state after coming back from the Telegram screen.
+@@ -555,7 +695,7 @@ class QA:
+         else:self.run_step('updater',self.update_check)
+         self.run_step('service-diagnostics',self.service_diagnostics)
+         self.run_step('strategy-catalog',self.strategy_catalog)
+-        self.note('targeted-regression-only','warning',details='No VPN soak repeated; this run establishes only listed regression checks. Full 1.3.8 qualification is required.')
++        self.note('targeted-regression-only','warning',details='No VPN soak repeated; this run establishes only listed regression checks. Full 1.3.9 qualification is required.')
+     def crashes(self):
+         logs=adb('logcat','-d','-b','all','-v','threadtime',timeout=25);(self.out/'logcat-app-session.txt').write_text(logs)
+         bad=[];lines=logs.splitlines()
+@@ -567,9 +707,11 @@ class QA:
+     def run(self):
+         srv=http.server.ThreadingHTTPServer(('127.0.0.1',8998),LocalHttp); threading.Thread(target=srv.serve_forever,daemon=True).start()
+         try:
+-            self.launch();self.select_first_presentation();self.capture('main-dark-default');self.probe('before-vpn')
+-            if self.suite=='targeted-retry':self.targeted_retry()
++            self.launch();self.select_first_presentation();self.capture('main-dark-default')
++            if self.suite=='filled-fixture':self.run_step('filled-fixture',self.filled_fixture,critical=True)
++            elif self.suite=='targeted-retry':self.probe('before-vpn');self.targeted_retry()
+             else:
++                self.probe('before-vpn')
+                 self.run_step('settings-and-upgrade',self.upgrade,critical=True)
+                 self.run_step('about',self.about)
+                 self.run_step('profile-editor',lambda:self.screen('editor_button','btn_clear','profile-editor'))
+@@ -593,4 +735,4 @@ class QA:
+         return self.result['passed']
+ 
+ if __name__=='__main__':
+-    parser=argparse.ArgumentParser();parser.add_argument('--form',choices=['phone','tv'],required=True);parser.add_argument('--seconds',type=int,default=900);parser.add_argument('--out',required=True);parser.add_argument('--suite',choices=['full','targeted-retry'],default='full');args=parser.parse_args();raise SystemExit(0 if QA(args.form,args.out,args.seconds,args.suite).run() else 1)
++    parser=argparse.ArgumentParser();parser.add_argument('--form',choices=['phone','tv'],required=True);parser.add_argument('--seconds',type=int,default=900);parser.add_argument('--out',required=True);parser.add_argument('--suite',choices=['full','targeted-retry','filled-fixture'],default='full');args=parser.parse_args();raise SystemExit(0 if QA(args.form,args.out,args.seconds,args.suite).run() else 1)
+diff --git a/qa/fixtures/strategy-catalog-seq4.json b/qa/fixtures/strategy-catalog-seq4.json
+new file mode 100644
+index 0000000..2657eae
+--- /dev/null
++++ b/qa/fixtures/strategy-catalog-seq4.json
+@@ -0,0 +1 @@
++{"payload":"eyJzY2hlbWEiOjEsInNlcXVlbmNlIjo0LCJwbGF0Zm9ybSI6ImFuZHJvaWQiLCJlbmdpbmUiOiIxNy4zLjAiLCJtaW5BcHAiOiIxLjMuMyIsIm1heEFwcCI6IjEuMy44IiwiZW50cmllcyI6W3siZmFtaWx5Ijoic3BsaXQiLCJwb3NpdGlvbiI6MiwiYW5jaG9yIjoiYnl0ZXMifSx7ImZhbWlseSI6InNwbGl0IiwicG9zaXRpb24iOjIsImFuY2hvciI6InNuaSJ9LHsiZmFtaWx5IjoiZGlzb3JkZXIiLCJwb3NpdGlvbiI6MiwiYW5jaG9yIjoiYnl0ZXMifSx7ImZhbWlseSI6ImRpc29yZGVyIiwicG9zaXRpb24iOjIsImFuY2hvciI6InNuaSJ9LHsiZmFtaWx5IjoidGxzLXJlY29yZCIsInBvc2l0aW9uIjoyLCJhbmNob3IiOiJieXRlcyJ9LHsiZmFtaWx5IjoidGxzLXJlY29yZCIsInBvc2l0aW9uIjoyLCJhbmNob3IiOiJzbmkifSx7ImZhbWlseSI6InNwbGl0IiwicG9zaXRpb24iOjMsImFuY2hvciI6ImJ5dGVzIn0seyJmYW1pbHkiOiJzcGxpdCIsInBvc2l0aW9uIjozLCJhbmNob3IiOiJzbmkifSx7ImZhbWlseSI6ImRpc29yZGVyIiwicG9zaXRpb24iOjMsImFuY2hvciI6ImJ5dGVzIn0seyJmYW1pbHkiOiJkaXNvcmRlciIsInBvc2l0aW9uIjo0LCJhbmNob3IiOiJzbmkifSx7ImZhbWlseSI6InRscy1yZWNvcmQiLCJwb3NpdGlvbiI6MywiYW5jaG9yIjoiYnl0ZXMifSx7ImZhbWlseSI6InRscy1yZWNvcmQiLCJwb3NpdGlvbiI6MywiYW5jaG9yIjoic25pIn0seyJmYW1pbHkiOiJzcGxpdCIsInBvc2l0aW9uIjo0LCJhbmNob3IiOiJieXRlcyJ9LHsiZmFtaWx5Ijoic3BsaXQiLCJwb3NpdGlvbiI6NCwiYW5jaG9yIjoic25pIn0seyJmYW1pbHkiOiJkaXNvcmRlciIsInBvc2l0aW9uIjo0LCJhbmNob3IiOiJieXRlcyJ9LHsiZmFtaWx5IjoiZGlzb3JkZXIiLCJwb3NpdGlvbiI6NSwiYW5jaG9yIjoic25pIn0seyJmYW1pbHkiOiJ0bHMtcmVjb3JkIiwicG9zaXRpb24iOjQsImFuY2hvciI6ImJ5dGVzIn0seyJmYW1pbHkiOiJ0bHMtcmVjb3JkIiwicG9zaXRpb24iOjQsImFuY2hvciI6InNuaSJ9LHsiZmFtaWx5Ijoic3BsaXQiLCJwb3NpdGlvbiI6NSwiYW5jaG9yIjoiYnl0ZXMifSx7ImZhbWlseSI6InNwbGl0IiwicG9zaXRpb24iOjUsImFuY2hvciI6InNuaSJ9LHsiZmFtaWx5IjoiZGlzb3JkZXIiLCJwb3NpdGlvbiI6NSwiYW5jaG9yIjoiYnl0ZXMifSx7ImZhbWlseSI6ImRpc29yZGVyIiwicG9zaXRpb24iOjYsImFuY2hvciI6InNuaSJ9LHsiZmFtaWx5IjoidGxzLXJlY29yZCIsInBvc2l0aW9uIjo1LCJhbmNob3IiOiJieXRlcyJ9LHsiZmFtaWx5IjoidGxzLXJlY29yZCIsInBvc2l0aW9uIjo2LCJhbmNob3IiOiJzbmkifSx7ImZhbWlseSI6InNwbGl0IiwicG9zaXRpb24iOjYsImFuY2hvciI6ImJ5dGVzIn0seyJmYW1pbHkiOiJzcGxpdCIsInBvc2l0aW9uIjo2LCJhbmNob3IiOiJzbmkifSx7ImZhbWlseSI6ImRpc29yZGVyIiwicG9zaXRpb24iOjYsImFuY2hvciI6ImJ5dGVzIn0seyJmYW1pbHkiOiJkaXNvcmRlciIsInBvc2l0aW9uIjo3LCJhbmNob3IiOiJzbmkifSx7ImZhbWlseSI6InRscy1yZWNvcmQiLCJwb3NpdGlvbiI6NiwiYW5jaG9yIjoiYnl0ZXMifSx7ImZhbWlseSI6InRscy1yZWNvcmQiLCJwb3NpdGlvbiI6NywiYW5jaG9yIjoic25pIn0seyJmYW1pbHkiOiJzcGxpdCIsInBvc2l0aW9uIjo3LCJhbmNob3IiOiJieXRlcyJ9LHsiZmFtaWx5Ijoic3BsaXQiLCJwb3NpdGlvbiI6NywiYW5jaG9yIjoic25pIn1dfQ==","sha256":"a9d12961f07e75d601c37ef7d068f0e97d55d0f1535a0dd1360d16e056711937","signature":"BIbUIgEuLHjBckxrUSmbDH/OXjBsdDihneNew62wdZPuoOwHEUWrc/ud4J7YzLYDR9sIn85YtpgwAClT+/0pem6g4rXkIvJrr9YHoTqe/0VMcfpo5oTw/RfUilKuYvR8kO/yzfd8tIwpUy2xLhMlObJyOIU0ngstxSrus3jOuiQqagv/YFzKAyLkmMSnL+h841mPWJNOQrgwmR84XkXNP+pM118HHDZ0ZTE400QhckH/Yy6VrT+hF5PkyNd9UniDMrd2RjqXcFoMoDhvwmjXBzWAqLw5f/Iey5bDvdra+gnEP7t282299XKkI7aXnBZ1nv9KKa4T1/+Y7+xLYSS4XjgBs5bxfnD9LZkOHcFP6kcGoqzfHd8RsVc4J7I5OYWF6RYWcThsuRLuZ+7h9tAFjJUQr477BhPEJZlGir+wLwol45ADkVtJ7A2kZMg+bnzZfrhzbBtShYZsqGOHkMSGr3NOEpN7tFdEQe6T0GjI6l6XaUXMYyFlbzOerNGFS2DYkAp5wBrMcY9i7pPX61dJ74KfBp3hMe8y8ix5zkF8XbnHYfogNjSpEryTQddVZkSp4SOv8xLPNjfGmrW2zFsUztmuFABG2d9diIDQAx/SfPNIYqWiimHOhOFpK6hfBWZC4wMeYktOxrZ8CUV7ltsGJlEwmYI0MkzzwoUTVpu3U6I="}
