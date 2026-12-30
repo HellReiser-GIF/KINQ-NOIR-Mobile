@@ -1,6 +1,6 @@
-# Independently signed strategy catalogue (1.3.8 stable)
+# Independently signed strategy catalogue (1.3.9 stable)
 
-Public sequence 4 preserves the same 32 recipes and covers 1.3.3–1.3.8. Signed envelope SHA-256: 8c98161b7b350de56116ce5989fdd2d6b68c5ff2c79d99f6f33fb9db22b287b2. Prior sequence 3 covered 1.3.3–1.3.5 (e67de6186d3e2607adb6135025dd0d0d617e5c2849f997d32f57a07080ecfc2a). The original sequence 1 history follows.
+Public sequence 5 preserves the same 32 recipes and covers 1.3.3–1.3.9. Signed envelope SHA-256: eb04d2b6ca2c09f46a046721c3e892c355504de190a49f99030ad01f57502ef5. Prior sequence 4 covered 1.3.3–1.3.8 (8c98161b7b350de56116ce5989fdd2d6b68c5ff2c79d99f6f33fb9db22b287b2). Prior sequence 3 covered 1.3.3–1.3.5 (e67de6186d3e2607adb6135025dd0d0d617e5c2849f997d32f57a07080ecfc2a). The original sequence 1 history follows.
 
 The owner-provisioned independent RSA-4096 public key is pinned in the 1.3.3 application; its SPKI SHA-256 fingerprint is 206c55adcb341440ac2de7272a3b0a5f8fbeb41e4783620bb779e5421f6f4908. The first owner-signed catalogue edition has sequence 1, exact Android app interval 1.3.3–1.3.3, engine 17.3.0 and 32 distinct recipes not in the bundled list. Its envelope SHA-256 is 854b4e6d32c51a4b1899fc2dc9f1c3b47f67236b1e566caa81e8ad5aa71b5b9d; the application unit test verifies the exact signed file and rejects incompatible versions, replay and tampering. The signing key is not the APK signing key and no private key is in source, CI or release assets. The signed file is offered from the first-party fixed HTTPS endpoint only after coordinated release; 404 or verification failure preserves bundled and previously accepted strategies. Public catalog fetch/apply was not exercised in the pre-publication emulator run; a separate post-publication check is necessary.
 The envelope contains Base64 exact UTF-8 JSON
@@ -85,3 +85,5 @@ This opens localhost-only SOCKS5 listeners, verifies handshake, and terminates e
 These checks establish command construction and parser/startup validity, not live service success.
 
 Published sequence 4 (verified 29 Dec 2026): same 32 recipes, engines and pinned RSA key; compatibility 1.3.3–1.3.8. Signed envelope SHA-256: 8c98161b7b350de56116ce5989fdd2d6b68c5ff2c79d99f6f33fb9db22b287b2. Previous exact sequence 3 retained as a separate test fixture. Both platform QA and public signed envelope SHA-256 were verified; no universal network success is implied.
+
+Published sequence 5 (verified 2026-12-30): same 32 recipes, engines and pinned RSA key; compatibility 1.3.3–1.3.9. Signed envelope SHA-256: eb04d2b6ca2c09f46a046721c3e892c355504de190a49f99030ad01f57502ef5. Sequence 4 retained as an exact separate test fixture. No universal network success is implied.
