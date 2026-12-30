@@ -1,0 +1,12 @@
+<resources>
+    <string name="noir_dashboard_more">Daha fazla</string>
+    <string name="noir_dashboard_customize">Ana ekranı özelleştir</string>
+    <string name="noir_dashboard_simple">Basit</string>
+    <string name="noir_dashboard_advanced">Gelişmiş</string>
+    <string name="noir_dashboard_custom">Özel</string>
+    <string name="noir_dashboard_reset">Düzeni sıfırla</string>
+    <string name="noir_dashboard_hint">Kartları gizlemek işlevleri devre dışı bırakmaz. Kullanılabilir tüm araçlar Daha fazla bölümündedir. Durum, ayarlar ve güncellemeler her zaman görünür.</string>
+    <string name="noir_dashboard_tv_diagnostics">Tanılama (Android TV kartı)</string>
+    <string name="noir_dashboard_save_error">Ana ekran düzeni kaydedilemedi.</string>
+    <string name="noir_dashboard_problem">Bağlantı başarısız. Hizmet tanılamasını açın.</string>
+</resources>
