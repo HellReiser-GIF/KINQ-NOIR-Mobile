@@ -1,0 +1,205 @@
+name: Android 1.4.0 promotion isolated QA
+on:
+  push:
+    branches: [qa/1.4.0-mobile-promotion-seq6]
+    paths: [.github/workflows/noir-140-mobile-promotion-seq6-qa.yml]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Materialize exact isolated UI candidate from verified public source
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=7aeecc8d6dd2dd6512b49c7d9153358a1d8a3ed1
+          BASE_TREE=4db911e99695fa32282d7a23006cf3f15a796399
+          CANDIDATE_TREE=12e4128a5c99f5bb450ae4b4bbd37886cb516667
+          PATCH=qa/mobile-140-promotion-seq6.patch
+          WORKFLOW=.github/workflows/noir-140-mobile-promotion-seq6-qa.yml
+          test "$GITHUB_REF" = refs/heads/qa/1.4.0-mobile-promotion-seq6
+          test "$GITHUB_REPOSITORY" = HellReiser-GIF/KINQ-NOIR-Mobile
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor "$BASE" HEAD
+          test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
+          printf '%s\n' "$WORKFLOW" "$PATCH" | LC_ALL=C sort > "$RUNNER_TEMP/noir-expected.txt"
+          git diff --name-only "$BASE" HEAD | LC_ALL=C sort > "$RUNNER_TEMP/noir-actual.txt"
+          cmp "$RUNNER_TEMP/noir-expected.txt" "$RUNNER_TEMP/noir-actual.txt"
+          printf '%s  %s\n' 36122ba0e6f6105b9363f5892b63b876b544d207587d1a30e3384c76c51b896b "$PATCH" | sha256sum -c -
+          cp "$PATCH" "$RUNNER_TEMP/noir-mobile-ui.patch"
+          git checkout --detach "$BASE"
+          test -z "$(git status --porcelain)"
+          git apply --index "$RUNNER_TEMP/noir-mobile-ui.patch"
+          git diff --cached --check
+          test "$(git write-tree)" = "$CANDIDATE_TREE"
+          test "$(git diff --cached --name-only | wc -l)" -eq 29
+          printf '%s  %s\n' d4acf1f3e7b1eec7836322ce5390e8567f9e7cae49eb5011892c8d002a270586 qa/fixtures/strategy-catalog-seq6.json | sha256sum -c -
+          printf '%s  %s\n' eb04d2b6ca2c09f46a046721c3e892c355504de190a49f99030ad01f57502ef5 updates/strategy-catalog.json | sha256sum -c -
+          printf '%s  %s\n' 84a396b90f1c81e8e631d3d0d214cb7f628b0fae7544194ba3dae24c31755595 updates/stable-releases.json | sha256sum -c -
+          echo "Exact isolated source: $CANDIDATE_TREE"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Self-test stable catalog generator
+        shell: bash
+        run: node qa/android/generate-stable-release-catalog.mjs --self-test
+      - name: Self-test signed strategy catalog tool and native recipes
+        shell: bash
+        run: |
+          node qa/sign-strategy-catalog.mjs --self-test
+          make -C app/src/main/cpp/byedpi
+          python3 qa/android/strategy-catalog-native.py app/src/main/cpp/byedpi/ciadpi app/src/main/assets/proxytest_strategies.list
+          make -C app/src/main/cpp/byedpi clean
+      - name: Official Android build tools
+        shell: bash
+        run: |
+          source qa/android/sdk-env.sh
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'platform-tools' 'platforms;android-36' 'build-tools;35.0.0' 'ndk;27.0.12077973' 'cmake;3.22.1'
+      - name: Compile UI candidate (release minification), unit tests, lint and instrumentation test APK
+        shell: bash
+        run: |
+          source qa/android/sdk-env.sh
+          chmod +x gradlew
+          ./gradlew --no-daemon --console=plain :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease :app:assembleDebugAndroidTest
+      - name: Confirm release APK does not contain test-only catalogue fixture
+        shell: bash
+        run: |
+          set -euo pipefail
+          apk=$(find app/build/outputs/apk/release -name '*universal*unsigned.apk' -type f -print -quit)
+          test -f "$apk"
+          unzip -Z1 "$apk" > "$RUNNER_TEMP/noir-release-apk-entries.txt"
+          ! grep -Ei 'strategy-catalog-seq6|strategy-catalog-seq5|NoirStrategyCatalogSeq6ProductionFixtureTest' "$RUNNER_TEMP/noir-release-apk-entries.txt"
+      # This is reproducible unsigned output from public sources, never a private signed draft.
+      - name: Retain unsigned universal build for authorized release maintainer
+        uses: actions/upload-artifact@v4
+        with:
+          name: KINQ-NOIR-Mobile-1.4.0-promote-seq6-UNSIGNED-NOT-FOR-INSTALL
+          path: app/build/outputs/apk/release/*universal*unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Sign release code with disposable QA key and compile independent probe
+        shell: bash
+        run: |
+          source qa/android/sdk-env.sh
+          qa/android/build-qa-apks.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-qa-probe-only
+          path: qa-apks/probe-qa.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-build-results
+          path: |
+            app/build/test-results/testReleaseUnitTest/
+            app/build/reports/lint-results-release.*
+          if-no-files-found: warn
+  device-qa:
+    needs: [build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: phone-api31-x64
+            image: system-images;android-31;default;x86_64
+            device: pixel_4
+            form: phone
+          - label: phone-api35-x64
+            image: system-images;android-35;default;x86_64
+            device: pixel_7
+            form: phone
+          - label: tv-api31-x86
+            image: system-images;android-31;android-tv;x86
+            device: tv_1080p
+            form: tv
+          - label: tv-api36-x64
+            image: system-images;android-36;android-tv;x86_64
+            device: tv_1080p
+            form: tv
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Materialize exact isolated UI candidate from verified public source
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=7aeecc8d6dd2dd6512b49c7d9153358a1d8a3ed1
+          BASE_TREE=4db911e99695fa32282d7a23006cf3f15a796399
+          CANDIDATE_TREE=12e4128a5c99f5bb450ae4b4bbd37886cb516667
+          PATCH=qa/mobile-140-promotion-seq6.patch
+          WORKFLOW=.github/workflows/noir-140-mobile-promotion-seq6-qa.yml
+          test "$GITHUB_REF" = refs/heads/qa/1.4.0-mobile-promotion-seq6
+          test "$GITHUB_REPOSITORY" = HellReiser-GIF/KINQ-NOIR-Mobile
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor "$BASE" HEAD
+          test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
+          printf '%s\n' "$WORKFLOW" "$PATCH" | LC_ALL=C sort > "$RUNNER_TEMP/noir-expected.txt"
+          git diff --name-only "$BASE" HEAD | LC_ALL=C sort > "$RUNNER_TEMP/noir-actual.txt"
+          cmp "$RUNNER_TEMP/noir-expected.txt" "$RUNNER_TEMP/noir-actual.txt"
+          printf '%s  %s\n' 36122ba0e6f6105b9363f5892b63b876b544d207587d1a30e3384c76c51b896b "$PATCH" | sha256sum -c -
+          cp "$PATCH" "$RUNNER_TEMP/noir-mobile-ui.patch"
+          git checkout --detach "$BASE"
+          test -z "$(git status --porcelain)"
+          git apply --index "$RUNNER_TEMP/noir-mobile-ui.patch"
+          git diff --cached --check
+          test "$(git write-tree)" = "$CANDIDATE_TREE"
+          test "$(git diff --cached --name-only | wc -l)" -eq 29
+          printf '%s  %s\n' d4acf1f3e7b1eec7836322ce5390e8567f9e7cae49eb5011892c8d002a270586 qa/fixtures/strategy-catalog-seq6.json | sha256sum -c -
+          printf '%s  %s\n' eb04d2b6ca2c09f46a046721c3e892c355504de190a49f99030ad01f57502ef5 updates/strategy-catalog.json | sha256sum -c -
+          printf '%s  %s\n' 84a396b90f1c81e8e631d3d0d214cb7f628b0fae7544194ba3dae24c31755595 updates/stable-releases.json | sha256sum -c -
+          echo "Exact isolated source: $CANDIDATE_TREE"
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-qa-probe-only
+          path: qa-apks/
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install official APK verification tools
+        shell: bash
+        run: |
+          source qa/android/sdk-env.sh
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'build-tools;35.0.0'
+      - name: Rebuild minified candidate plus original public 1.3.9 APK signed with same temporary QA key
+        shell: bash
+        run: |
+          source qa/android/sdk-env.sh
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'platform-tools' 'platforms;android-36' 'build-tools;35.0.0' 'ndk;27.0.12077973' 'cmake;3.22.1'
+          source qa/android/sdk-env.sh
+          chmod +x gradlew
+          ./gradlew --no-daemon --console=plain :app:assembleRelease :app:assembleDebug :app:assembleDebugAndroidTest
+          NOIR_QA_RESIGN_BASELINE=1 qa/android/build-qa-apks.sh
+      - name: Boot real Android emulator and exercise candidate
+        env:
+          NOIR_QA_IMAGE: ${{ matrix.image }}
+          NOIR_QA_DEVICE: ${{ matrix.device }}
+          NOIR_QA_FORM: ${{ matrix.form }}
+          NOIR_QA_LABEL: ${{ matrix.label }}
+          NOIR_QA_SOAK_SECONDS: '900'
+          NOIR_QA_DASHBOARD_INSTRUMENTATION: '1'
+        shell: bash
+        run: |
+          source qa/android/sdk-env.sh
+          qa/android/run-emulator.sh
+      - name: Upload screenshots, UI trees and device diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-qa-${{ matrix.label }}
+          path: qa-results/
+          if-no-files-found: warn
