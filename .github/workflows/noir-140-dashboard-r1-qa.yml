@@ -1,0 +1,188 @@
+name: Android dashboard R1 isolated pre-promotion QA
+on:
+  push:
+    branches: [qa/1.4.0-dashboard-mobile-r1]
+    paths: [.github/workflows/noir-140-dashboard-r1-qa.yml]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Materialize exact isolated UI candidate from verified public source
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=375199a703e3c580997030f6125414c0e8604cbd
+          BASE_TREE=50d6f123dfcf398b4b7926611a53034225f3f068
+          CANDIDATE_TREE=8259c81144269a0352c687a062a6e03e430e6184
+          PATCH=qa/mobile-140-dashboard-r1.patch
+          WORKFLOW=.github/workflows/noir-140-dashboard-r1-qa.yml
+          test "$GITHUB_REF" = refs/heads/qa/1.4.0-dashboard-mobile-r1
+          test "$GITHUB_REPOSITORY" = HellReiser-GIF/KINQ-NOIR-Mobile
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor "$BASE" HEAD
+          test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
+          printf '%s\n' "$WORKFLOW" "$PATCH" | LC_ALL=C sort > "$RUNNER_TEMP/noir-expected.txt"
+          git diff --name-only "$BASE" HEAD | LC_ALL=C sort > "$RUNNER_TEMP/noir-actual.txt"
+          cmp "$RUNNER_TEMP/noir-expected.txt" "$RUNNER_TEMP/noir-actual.txt"
+          printf '%s  %s\n' 6b28b0d69c4770684811d7e4d75108d43de5505cc0a34e14f74b01211d974dd8 "$PATCH" | sha256sum -c -
+          cp "$PATCH" "$RUNNER_TEMP/noir-mobile-ui.patch"
+          git checkout --detach "$BASE"
+          test -z "$(git status --porcelain)"
+          git apply --index "$RUNNER_TEMP/noir-mobile-ui.patch"
+          git diff --cached --check
+          test "$(git write-tree)" = "$CANDIDATE_TREE"
+          test "$(git diff --cached --name-only | wc -l)" -eq 21
+          echo "Exact isolated source: $CANDIDATE_TREE"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Self-test stable catalog generator
+        shell: bash
+        run: node qa/android/generate-stable-release-catalog.mjs --self-test
+      - name: Self-test signed strategy catalog tool and native recipes
+        shell: bash
+        run: |
+          node qa/sign-strategy-catalog.mjs --self-test
+          make -C app/src/main/cpp/byedpi
+          python3 qa/android/strategy-catalog-native.py app/src/main/cpp/byedpi/ciadpi app/src/main/assets/proxytest_strategies.list
+          make -C app/src/main/cpp/byedpi clean
+      - name: Official Android build tools
+        shell: bash
+        run: |
+          source qa/android/sdk-env.sh
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'platform-tools' 'platforms;android-36' 'build-tools;35.0.0' 'ndk;27.0.12077973' 'cmake;3.22.1'
+      - name: Compile UI candidate (release minification), unit tests, lint and instrumentation test APK
+        shell: bash
+        run: |
+          source qa/android/sdk-env.sh
+          chmod +x gradlew
+          ./gradlew --no-daemon --console=plain :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease :app:assembleDebugAndroidTest
+      # This is reproducible unsigned output from public sources, never a private signed draft.
+      - name: Retain unsigned universal build for authorized release maintainer
+        uses: actions/upload-artifact@v4
+        with:
+          name: KINQ-NOIR-Mobile-dashboard-R1-UNSIGNED-NOT-FOR-INSTALL
+          path: app/build/outputs/apk/release/*universal*unsigned.apk
+          if-no-files-found: error
+          retention-days: 7
+      - name: Sign release code with disposable QA key and compile independent probe
+        shell: bash
+        run: |
+          source qa/android/sdk-env.sh
+          qa/android/build-qa-apks.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-qa-probe-only
+          path: qa-apks/probe-qa.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-build-results
+          path: |
+            app/build/test-results/testReleaseUnitTest/
+            app/build/reports/lint-results-release.*
+          if-no-files-found: warn
+  device-qa:
+    needs: [build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: phone-api31-x64
+            image: system-images;android-31;default;x86_64
+            device: pixel_4
+            form: phone
+          - label: phone-api35-x64
+            image: system-images;android-35;default;x86_64
+            device: pixel_7
+            form: phone
+          - label: tv-api31-x86
+            image: system-images;android-31;android-tv;x86
+            device: tv_1080p
+            form: tv
+          - label: tv-api36-x64
+            image: system-images;android-36;android-tv;x86_64
+            device: tv_1080p
+            form: tv
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Materialize exact isolated UI candidate from verified public source
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=375199a703e3c580997030f6125414c0e8604cbd
+          BASE_TREE=50d6f123dfcf398b4b7926611a53034225f3f068
+          CANDIDATE_TREE=8259c81144269a0352c687a062a6e03e430e6184
+          PATCH=qa/mobile-140-dashboard-r1.patch
+          WORKFLOW=.github/workflows/noir-140-dashboard-r1-qa.yml
+          test "$GITHUB_REF" = refs/heads/qa/1.4.0-dashboard-mobile-r1
+          test "$GITHUB_REPOSITORY" = HellReiser-GIF/KINQ-NOIR-Mobile
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          git merge-base --is-ancestor "$BASE" HEAD
+          test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
+          printf '%s\n' "$WORKFLOW" "$PATCH" | LC_ALL=C sort > "$RUNNER_TEMP/noir-expected.txt"
+          git diff --name-only "$BASE" HEAD | LC_ALL=C sort > "$RUNNER_TEMP/noir-actual.txt"
+          cmp "$RUNNER_TEMP/noir-expected.txt" "$RUNNER_TEMP/noir-actual.txt"
+          printf '%s  %s\n' 6b28b0d69c4770684811d7e4d75108d43de5505cc0a34e14f74b01211d974dd8 "$PATCH" | sha256sum -c -
+          cp "$PATCH" "$RUNNER_TEMP/noir-mobile-ui.patch"
+          git checkout --detach "$BASE"
+          test -z "$(git status --porcelain)"
+          git apply --index "$RUNNER_TEMP/noir-mobile-ui.patch"
+          git diff --cached --check
+          test "$(git write-tree)" = "$CANDIDATE_TREE"
+          test "$(git diff --cached --name-only | wc -l)" -eq 21
+          echo "Exact isolated source: $CANDIDATE_TREE"
+      - uses: actions/download-artifact@v4
+        with:
+          name: android-qa-probe-only
+          path: qa-apks/
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install official APK verification tools
+        shell: bash
+        run: |
+          source qa/android/sdk-env.sh
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'build-tools;35.0.0'
+      - name: Rebuild minified candidate plus original public 1.3.8 APK signed with same temporary QA key
+        shell: bash
+        run: |
+          source qa/android/sdk-env.sh
+          yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+          "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'platform-tools' 'platforms;android-36' 'build-tools;35.0.0' 'ndk;27.0.12077973' 'cmake;3.22.1'
+          source qa/android/sdk-env.sh
+          chmod +x gradlew
+          ./gradlew --no-daemon --console=plain :app:assembleRelease
+          NOIR_QA_RESIGN_BASELINE=1 qa/android/build-qa-apks.sh
+      - name: Boot real Android emulator and exercise candidate
+        env:
+          NOIR_QA_IMAGE: ${{ matrix.image }}
+          NOIR_QA_DEVICE: ${{ matrix.device }}
+          NOIR_QA_FORM: ${{ matrix.form }}
+          NOIR_QA_LABEL: ${{ matrix.label }}
+          NOIR_QA_SOAK_SECONDS: '900'
+        shell: bash
+        run: |
+          source qa/android/sdk-env.sh
+          qa/android/run-emulator.sh
+      - name: Upload screenshots, UI trees and device diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-qa-${{ matrix.label }}
+          path: qa-results/
+          if-no-files-found: warn
