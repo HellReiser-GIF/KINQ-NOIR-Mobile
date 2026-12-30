@@ -20,4 +20,11 @@
     <string name="noir_action_diagnostic_completed">Tanılama tamamlandı; bu, hizmetin çalıştığını doğrulamaz</string>
     <string name="noir_action_diagnostic_failed">Tanılama tamamlanmadı</string>
     <string name="noir_action_diagnostic_cancelled">Tanılama iptal edildi</string>
+    <string name="noir_action_filter">Filtre</string>
+    <string name="noir_action_filter_all">Tümü</string>
+    <string name="noir_action_filter_updates">Güncellemeler</string>
+    <string name="noir_action_filter_diagnostics">Tanılama</string>
+    <string name="noir_action_filter_empty">Bu kategoride henüz kayıt yok.</string>
+    <string name="noir_action_filter_summary">%1$s: %3$d kayıttan %2$d gösteriliyor</string>
+    <string name="noir_action_filter_option">%1$s (%2$d)</string>
 </resources>

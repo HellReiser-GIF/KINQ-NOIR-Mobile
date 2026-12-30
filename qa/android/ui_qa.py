@@ -464,6 +464,48 @@ class QA:
         self.click(id_is('test_proxy_button'),'test tool'); self.wait(id_is('startStopButton'),desc='test screen');self.capture('strategy-test-idle');
         self.click(id_is('startStopButton'),'start test chooser'); t=self.wait(text_is('What should be tested?','Что проверяем?'),desc='scope chooser')[0];self.capture('strategy-test-scope',t);key('back');self.back_main()
         self.note('strategy-test-scope-visible','warning',details='No live provider test triggered; domain-specific bypass and video/voice require real networks.')
+    def action_journal_filters(self):
+        # The updater just recorded a real result. No new external request, no data
+        # injection and no clear button is activated. Phone touches, TV D-pad only.
+        self.click(id_is('noir_update_action_history'),'action journal from updater',steps=52)
+        self.wait(text_is('Action journal','Журнал действий'),desc='action journal')
+        def counts(category):
+            t=self.tree()
+            n=t.find(lambda x: re.search(r'(?:All|Updates|Diagnostics|Все|Обновления|Диагностика): (?:showing|показано) [0-9]+ (?:of|из) [0-9]+',x.get('text','')) is not None)
+            assert n is not None,'No action journal summary'
+            match=re.search(r'(All|Updates|Diagnostics|Все|Обновления|Диагностика): (?:showing|показано) ([0-9]+) (?:of|из) ([0-9]+)',n.get('text',''))
+            assert match and match.group(1) in category,'Unexpected filter summary'
+            return int(match.group(2)),int(match.group(3))
+        shown,total=counts(('All','Все'));assert 1<=total<=24 and shown==total
+        self.capture('journal-all')
+        self.click(id_is('button2'),'journal filter')
+        _,rows=self.tree().list_rows()
+        options={}
+        for row in rows:
+            match=re.fullmatch(r'(All|Updates|Diagnostics|Все|Обновления|Диагностика) \(([0-9]+)\)',row.get('text',''))
+            if match:options[match.group(1)]=(row.get('text'),int(match.group(2)))
+        def option(*names):
+            return next(options[name] for name in names if name in options)
+        all_label,all_count=option('All','Все')
+        update_label,update_count=option('Updates','Обновления')
+        diag_label,diag_count=option('Diagnostics','Диагностика')
+        assert all_count==total and update_count>=1 and update_count+diag_count==total
+        self.choose_dialog_row((diag_label,),'journal-diagnostics')
+        self.wait(text_is('Action journal','Журнал действий'),desc='filtered journal')
+        assert counts(('Diagnostics','Диагностика'))==(diag_count,total)
+        self.capture('journal-diagnostics')
+        self.click(id_is('button2'),'journal filter again')
+        self.choose_dialog_row((update_label,),'journal-updates')
+        self.wait(text_is('Action journal','Журнал действий'),desc='updates journal')
+        assert counts(('Updates','Обновления'))==(update_count,total)
+        self.capture('journal-updates')
+        self.click(id_is('button2'),'journal filter back to all')
+        self.choose_dialog_row((all_label,),'journal-all-return')
+        self.wait(text_is('Action journal','Журнал действий'),desc='all journal')
+        assert counts(('All','Все'))==(total,total)
+        self.click(id_is('button1'),'close action journal')
+        self.wait(id_is('noir_update_status'),desc='updater after journal')
+        self.note('action-journal-real-filter-counts',total=total,updates=update_count,diagnostics=diag_count)
     def update_check(self):
         self.back_main();self.click(id_is('noir_update_button'),'Check updates');self.wait(id_is('noir_update_status'),desc='update screen');self.capture('update-check-started')
         attempts=[]
@@ -475,6 +517,7 @@ class QA:
                     outcome=n.get('text',''); self.capture('update-check-result-attempt-'+str(retry+1),t);attempts.append(outcome)
                     if re.search(r'(latest|current version|up to date|up-to-date|актуальн|свежая|установлена последняя|новых версий нет|новых стабильных обновлений нет|no newer stable updates)',outcome,re.I):
                         self.note('update-check-real-github',status_text=outcome,attempts=attempts)
+                        self.action_journal_filters()
                         self.back_main();return
                     action=a.get('text','')
                     retryable=bool(re.search(r'(could not connect to github|check your connection|try again|retry|не удалось подключиться|проверьте соединение|повторите)',outcome,re.I))
@@ -508,6 +551,9 @@ class QA:
     def upgrade(self):
         file=os.getenv('NOIR_QA_UPGRADE_APK'); self.result['signing_mode']=os.getenv('NOIR_QA_SIGNING_MODE','no-upgrade-apk')
         baseline_theme=None
+        if file:
+            info=shell('dumpsys','package',PKG)
+            assert 'versionCode=138' in info and 'versionName=1.3.8' in info, 'Expected installed stable 1.3.8 upgrade baseline'
         # Theme is a separate QA assertion. A failure is preserved but must not prevent
         # upgrading and testing the rest of the app when it remains usable.
         try: baseline_theme=self.settings_theme(make_light=True)
@@ -529,11 +575,11 @@ class QA:
         # remaining screens on the old version if candidate installation or presentation fails.
         self.force_restart();shell('am','force-stop',PKG)
         raw=adb('install','-r',file,timeout=80);assert 'Success' in raw,raw
-        info=shell('dumpsys','package',PKG);assert 'versionCode=138' in info and 'versionName=1.3.8' in info,'Installed app does not match signed candidate'
+        info=shell('dumpsys','package',PKG);assert 'versionCode=139' in info and 'versionName=1.3.9' in info,'Installed app does not match signed candidate'
         self.launch();self.wait(id_is('status_button_card'),desc='candidate main after upgrade');self.assert_form()
         t=self.tree();assert t.find(text_is('Choose your interface','Выберите интерфейс')) is None
-        assert t.find(text_is('ANDROID TV / 1.3.8' if self.tv else 'MOBILE / 1.3.8')) is not None, 'Dashboard version does not match APK version'
-        self.capture('candidate-upgrade-main',t);self.note('1.3.5-to-1.3.8-upgrade',version='138 / 1.3.8',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
+        assert t.find(text_is('ANDROID TV / 1.3.9' if self.tv else 'MOBILE / 1.3.9')) is not None, 'Dashboard version does not match APK version'
+        self.capture('candidate-upgrade-main',t);self.note('1.3.8-to-1.3.9-upgrade',version='139 / 1.3.9',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
         if baseline_theme is not None:
             self.run_step('theme-upgrade-persistence',lambda:self.settings_theme(check_only=True,expected_values=(baseline_theme,)))
         else:self.note('theme-upgrade-persistence','fail',details='No reliable baseline theme value was observable')
@@ -544,9 +590,9 @@ class QA:
         # Targeted troubleshooting is not evidence of full candidate qualification.
         if file:
             shell('am','force-stop',PKG);raw=adb('install','-r',file,timeout=80);assert 'Success' in raw,raw
-        info=shell('dumpsys','package',PKG);assert 'versionCode=138' in info and 'versionName=1.3.8' in info
+        info=shell('dumpsys','package',PKG);assert 'versionCode=139' in info and 'versionName=1.3.9' in info
         self.launch();self.wait(id_is('status_button_card'),desc='candidate main for targeted checks');self.assert_form();self.capture('targeted-candidate-main')
-        self.note('targeted-candidate-identity',version='138 / 1.3.8')
+        self.note('targeted-candidate-identity',version='139 / 1.3.9')
         if self.tv:
             self.run_step('domain-lists',self.domain_list_dialog)
             # Reproduce prior focus state after coming back from the Telegram screen.
@@ -555,7 +601,7 @@ class QA:
         else:self.run_step('updater',self.update_check)
         self.run_step('service-diagnostics',self.service_diagnostics)
         self.run_step('strategy-catalog',self.strategy_catalog)
-        self.note('targeted-regression-only','warning',details='No VPN soak repeated; this run establishes only listed regression checks. Full 1.3.8 qualification is required.')
+        self.note('targeted-regression-only','warning',details='No VPN soak repeated; this run establishes only listed regression checks. Full 1.3.9 qualification is required.')
     def crashes(self):
         logs=adb('logcat','-d','-b','all','-v','threadtime',timeout=25);(self.out/'logcat-app-session.txt').write_text(logs)
         bad=[];lines=logs.splitlines()

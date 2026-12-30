@@ -47,7 +47,7 @@ class NoirStrategyCatalogProductionFixtureTest {
 
     @Test fun productionSequenceFourAuthenticFor133Through138() {
         val old = locate("../qa/fixtures/strategy-catalog-seq3.json", "qa/fixtures/strategy-catalog-seq3.json").readBytes()
-        val bytes = locate("../updates/strategy-catalog.json", "updates/strategy-catalog.json").readBytes()
+        val bytes = locate("../qa/fixtures/strategy-catalog-seq4.json", "qa/fixtures/strategy-catalog-seq4.json").readBytes()
         assertEquals("8c98161b7b350de56116ce5989fdd2d6b68c5ff2c79d99f6f33fb9db22b287b2", sha(bytes))
         val pin = NoirStrategyCatalog.TRUSTED_SPKI
         val before = NoirStrategyCatalog.verify(old, pin, 2, "1.3.5")

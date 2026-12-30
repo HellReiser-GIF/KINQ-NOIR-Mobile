@@ -20,4 +20,11 @@
     <string name="noir_action_diagnostic_completed">Diagnostics completed; this does not confirm service operation</string>
     <string name="noir_action_diagnostic_failed">Diagnostics not completed</string>
     <string name="noir_action_diagnostic_cancelled">Diagnostics cancelled</string>
+    <string name="noir_action_filter">Filter</string>
+    <string name="noir_action_filter_all">All</string>
+    <string name="noir_action_filter_updates">Updates</string>
+    <string name="noir_action_filter_diagnostics">Diagnostics</string>
+    <string name="noir_action_filter_empty">No entries in this category yet.</string>
+    <string name="noir_action_filter_summary">%1$s: showing %2$d of %3$d</string>
+    <string name="noir_action_filter_option">%1$s (%2$d)</string>
 </resources>

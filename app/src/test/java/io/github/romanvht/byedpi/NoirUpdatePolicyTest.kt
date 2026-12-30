@@ -66,6 +66,11 @@ class NoirUpdatePolicyTest {
         return "[$row]"
     }
 
+    @Test fun candidateDoesNotDowngradeToPublishedBaseline() {
+        assertNull(NoirUpdateReleasePolicy.selectCatalog(catalog("1.3.8"), NoirVersion(1,3,9)))
+        assertEquals("v1.3.9", NoirUpdateReleasePolicy.selectCatalog(catalog("1.3.9"), NoirVersion(1,3,8))!!.tag)
+    }
+
     @Test fun staticCatalogAcceptsOnlyPublishedStableAndChecksOlderMetadata() {
         val json = catalog()
         val result = NoirUpdateReleasePolicy.selectCatalog(json, current)!!
