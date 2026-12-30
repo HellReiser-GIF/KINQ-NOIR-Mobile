@@ -1,6 +1,7 @@
 package io.github.romanvht.byedpi
 
 import io.github.romanvht.byedpi.data.NoirActionEvent
+import io.github.romanvht.byedpi.data.NoirActionCategory
 import io.github.romanvht.byedpi.data.NoirActionJournal
 import org.junit.Assert.*
 import org.junit.Test
@@ -39,5 +40,27 @@ class NoirActionJournalTest {
             "A".repeat(NoirActionJournal.MAX_CHARS + 1), List(25) { "UPDATE_CURRENT" }.joinToString("\n"))) {
             assertNull(NoirActionJournal.decode(raw))
         }
+    }
+    @Test fun actionFiltersKeepOrderDuplicatesAndOriginalJournal() {
+        val original = listOf(NoirActionEvent.UPDATE_CURRENT, NoirActionEvent.DIAGNOSTIC_COMPLETED,
+            NoirActionEvent.CHECK_FAILED, NoirActionEvent.DIAGNOSTIC_COMPLETED)
+        val copy = original.toList()
+        assertEquals(listOf(NoirActionEvent.UPDATE_CURRENT, NoirActionEvent.CHECK_FAILED),
+            NoirActionJournal.filter(original, NoirActionCategory.UPDATES))
+        assertEquals(listOf(NoirActionEvent.DIAGNOSTIC_COMPLETED, NoirActionEvent.DIAGNOSTIC_COMPLETED),
+            NoirActionJournal.filter(original, NoirActionCategory.DIAGNOSTICS))
+        assertEquals(copy, NoirActionJournal.filter(original, NoirActionCategory.ALL))
+        assertEquals(copy, original)
+    }
+
+    @Test fun allKnownCodesAreCategorizedOnceAndEmptyCategoriesStayEmpty() {
+        val all = NoirActionEvent.entries.toList()
+        val diagnostics = NoirActionJournal.filter(all, NoirActionCategory.DIAGNOSTICS)
+        val updates = NoirActionJournal.filter(all, NoirActionCategory.UPDATES)
+        assertEquals(3, diagnostics.size)
+        assertEquals(all.toSet(), (diagnostics + updates).toSet())
+        assertTrue(diagnostics.intersect(updates.toSet()).isEmpty())
+        assertTrue(NoirActionJournal.filter(updates, NoirActionCategory.DIAGNOSTICS).isEmpty())
+        assertTrue(NoirActionJournal.filter(emptyList(), NoirActionCategory.ALL).isEmpty())
     }
 }

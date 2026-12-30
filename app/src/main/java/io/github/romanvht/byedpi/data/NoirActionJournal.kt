@@ -8,7 +8,22 @@ enum class NoirActionEvent {
     DIAGNOSTIC_COMPLETED, DIAGNOSTIC_FAILED, DIAGNOSTIC_CANCELLED
 }
 
+enum class NoirActionCategory { ALL, UPDATES, DIAGNOSTICS }
+
 object NoirActionJournal {
+    private fun categoryOf(event: NoirActionEvent): NoirActionCategory = when (event) {
+        NoirActionEvent.DIAGNOSTIC_COMPLETED, NoirActionEvent.DIAGNOSTIC_FAILED,
+        NoirActionEvent.DIAGNOSTIC_CANCELLED -> NoirActionCategory.DIAGNOSTICS
+        NoirActionEvent.UPDATE_CURRENT, NoirActionEvent.UPDATE_VERIFIED,
+        NoirActionEvent.CHECK_FAILED, NoirActionEvent.CHECK_CANCELLED,
+        NoirActionEvent.VERIFY_FAILED, NoirActionEvent.VERIFY_CANCELLED,
+        NoirActionEvent.INSTALL_PERMISSION_DENIED, NoirActionEvent.INSTALLER_UNAVAILABLE,
+        NoirActionEvent.INSTALL_REPORTED_SUCCESS, NoirActionEvent.INSTALL_NOT_COMPLETED -> NoirActionCategory.UPDATES
+    }
+
+    fun filter(events: List<NoirActionEvent>, category: NoirActionCategory): List<NoirActionEvent> =
+        events.filter { category == NoirActionCategory.ALL || categoryOf(it) == category }
+
     const val LIMIT = 24
     const val MAX_CHARS = 1024
 

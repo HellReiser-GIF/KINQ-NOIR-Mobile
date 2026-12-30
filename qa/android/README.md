@@ -1,6 +1,6 @@
 # Android release gate (phone + Android TV)
 
-QA branch push builds and exercises version 1.3.4/code134 with the disposable QA signer. Manual dispatch may request the exact signed private draft (v1.3.4 or RC) and must supply its real SHA256. A denied private draft causes an explicit blocked run, never extra token permissions or a silent fallback. Future releases must update expected version and draft tag. The workflow never publishes.
+QA branch push builds and exercises version 1.3.9/code139 with the disposable QA signer. Manual dispatch may request the exact signed private draft (v1.3.9 or RC) and must supply its real SHA256. A denied private draft causes an explicit blocked run, never extra token permissions or a silent fallback. Future releases must update expected version and draft tag. The workflow never publishes. Both upgrade modes use exact public 1.3.8/code138 as baseline, verify the pinned original APK SHA-256 and permanent certificate; only disposable QA mode re-signs with the temporary emulator key. The 1.3.9 real updater UI additionally opens the local action journal and checks category counts with phone touch or TV D-pad, without clearing the journal.
 
 ## Runtime matrix and evidence
 
