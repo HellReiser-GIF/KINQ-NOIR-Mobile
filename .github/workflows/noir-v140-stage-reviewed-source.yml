@@ -1,0 +1,87 @@
+name: KINQ NOIR Mobile v1.4.0 reviewed source staging (one-off)
+on:
+  push:
+    branches: [release-staging/mobile-v140-20261231-exact]
+    paths: [.github/workflows/noir-v140-stage-reviewed-source.yml]
+permissions:
+  contents: read
+jobs:
+  source-promotion:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - name: Gate exact repository, one-off branch, daily release slot
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = 'HellReiser-GIF/KINQ-NOIR-Mobile'
+          test "$GITHUB_REF" = 'refs/heads/release-staging/mobile-v140-20261231-exact'
+          # Dec 31 00:00 Perm (UTC+05) = Dec 30 19:00 UTC. No earlier operation.
+          test "$(date -u +%s)" -ge "$(date -u -d '2026-12-30T19:00:00Z' +%s)"
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: true
+      - name: Reproduce native-tested exact tree and create only a reviewed source branch
+        shell: bash
+        run: |
+          set -euo pipefail
+          BASE=7aeecc8d6dd2dd6512b49c7d9153358a1d8a3ed1
+          BASE_TREE=4db911e99695fa32282d7a23006cf3f15a796399
+          TRANSPORT=1b95204c8e58e9322fb0ea202a655dbe38d66e76
+          TREE=12e4128a5c99f5bb450ae4b4bbd37886cb516667
+          EXPECTED_COMMIT=80ee5282bb7224d394632d21b8a7e9cd13b55259
+          DEST=refs/heads/release-source/mobile-1.4.0-12e4128
+          WORKFLOW=.github/workflows/noir-v140-stage-reviewed-source.yml
+          PATCH=qa/mobile-140-promotion-seq6.patch
+          test "$GITHUB_REPOSITORY" = 'HellReiser-GIF/KINQ-NOIR-Mobile'
+          test "$GITHUB_REF" = 'refs/heads/release-staging/mobile-v140-20261231-exact'
+          test "$(date -u +%s)" -ge "$(date -u -d '2026-12-30T19:00:00Z' +%s)"
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git rev-parse HEAD^)" = "$BASE"
+          test "$(git rev-parse "$BASE^{tree}")" = "$BASE_TREE"
+          test "$(git diff --name-only "$BASE" HEAD)" = "$WORKFLOW"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASE"
+          assert_destination_absent() {
+            local found rc=0
+            found=$(git ls-remote --exit-code origin "$DEST") || rc=$?
+            test "$rc" -eq 2 && test -z "$found"
+          }
+          assert_destination_absent
+          test "$(git ls-remote origin refs/heads/qa/1.4.0-mobile-promotion-seq6 | cut -f1)" = "$TRANSPORT"
+          git fetch --no-tags origin "$TRANSPORT"
+          test "$(git rev-parse FETCH_HEAD)" = "$TRANSPORT"
+          git show "$TRANSPORT:$PATCH" > "$RUNNER_TEMP/exact.patch"
+          printf '%s  %s\n' 36122ba0e6f6105b9363f5892b63b876b544d207587d1a30e3384c76c51b896b "$RUNNER_TEMP/exact.patch" | sha256sum -c -
+          test "$(wc -c < "$RUNNER_TEMP/exact.patch")" -eq 185012
+          git config core.autocrlf false
+          git checkout --detach "$BASE"
+          test -z "$(git status --porcelain)"
+          git apply --index "$RUNNER_TEMP/exact.patch"
+          git diff --cached --check
+          test "$(git write-tree)" = "$TREE"
+          test "$(git diff --cached --name-only | wc -l)" -eq 29
+          test "$(git diff --cached --name-status | cut -f1 | grep -c '^A$')" -eq 13
+          test "$(git diff --cached --name-status | cut -f1 | grep -c '^M$')" -eq 16
+          test -z "$(git diff --cached --summary | grep -E 'mode change|delete mode|rename' || true)"
+          ! git diff --cached --numstat | grep -q '^-[[:space:]]'
+          printf '%s  %s\n' d4acf1f3e7b1eec7836322ce5390e8567f9e7cae49eb5011892c8d002a270586 qa/fixtures/strategy-catalog-seq6.json | sha256sum -c -
+          printf '%s  %s\n' eb04d2b6ca2c09f46a046721c3e892c355504de190a49f99030ad01f57502ef5 updates/strategy-catalog.json | sha256sum -c -
+          printf '%s  %s\n' 84a396b90f1c81e8e631d3d0d214cb7f628b0fae7544194ba3dae24c31755595 updates/stable-releases.json | sha256sum -c -
+          printf '%s\n' 'KINQ NOIR Android/TV 1.4.0: verified appearance and compatibility candidate' '' 'Preserve exact native-tested tree 12e4128a5c99f5bb450ae4b4bbd37886cb516667; active stable catalog and signed sequence 5 unchanged.' > "$RUNNER_TEMP/message.txt"
+          COMMIT=$(GIT_AUTHOR_NAME='KINQ NOIR Release Preparation' GIT_AUTHOR_EMAIL='release-preparation@invalid' GIT_COMMITTER_NAME='KINQ NOIR Release Preparation' GIT_COMMITTER_EMAIL='release-preparation@invalid' GIT_AUTHOR_DATE='2026-12-30T16:13:00Z' GIT_COMMITTER_DATE='2026-12-30T16:13:00Z' git commit-tree "$TREE" -p "$BASE" < "$RUNNER_TEMP/message.txt")
+          test "$COMMIT" = "$EXPECTED_COMMIT"
+          test "$(git rev-parse "$COMMIT^{tree}")" = "$TREE"
+          test "$(git rev-parse "$COMMIT^")" = "$BASE"
+          # Check both main stability and new branch absence immediately before a single non-force write.
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASE"
+          assert_destination_absent
+          printf 'Staging exact commit %s, tree %s, parent %s on %s\n' "$COMMIT" "$TREE" "$BASE" "$DEST"
+          # GITHUB_TOKEN contents:write is technically repo-wide, ephemeral. The only intended
+          # write is this new branch. No force, no main write; stop if permissions or rules deny.
+          git push --porcelain origin "$COMMIT:$DEST"
+          test "$(git ls-remote origin "$DEST" | cut -f1)" = "$COMMIT"
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$BASE"
+          echo 'Exact reviewed source branch prepared. Main, tag, release, assets and catalogs unchanged.'
