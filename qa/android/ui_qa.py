@@ -326,6 +326,52 @@ class QA:
             with contextlib.suppress(Exception):self.back_main()
     def screen(self,button,content,label):
         self.back_main(); self.click(id_is(button),label);t=self.wait(id_is(content),desc=label)[0];self.capture(label,t);self.back_main()
+    def dashboard_settings(self):
+        self.back_main()
+        self.click(id_is('noir_more_button'),'dashboard More',steps=52)
+        t=self.wait(text_is('Customize dashboard','Настроить экран'),desc='dashboard More routes')[0]
+        self.capture('dashboard-more-menu',t)
+        self.click(text_is('Customize dashboard','Настроить экран'),'dashboard customization',steps=40)
+        return self.wait(id_is('noir_dashboard_mode_simple'),desc='dashboard customization mode')[0]
+    def dashboard_layout(self):
+        # Actual candidate, not the old stable APK used as upgrade baseline. TV uses only D-pad.
+        self.back_main()
+        self.click(id_is('noir_more_button'),'mandatory More access',steps=52,activate=False) if self.tv else self.wait(id_is('status_button_card'),desc='status remains')
+        t=self.dashboard_settings()
+        assert t.find(id_is('noir_dashboard_mode_simple')).get('checked')=='true', 'Default must be simple'
+        self.capture('dashboard-simple',t)
+        self.click(id_is('noir_dashboard_mode_custom'),'custom dashboard mode',steps=52)
+        self.click(id_is('noir_dashboard_opt_telegram'),'show Telegram card',steps=52)
+        self.click(id_is('button1'),'apply dashboard',steps=52)
+        self.force_restart();self.assert_form()
+        t=self.dashboard_settings()
+        assert t.find(id_is('noir_dashboard_mode_custom')).get('checked')=='true', 'Custom mode must survive restart'
+        if self.tv:self.click(id_is('noir_dashboard_opt_telegram'),'focus persisted Telegram option',steps=52,activate=False)
+        else:
+            # Option may be below the scroll viewport; find it by scrolling, not tapping arbitrary rows.
+            for i in range(10):
+                t=self.tree()
+                if t.find(id_is('noir_dashboard_opt_telegram')) is not None:break
+                w,h=self.size();shell('input','swipe',w//2,int(h*.75),w//2,int(h*.35),380)
+        t=self.tree();n=t.find(id_is('noir_dashboard_opt_telegram'))
+        assert n is not None and n.get('checked')=='true', 'Custom selected card must survive restart'
+        self.capture('dashboard-custom-persisted',t);key('back')
+        self.screen('telegram_proxy_button','telegram_scan','dashboard-custom-telegram')
+        # Hidden tools remain accessible, not disabled. Open without requesting actual provider traffic.
+        self.click(id_is('noir_more_button'),'More hidden service diagnostics',steps=52)
+        self.click(text_is('YouTube and Discord diagnostics','Диагностика YouTube и Discord'),'hidden diagnostics route',steps=52)
+        self.wait(id_is('noirServiceYouTube'),desc='hidden diagnostics screen');self.capture('dashboard-hidden-diagnostics');self.back_main()
+        self.dashboard_settings();self.click(id_is('button3'),'reset dashboard presentation only',steps=52)
+        self.force_restart();t=self.dashboard_settings()
+        assert t.find(id_is('noir_dashboard_mode_simple')).get('checked')=='true', 'Reset must persist default simple'
+        self.capture('dashboard-reset-simple',t)
+        # Exercise every existing detailed test in the explicit Advanced mode; do not make
+        # old controls inaccessible or remove existing D-pad/diagnostic assertions.
+        self.click(id_is('noir_dashboard_mode_advanced'),'advanced dashboard',steps=52)
+        self.click(id_is('button1'),'apply advanced dashboard',steps=52)
+        self.force_restart();t=self.dashboard_settings()
+        assert t.find(id_is('noir_dashboard_mode_advanced')).get('checked')=='true', 'Advanced must persist'
+        key('back');self.back_main();self.capture('dashboard-advanced')
     def about(self):
         self.click(id_is('noir_about'),'about logo'); t=self.wait(id_is('button1'),desc='about dialog')[0];self.capture('about-dialog',t);self.click(id_is('button1'),'about OK');self.back_main()
     def diagnostics(self):
@@ -553,7 +599,7 @@ class QA:
         baseline_theme=None
         if file:
             info=shell('dumpsys','package',PKG)
-            assert 'versionCode=138' in info and 'versionName=1.3.8' in info, 'Expected installed stable 1.3.8 upgrade baseline'
+            assert 'versionCode=139' in info and 'versionName=1.3.9' in info, 'Expected installed stable 1.3.9 upgrade baseline'
         # Theme is a separate QA assertion. A failure is preserved but must not prevent
         # upgrading and testing the rest of the app when it remains usable.
         try: baseline_theme=self.settings_theme(make_light=True)
@@ -575,11 +621,11 @@ class QA:
         # remaining screens on the old version if candidate installation or presentation fails.
         self.force_restart();shell('am','force-stop',PKG)
         raw=adb('install','-r',file,timeout=80);assert 'Success' in raw,raw
-        info=shell('dumpsys','package',PKG);assert 'versionCode=139' in info and 'versionName=1.3.9' in info,'Installed app does not match signed candidate'
+        info=shell('dumpsys','package',PKG);assert 'versionCode=140' in info and 'versionName=1.4.0' in info,'Installed app does not match signed candidate'
         self.launch();self.wait(id_is('status_button_card'),desc='candidate main after upgrade');self.assert_form()
         t=self.tree();assert t.find(text_is('Choose your interface','Выберите интерфейс')) is None
-        assert t.find(text_is('ANDROID TV / 1.3.9' if self.tv else 'MOBILE / 1.3.9')) is not None, 'Dashboard version does not match APK version'
-        self.capture('candidate-upgrade-main',t);self.note('1.3.8-to-1.3.9-upgrade',version='139 / 1.3.9',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
+        assert t.find(text_is('ANDROID TV / 1.4.0' if self.tv else 'MOBILE / 1.4.0')) is not None, 'Dashboard version does not match APK version'
+        self.capture('candidate-upgrade-main',t);self.note('1.3.9-to-1.4.0-upgrade',version='140 / 1.4.0',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
         if baseline_theme is not None:
             self.run_step('theme-upgrade-persistence',lambda:self.settings_theme(check_only=True,expected_values=(baseline_theme,)))
         else:self.note('theme-upgrade-persistence','fail',details='No reliable baseline theme value was observable')
@@ -590,9 +636,10 @@ class QA:
         # Targeted troubleshooting is not evidence of full candidate qualification.
         if file:
             shell('am','force-stop',PKG);raw=adb('install','-r',file,timeout=80);assert 'Success' in raw,raw
-        info=shell('dumpsys','package',PKG);assert 'versionCode=139' in info and 'versionName=1.3.9' in info
+        info=shell('dumpsys','package',PKG);assert 'versionCode=140' in info and 'versionName=1.4.0' in info
         self.launch();self.wait(id_is('status_button_card'),desc='candidate main for targeted checks');self.assert_form();self.capture('targeted-candidate-main')
-        self.note('targeted-candidate-identity',version='139 / 1.3.9')
+        self.note('targeted-candidate-identity',version='140 / 1.4.0')
+        self.run_step('dashboard-layout',self.dashboard_layout,critical=True)
         if self.tv:
             self.run_step('domain-lists',self.domain_list_dialog)
             # Reproduce prior focus state after coming back from the Telegram screen.
@@ -601,7 +648,7 @@ class QA:
         else:self.run_step('updater',self.update_check)
         self.run_step('service-diagnostics',self.service_diagnostics)
         self.run_step('strategy-catalog',self.strategy_catalog)
-        self.note('targeted-regression-only','warning',details='No VPN soak repeated; this run establishes only listed regression checks. Full 1.3.9 qualification is required.')
+        self.note('targeted-regression-only','warning',details='No VPN soak repeated; this run establishes only listed regression checks. Full 1.4.0 qualification is required.')
     def crashes(self):
         logs=adb('logcat','-d','-b','all','-v','threadtime',timeout=25);(self.out/'logcat-app-session.txt').write_text(logs)
         bad=[];lines=logs.splitlines()
@@ -617,6 +664,7 @@ class QA:
             if self.suite=='targeted-retry':self.targeted_retry()
             else:
                 self.run_step('settings-and-upgrade',self.upgrade,critical=True)
+                self.run_step('dashboard-layout',self.dashboard_layout,critical=True)
                 self.run_step('about',self.about)
                 self.run_step('profile-editor',lambda:self.screen('editor_button','btn_clear','profile-editor'))
                 self.run_step('profile-picker',self.profile_picker)
