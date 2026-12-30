@@ -1,0 +1,1618 @@
+diff --git a/.github/workflows/android-emulator-qa.yml b/.github/workflows/android-emulator-qa.yml
+index 97147771e5742948d5f083a69bea2650b6f78457..361df07f4d5ca8d19550d67f17c742b65d42a3c9 100644
+--- a/.github/workflows/android-emulator-qa.yml
++++ b/.github/workflows/android-emulator-qa.yml
+@@ -1,11 +1,11 @@
+ name: Android + Android TV release emulator QA
+ on:
+   push:
+-    branches: [qa/android-1.3-rc, release-prep/mobile-1.3.3, feature/expanded-service-diagnostics, release-prep/mobile-1.3.5, release-prep/mobile-1.3.8, release-prep/mobile-1.3.9]
++    branches: [qa/android-1.3-rc, release-prep/mobile-1.3.3, feature/expanded-service-diagnostics, release-prep/mobile-1.3.5, release-prep/mobile-1.3.8, release-prep/mobile-1.3.9, release-prep/mobile-1.4.0]
+   workflow_dispatch:
+     inputs:
+       candidate_tag:
+-        description: "Optional authenticated draft tag (v1.3.9 or v1.3.9-rc.N) containing signed candidate APK"
++        description: "Optional authenticated draft tag (v1.4.0 or v1.4.0-rc.N) containing signed candidate APK"
+         required: false
+         type: string
+       candidate_sha256:
+@@ -58,12 +58,12 @@ jobs:
+         run: |
+           source qa/android/sdk-env.sh
+           chmod +x gradlew
+-          ./gradlew --no-daemon --console=plain :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease
++          ./gradlew --no-daemon --console=plain :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease :app:assembleDebugAndroidTest
+       # This is reproducible unsigned output from public sources, never a private signed draft.
+       - name: Retain unsigned universal build for authorized release maintainer
+         uses: actions/upload-artifact@v4
+         with:
+-          name: KINQ-NOIR-Mobile-1.3.9-UNSIGNED-NOT-FOR-INSTALL
++          name: KINQ-NOIR-Mobile-1.4.0-UNSIGNED-NOT-FOR-INSTALL
+           path: app/build/outputs/apk/release/*universal*unsigned.apk
+           if-no-files-found: error
+           retention-days: 7
+@@ -125,7 +125,7 @@ jobs:
+           yes | "$SDKMANAGER" --sdk_root="$ANDROID_HOME" --licenses >/dev/null || true
+           "$SDKMANAGER" --sdk_root="$ANDROID_HOME" 'build-tools;35.0.0'
+       # Signed draft stays private: device job downloads directly, never uploads it as an artifact.
+-      - name: Optional exact signed draft APK and public 1.3.8 upgrade baseline
++      - name: Optional exact signed draft APK and public 1.3.9 upgrade baseline
+         if: ${{ github.event_name == 'workflow_dispatch' && inputs.candidate_tag != '' }}
+         env:
+           GH_TOKEN: ${{ github.token }}
+@@ -135,7 +135,7 @@ jobs:
+         run: |
+           source qa/android/sdk-env.sh
+           qa/android/get-signed-candidate.sh
+-      - name: Rebuild minified candidate plus original public 1.3.8 APK signed with same temporary QA key
++      - name: Rebuild minified candidate plus original public 1.3.9 APK signed with same temporary QA key
+         if: ${{ github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.candidate_tag == '') }}
+         shell: bash
+         run: |
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index d1f613479a3383b842abbd3ad00c5376c4dfcdee..11e601f78c3060f94e51a307855d985bc6f79b9a 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -2,6 +2,13 @@
+ 
+ Статус на 2026-12-30: 1.3.9 — последний публичный стабильный выпуск. 1.3.6, 1.3.7 и 1.3.8 также опубликованы. Номера синхронизированы для Windows, Android и Android TV.
+ 
++## 1.4.0 — кандидат подготовки выпуска (не опубликован)
++
++- Настраиваемый главный экран: простой режим по умолчанию, расширенный и собственный набор карточек; обязательные состояние соединения, управление, настройки и «Ещё» всегда доступны.
++- Настройки карточек сохраняются отдельно от сетевых параметров, сохраняются после перезапуска, сбрасываются независимо; скрытые инструменты доступны через «Ещё» и диагностика доступна при ошибке.
++- Телефон и Android TV: крупные элементы, D-pad и безопасный фокус, пять локалей. Маршрутизация, журнал действий, движок и ключ проверки каталога не изменены.
++- Предварительный R1 с метаданными 1.3.9: [CI 52725716281](https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/actions/runs/52725716281), 4/4 эмулятора, 232 снимка, 0 сбоев проверок и приложение без крашей/ANR; временная QA-подпись. Новый кандидат 1.4.0/140 требует повторной полной квалификации и проверки обновления с точного публичного 1.3.9 на APK с постоянной подписью. Подписанный каталог №6 ещё не опубликован; текущий №5 и текущая стабильная версия 1.3.9 остаются неизменными.
++
+ ## 1.3.9 — стабильный выпуск
+ Опубликован: 2026-12-30T09:31:30Z · [GitHub Release](https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/tag/v1.3.9)
+ 
+diff --git a/app/build.gradle.kts b/app/build.gradle.kts
+index 2d628ed31704dba6d536e1dc338ca35706efb388..ac60f654a61a9e9dd357049a0218f07ec90ef628 100644
+--- a/app/build.gradle.kts
++++ b/app/build.gradle.kts
+@@ -18,8 +18,8 @@ android {
+         minSdk = 31
+         //noinspection OldTargetApi
+         targetSdk = 34
+-        versionCode = 139
+-        versionName = "1.3.9"
++        versionCode = 140
++        versionName = "1.4.0"
+ 
+         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+ 
+diff --git a/app/src/androidTest/java/io/github/romanvht/byedpi/NoirDashboardVisibilityTest.kt b/app/src/androidTest/java/io/github/romanvht/byedpi/NoirDashboardVisibilityTest.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..df6cba84f95023c9b5d1d708cc228a78ac8c5556
+--- /dev/null
++++ b/app/src/androidTest/java/io/github/romanvht/byedpi/NoirDashboardVisibilityTest.kt
+@@ -0,0 +1,182 @@
++package io.github.romanvht.byedpi
++
++import android.Manifest
++import android.content.Context
++import android.content.Intent
++import android.content.SharedPreferences
++import android.os.SystemClock
++import android.os.Build
++import android.view.View
++import androidx.preference.PreferenceManager
++import androidx.test.core.app.ActivityScenario
++import androidx.test.espresso.Espresso.onView
++import androidx.test.espresso.Espresso.pressBack
++import androidx.test.espresso.action.ViewActions.click
++import androidx.test.espresso.action.ViewActions.scrollTo
++import androidx.test.espresso.matcher.ViewMatchers.withId
++import androidx.test.espresso.matcher.ViewMatchers.withText
++import androidx.test.ext.junit.runners.AndroidJUnit4
++import androidx.test.platform.app.InstrumentationRegistry
++import io.github.romanvht.byedpi.activities.MainActivity
++import io.github.romanvht.byedpi.data.FAILED_BROADCAST
++import io.github.romanvht.byedpi.data.STARTED_BROADCAST
++import io.github.romanvht.byedpi.data.SENDER
++import io.github.romanvht.byedpi.data.Sender
++import org.junit.Assert.*
++import org.junit.Test
++import org.junit.runner.RunWith
++
++/** Run ONLY in an isolated emulator with the synthetic QA app/account. No network connection is started. */
++@RunWith(AndroidJUnit4::class)
++class NoirDashboardVisibilityTest {
++    private val instrumentation = InstrumentationRegistry.getInstrumentation()
++    private val context get() = instrumentation.targetContext
++    private val general get() = PreferenceManager.getDefaultSharedPreferences(context)
++    private val appearance get() = context.getSharedPreferences("noir_dashboard", Context.MODE_PRIVATE)
++    private val presentation get() = context.getSharedPreferences("noir_presentation", Context.MODE_PRIVATE)
++
++    private fun snapshot(prefs: SharedPreferences): Map<String, Any?> = prefs.all.mapValues { (_, value) ->
++        if (value is Set<*>) value.toSet() else value
++    }
++
++    private fun awaitVisibility(scenario: ActivityScenario<MainActivity>, id: Int, expected: Boolean) {
++        val deadline = SystemClock.uptimeMillis() + 5000
++        var matched = false
++        while (SystemClock.uptimeMillis() < deadline) {
++            instrumentation.waitForIdleSync()
++            scenario.onActivity { activity -> matched = (activity.findViewById<View>(id)?.visibility == View.VISIBLE) == expected }
++            if (matched) return
++            SystemClock.sleep(70)
++        }
++        fail("Timed out waiting for visibility $id=$expected")
++    }
++
++    private fun prepare(form: String, cmd: Boolean) {
++        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
++            instrumentation.uiAutomation.grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
++        }
++        assertTrue(presentation.edit().putString("mode", form).commit())
++        assertTrue(general.edit().putBoolean("auto_connect", false).putBoolean("byedpi_enable_cmd_settings", cmd).commit())
++        assertTrue(appearance.edit().remove("layout_v1").commit())
++    }
++
++    private fun openCustomize() {
++        onView(withId(R.id.noir_more_button)).perform(scrollTo(), click())
++        onView(withText(context.getString(R.string.noir_dashboard_customize))).perform(click())
++    }
++
++    private fun assertVisible(activity: MainActivity, id: Int, expected: Boolean) {
++        val view = activity.findViewById<View>(id)
++        assertNotNull("Missing declared dashboard control: $id", view)
++        assertEquals("Unexpected visibility of ${activity.resources.getResourceEntryName(id)}", expected, view.visibility == View.VISIBLE)
++    }
++
++    private fun assertMandatory(activity: MainActivity, cmd: Boolean) {
++        listOf(R.id.status_button_card, R.id.noir_state, R.id.settings_button, R.id.noir_update_button, R.id.noir_more_button)
++            .forEach { assertVisible(activity, it, true) }
++        assertVisible(activity, R.id.strategy_button, cmd)
++        if (!cmd) assertVisible(activity, R.id.editor_button, true)
++    }
++
++    private fun assertFocusTargets(activity: MainActivity) {
++        val ids = listOf(R.id.status_button_card, R.id.noir_about, R.id.noir_diagnostics_button,
++            R.id.strategy_button, R.id.editor_button, R.id.settings_button, R.id.test_proxy_button,
++            R.id.domain_lists_button, R.id.telegram_proxy_button, R.id.noir_update_button,
++            R.id.noir_more_button, R.id.noir_service_diagnostics_button, R.id.noir_strategy_catalog_button)
++        for (id in ids) {
++            val source = activity.findViewById<View>(id) ?: continue
++            if (source.visibility != View.VISIBLE || !source.isEnabled) continue
++            val targets = listOf(source.nextFocusUpId, source.nextFocusDownId, source.nextFocusLeftId,
++                source.nextFocusRightId, source.nextFocusForwardId)
++            for (target in targets) {
++                val view = activity.findViewById<View>(target)
++                assertNotNull("No explicit visible target $target from $id", view)
++                assertTrue("Hidden/disabled focus target $target from $id", view.isShown && view.isEnabled && view.isFocusable)
++            }
++        }
++    }
++
++    @Test fun tvSimpleCustomRestartCriticalAndResetPreserveNonVisualPreferences() {
++        prepare("tv", true)
++        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
++            // Seed happens only during application start. Snapshot after the real Activity loaded.
++            val before = snapshot(general)
++            val beforePresentation = snapshot(presentation)
++            scenario.onActivity { activity ->
++                assertMandatory(activity, true)
++                assertVisible(activity, R.id.telegram_proxy_button, false)
++                assertVisible(activity, R.id.noir_service_diagnostics_button, false)
++                assertVisible(activity, R.id.noir_diagnostics_button, false)
++                assertFocusTargets(activity)
++            }
++            openCustomize()
++            onView(withId(R.id.noir_dashboard_mode_custom)).perform(scrollTo(), click())
++            onView(withId(R.id.noir_dashboard_opt_telegram)).perform(scrollTo(), click())
++            onView(withId(android.R.id.button1)).perform(click())
++            assertEquals("1|custom|telegram", appearance.getString("layout_v1", null))
++            scenario.onActivity { activity ->
++                assertMandatory(activity, true)
++                assertVisible(activity, R.id.telegram_proxy_button, true)
++                assertVisible(activity, R.id.noir_service_diagnostics_button, false)
++                assertFocusTargets(activity)
++            }
++            scenario.recreate()
++            scenario.onActivity { activity ->
++                assertVisible(activity, R.id.telegram_proxy_button, true)
++                assertVisible(activity, R.id.noir_service_diagnostics_button, false)
++                assertFocusTargets(activity)
++            }
++            // Explicit synthetic internal failure in an isolated test process; no service or VPN start.
++            context.sendBroadcast(Intent(FAILED_BROADCAST).setPackage(context.packageName).putExtra(SENDER, Sender.entries.first().ordinal))
++            awaitVisibility(scenario, R.id.noir_dashboard_problem, true)
++            scenario.onActivity { activity ->
++                assertVisible(activity, R.id.noir_dashboard_problem, true)
++                assertVisible(activity, R.id.noir_service_diagnostics_button, true)
++                assertFocusTargets(activity)
++            }
++            assertEquals("1|custom|telegram", appearance.getString("layout_v1", null))
++            context.sendBroadcast(Intent(STARTED_BROADCAST).setPackage(context.packageName).putExtra(SENDER, Sender.entries.first().ordinal))
++            awaitVisibility(scenario, R.id.noir_dashboard_problem, false)
++            openCustomize()
++            onView(withId(android.R.id.button3)).perform(click())
++            assertFalse(appearance.contains("layout_v1"))
++            scenario.onActivity { activity ->
++                assertMandatory(activity, true)
++                assertVisible(activity, R.id.telegram_proxy_button, false)
++                assertVisible(activity, R.id.noir_service_diagnostics_button, false)
++                assertFocusTargets(activity)
++            }
++            assertEquals(before, snapshot(general))
++            assertEquals(beforePresentation, snapshot(presentation))
++        }
++    }
++
++    @Test fun phoneSimpleEditorFallbackAndAdvancedDoNotBypassCommandGate() {
++        prepare("phone", false)
++        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
++            scenario.onActivity { activity ->
++                assertMandatory(activity, false)
++                assertVisible(activity, R.id.test_proxy_button, false)
++                assertVisible(activity, R.id.domain_lists_button, false)
++            }
++            // Exercise the new entry in the existing General settings screen as well as More.
++            onView(withId(R.id.settings_button)).perform(scrollTo(), click())
++            val before = snapshot(general)
++            val beforePresentation = snapshot(presentation)
++            onView(withText(context.getString(R.string.noir_dashboard_customize))).perform(click())
++            onView(withId(R.id.noir_dashboard_mode_advanced)).perform(scrollTo(), click())
++            onView(withId(android.R.id.button1)).perform(click())
++            pressBack()
++            instrumentation.waitForIdleSync()
++            scenario.onActivity { activity ->
++                assertMandatory(activity, false)
++                assertVisible(activity, R.id.telegram_proxy_button, true)
++                assertVisible(activity, R.id.noir_service_diagnostics_button, true)
++                assertVisible(activity, R.id.test_proxy_button, false)
++                assertVisible(activity, R.id.domain_lists_button, false)
++            }
++            assertEquals(before, snapshot(general))
++            assertEquals(beforePresentation, snapshot(presentation))
++        }
++    }
++}
+diff --git a/app/src/main/java/io/github/romanvht/byedpi/activities/MainActivity.kt b/app/src/main/java/io/github/romanvht/byedpi/activities/MainActivity.kt
+index 461b18dbba58d71b2b3c00035f169fe30499ed66..75d2b6dac8058d07f0303728fd6a4cd57636e332 100644
+--- a/app/src/main/java/io/github/romanvht/byedpi/activities/MainActivity.kt
++++ b/app/src/main/java/io/github/romanvht/byedpi/activities/MainActivity.kt
+@@ -19,6 +19,7 @@ import android.view.View
+ import android.view.ViewGroup
+ import android.widget.ArrayAdapter
+ import android.widget.ListView
++import android.widget.LinearLayout
+ import android.widget.ScrollView
+ import android.widget.TextView
+ import android.widget.Toast
+@@ -44,12 +45,16 @@ import kotlin.system.exitProcess
+ class MainActivity : BaseActivity() {
+     private lateinit var binding: ActivityMainBinding
+     private lateinit var historyUtils: HistoryUtils
++    private var dashboard = NoirDashboard()
++    private var connectionProblem = false
++    private var televisionLayout = false
+     private val presentationPrefs get() = getSharedPreferences("noir_presentation", MODE_PRIVATE)
+     private val deviceIsTv: Boolean get() = (getSystemService(Context.UI_MODE_SERVICE) as UiModeManager).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION || packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
+     private val chosenPresentation get() = NoirPresentation.stored(presentationPrefs.getString("mode", null))
+ 
+     companion object {
+         private val TAG: String = MainActivity::class.java.simpleName
++        private const val CONNECT_PROBLEM_STATE = "noir_dashboard_connection_problem"
+         private const val BATTERY_OPTIMIZATION_REQUESTED = "battery_optimization_requested"
+ 
+         private fun collectLogs(): String? {
+@@ -70,6 +75,7 @@ class MainActivity : BaseActivity() {
+             if (it.resultCode == RESULT_OK) {
+                 ServiceManager.start(this, Mode.VPN)
+             } else {
++                connectionProblem = true
+                 Toast.makeText(this, R.string.vpn_permission_denied, Toast.LENGTH_SHORT).show()
+                 updateStatus()
+             }
+@@ -133,10 +139,14 @@ class MainActivity : BaseActivity() {
+             }
+ 
+             when (val action = intent.action) {
+-                STARTED_BROADCAST,
++                STARTED_BROADCAST -> {
++                    connectionProblem = false
++                    updateStatus()
++                }
+                 STOPPED_BROADCAST -> updateStatus()
+ 
+                 FAILED_BROADCAST -> {
++                    connectionProblem = true
+                     Toast.makeText(
+                         context,
+                         getString(R.string.failed_to_start, sender.name),
+@@ -159,6 +169,9 @@ class MainActivity : BaseActivity() {
+             val desired = if (presentation == NoirPresentation.TV) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+             if (requestedOrientation != desired) requestedOrientation = desired
+         }
++        televisionLayout = presentation == NoirPresentation.TV
++        dashboard = NoirDashboardUi.read(this)
++        connectionProblem = savedInstanceState?.getBoolean(CONNECT_PROBLEM_STATE) == true
+         val layout = if (presentation == NoirPresentation.TV) R.layout.activity_main_tv else R.layout.activity_main_phone
+         binding = ActivityMainBinding.bind(layoutInflater.inflate(layout, null))
+         setContentView(binding.root)
+@@ -210,33 +223,9 @@ class MainActivity : BaseActivity() {
+             }
+         }
+ 
+-        binding.settingsButton.setOnClickListener {
+-            if (TestService.isRunning) {
+-                Toast.makeText(this, R.string.test_unavailable, Toast.LENGTH_SHORT).show()
+-                return@setOnClickListener
+-            }
+-
+-            if (appStatus.first == AppStatus.Running) {
+-                Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_SHORT).show()
+-                return@setOnClickListener
+-            }
+-
+-            val intent = Intent(this, SettingsActivity::class.java)
+-            startActivity(intent)
+-        }
+-
+-        binding.editorButton.setOnClickListener {
+-            val useCmdSettings = getPreferences().getCmdEnable()
+-
+-            if (!useCmdSettings && appStatus.first == AppStatus.Running) {
+-                Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_SHORT).show()
+-                return@setOnClickListener
+-            }
+-
+-            val intent = Intent(this, SettingsActivity::class.java)
+-            intent.putExtra("open_fragment", if (useCmdSettings) "cmd" else "ui")
+-            startActivity(intent)
+-        }
++        binding.settingsButton.setOnClickListener { openSettings() }
++        binding.editorButton.setOnClickListener { openEditor() }
++        findViewById<View>(R.id.noir_more_button).setOnClickListener { showDashboardMore() }
+ 
+         findViewById<View>(R.id.noir_update_button).setOnClickListener {
+             startActivity(Intent(this, NoirUpdateActivity::class.java))
+@@ -264,11 +253,7 @@ class MainActivity : BaseActivity() {
+             startActivity(Intent(this, TestActivity::class.java))
+         }
+ 
+-        binding.domainListsButton.setOnClickListener {
+-            val intent = Intent(this, TestSettingsActivity::class.java)
+-            intent.putExtra("open_fragment", "domain_lists")
+-            startActivity(intent)
+-        }
++        binding.domainListsButton.setOnClickListener { openDomainLists() }
+ 
+         binding.strategyButton.setOnClickListener {
+             showStrategyPicker()
+@@ -286,16 +271,23 @@ class MainActivity : BaseActivity() {
+             }
+         }
+ 
++        refreshDashboardVisibility()
+         ShortcutUtils.update(this)
+     }
+ 
+     override fun onResume() {
+         super.onResume()
++        dashboard = NoirDashboardUi.read(this)
+         ServiceManager.refresh(this)
+         updateStatus()
+         updateStrategyButton()
+     }
+ 
++    override fun onSaveInstanceState(outState: Bundle) {
++        outState.putBoolean(CONNECT_PROBLEM_STATE, connectionProblem)
++        super.onSaveInstanceState(outState)
++    }
++
+     override fun onDestroy() {
+         super.onDestroy()
+         unregisterReceiver(receiver)
+@@ -318,6 +310,10 @@ class MainActivity : BaseActivity() {
+ 
+     override fun onOptionsItemSelected(item: MenuItem): Boolean {
+         return when (item.itemId) {
++            R.id.action_noir_dashboard -> {
++                showDashboardSettings()
++                true
++            }
+             R.id.action_noir_service_diagnostics -> {
+                 startActivity(Intent(this, NoirServiceDiagnosticsActivity::class.java))
+                 true
+@@ -372,6 +368,139 @@ class MainActivity : BaseActivity() {
+         }
+     }
+ 
++    private fun refreshDashboardVisibility() {
++        val cmd = getPreferences().getCmdEnable()
++        val previouslyFocused = currentFocus
++        fun show(view: View?, visible: Boolean) {
++            view?.visibility = if (visible) View.VISIBLE else View.GONE
++        }
++        fun optional(section: NoirDashboardSection) = dashboard.show(section, cmd, televisionLayout, connectionProblem)
++        show(binding.strategyButton, cmd)
++        show(binding.editorButton, optional(NoirDashboardSection.EDITOR))
++        show(binding.testProxyButton, optional(NoirDashboardSection.TEST))
++        show(binding.domainListsButton, optional(NoirDashboardSection.DOMAINS))
++        show(binding.cmdButtonsRow, optional(NoirDashboardSection.TEST) || optional(NoirDashboardSection.DOMAINS))
++        balanceDashboardRow(binding.editorButton, binding.settingsButton)
++        balanceDashboardRow(binding.testProxyButton, binding.domainListsButton)
++        show(findViewById(R.id.telegram_proxy_button), optional(NoirDashboardSection.TELEGRAM))
++        show(findViewById(R.id.noir_service_diagnostics_button), optional(NoirDashboardSection.SERVICE_DIAGNOSTICS))
++        show(findViewById(R.id.noir_strategy_catalog_button), optional(NoirDashboardSection.CATALOG))
++        show(findViewById(R.id.noir_diagnostics_button), optional(NoirDashboardSection.DIAGNOSTICS))
++        show(findViewById(R.id.noir_dashboard_problem), connectionProblem)
++        refreshDashboardFocus(previouslyFocused)
++    }
++
++    private fun balanceDashboardRow(left: View, right: View) {
++        val gap = if (left.visibility == View.VISIBLE && right.visibility == View.VISIBLE) dp(6) else 0
++        val lp = left.layoutParams as? LinearLayout.LayoutParams ?: return
++        val rp = right.layoutParams as? LinearLayout.LayoutParams ?: return
++        if (lp.marginEnd != gap) { lp.marginEnd = gap; left.layoutParams = lp }
++        if (rp.marginStart != gap) { rp.marginStart = gap; right.layoutParams = rp }
++    }
++
++    private fun refreshDashboardFocus(previouslyFocused: View?) {
++        // Rebuild every direction from actual visible controls, including when
++        // command-mode, an error, or a user's saved layout changes at runtime.
++        val rows = listOf(
++            listOf(R.id.noir_diagnostics_button, R.id.noir_about),
++            listOf(R.id.strategy_button),
++            listOf(R.id.editor_button, R.id.settings_button),
++            listOf(R.id.test_proxy_button, R.id.domain_lists_button),
++            listOf(R.id.telegram_proxy_button),
++            listOf(R.id.noir_update_button),
++            listOf(R.id.noir_more_button),
++            listOf(R.id.noir_service_diagnostics_button),
++            listOf(R.id.noir_strategy_catalog_button)
++        ).map { row -> row.mapNotNull { findViewById<View>(it) }
++            .filter { it.visibility == View.VISIBLE && it.isEnabled && it.isFocusable } }
++            .filter { it.isNotEmpty() }
++        val status = binding.statusButtonCard
++        val more = findViewById<View>(R.id.noir_more_button)
++        val flat = rows.flatten()
++        val firstTool = rows.getOrNull(1)?.firstOrNull() ?: more
++        status.nextFocusRightId = firstTool.id
++        status.nextFocusLeftId = rows.first().first().id
++        status.nextFocusDownId = firstTool.id
++        status.nextFocusUpId = rows.first().first().id
++        status.nextFocusForwardId = rows.first().first().id
++        rows.forEachIndexed { index, row ->
++            row.forEachIndexed { col, view ->
++                val above = rows.getOrNull(index - 1)
++                val below = rows.getOrNull(index + 1)
++                view.nextFocusUpId = above?.get(col.coerceAtMost(above.lastIndex))?.id ?: status.id
++                view.nextFocusDownId = below?.get(col.coerceAtMost(below.lastIndex))?.id ?: status.id
++                view.nextFocusLeftId = row.getOrNull(col - 1)?.id ?: status.id
++                view.nextFocusRightId = row.getOrNull(col + 1)?.id ?: (below?.firstOrNull()?.id ?: status.id)
++                view.nextFocusForwardId = flat.getOrNull(flat.indexOf(view) + 1)?.id ?: status.id
++            }
++        }
++        if (previouslyFocused != null && previouslyFocused !== status &&
++            previouslyFocused.id != View.NO_ID && !previouslyFocused.isShown) {
++            more.requestFocus()
++        }
++    }
++
++    private fun openSettings() {
++        if (TestService.isRunning) {
++            Toast.makeText(this, R.string.test_unavailable, Toast.LENGTH_SHORT).show()
++            return
++        }
++        if (appStatus.first == AppStatus.Running) {
++            Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_SHORT).show()
++            return
++        }
++        startActivity(Intent(this, SettingsActivity::class.java))
++    }
++
++    private fun openEditor() {
++        val useCmdSettings = getPreferences().getCmdEnable()
++        if (!useCmdSettings && appStatus.first == AppStatus.Running) {
++            Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_SHORT).show()
++            return
++        }
++        startActivity(Intent(this, SettingsActivity::class.java).putExtra("open_fragment", if (useCmdSettings) "cmd" else "ui"))
++    }
++
++    private fun openDomainLists() {
++        startActivity(Intent(this, TestSettingsActivity::class.java).putExtra("open_fragment", "domain_lists"))
++    }
++
++    private fun showDashboardMore() {
++        val actions = mutableListOf<Pair<Int, () -> Unit>>()
++        fun add(label: Int, action: () -> Unit) { actions.add(label to action) }
++        add(R.string.noir_dashboard_customize) { showDashboardSettings() }
++        add(R.string.noir_profiles) { openEditor() }
++        add(R.string.noir_route) { openSettings() }
++        if (getPreferences().getCmdEnable()) {
++            add(R.string.noir_test) { startActivity(Intent(this, TestActivity::class.java)) }
++            add(R.string.noir_domains) { openDomainLists() }
++        }
++        add(R.string.noir_tg_title) { startActivity(Intent(this, TelegramProxyActivity::class.java)) }
++        add(R.string.noir_service_diagnostics) { startActivity(Intent(this, NoirServiceDiagnosticsActivity::class.java)) }
++        add(R.string.noir_catalog_title) { showStrategyCatalog() }
++        add(R.string.diagnostics) { showDiagnostics() }
++        add(R.string.noir_update_check) { startActivity(Intent(this, NoirUpdateActivity::class.java)) }
++        val adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_list_item_1,
++            actions.map { getString(it.first) }) {
++            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
++                super.getView(position, convertView, parent).apply { minimumHeight = dp(56) }
++        }
++        val dialog = AlertDialog.Builder(this).setTitle(R.string.noir_dashboard_more)
++            .setAdapter(adapter) { _, position -> actions[position].second() }
++            .setNegativeButton(android.R.string.cancel, null).create()
++        dialog.setOnShowListener { dialog.listView?.requestFocus() }
++        dialog.show()
++    }
++
++    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
++
++    private fun showDashboardSettings() {
++        NoirDashboardUi.show(this, televisionLayout) { next ->
++            dashboard = next
++            refreshDashboardVisibility()
++        }
++    }
++
+     private fun showPresentationPicker(firstLaunch: Boolean) {
+         val recommendation = NoirPresentation.recommended(deviceIsTv)
+         val choices = NoirPresentation.entries
+@@ -501,28 +630,18 @@ class MainActivity : BaseActivity() {
+             binding.statusButtonCard.setCardBackgroundColor(0xff7253BD.toInt())
+         }
+         binding.statusButtonIcon.contentDescription = getString(if (status == AppStatus.Running) R.string.vpn_disconnect else R.string.vpn_connect)
++        if (ready) connectionProblem = false
++        refreshDashboardVisibility()
+     }
+ 
+     private fun updateStrategyButton() {
+         val useCmdSettings = getPreferences().getCmdEnable()
+ 
+-        val tvDiagnostics = findViewById<View>(R.id.noir_diagnostics_button)
+-        if (tvDiagnostics != null) {
+-            val nextCard = if (useCmdSettings) R.id.strategy_button else R.id.editor_button
+-            val rowUp = if (useCmdSettings) R.id.strategy_button else R.id.noir_diagnostics_button
+-            tvDiagnostics.nextFocusDownId = nextCard
+-            binding.statusButtonCard.nextFocusRightId = nextCard
+-            binding.editorButton.nextFocusUpId = rowUp
+-            binding.settingsButton.nextFocusUpId = rowUp
+-        }
+         if (!useCmdSettings) {
+-            binding.cmdButtonsRow.visibility = View.GONE
+-            binding.strategyButton.visibility = View.GONE
++            refreshDashboardVisibility()
+             return
+         }
+ 
+-        binding.cmdButtonsRow.visibility = View.VISIBLE
+-
+         val pinned = historyUtils.getPinnedHistory()
+         val currentCmdArgs = getPreferences().getCmdArgs()
+ 
+@@ -539,7 +658,7 @@ class MainActivity : BaseActivity() {
+         }
+ 
+         binding.strategyButtonText.text = currentCmdArgs.ifBlank { getString(R.string.main_strategy_picker) }
+-        binding.strategyButton.visibility = View.VISIBLE
++        refreshDashboardVisibility()
+     }
+ 
+     private fun seedMobileProfiles() {
+diff --git a/app/src/main/java/io/github/romanvht/byedpi/data/NoirDashboard.kt b/app/src/main/java/io/github/romanvht/byedpi/data/NoirDashboard.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..0b6d9e66defb0df09029545161895a9135e7cb4f
+--- /dev/null
++++ b/app/src/main/java/io/github/romanvht/byedpi/data/NoirDashboard.kt
+@@ -0,0 +1,44 @@
++package io.github.romanvht.byedpi.data
++
++/** Presentation-only choices. No network, command, history or app-selection keys. */
++enum class NoirDashboardMode(val key: String) {
++    SIMPLE("simple"), ADVANCED("advanced"), CUSTOM("custom")
++}
++
++enum class NoirDashboardSection(val key: String, val requiresCmd: Boolean = false, val tvOnly: Boolean = false) {
++    EDITOR("editor"), TEST("test", requiresCmd = true), DOMAINS("domains", requiresCmd = true),
++    TELEGRAM("telegram"), SERVICE_DIAGNOSTICS("service_diagnostics"), CATALOG("catalog"),
++    DIAGNOSTICS("diagnostics", tvOnly = true);
++
++    fun available(cmd: Boolean, tv: Boolean): Boolean = (!requiresCmd || cmd) && (!tvOnly || tv)
++}
++
++data class NoirDashboard(val mode: NoirDashboardMode = NoirDashboardMode.SIMPLE,
++                         val custom: Set<NoirDashboardSection> = emptySet()) {
++    /** Required editor fallback is independent of the optional-card preference. */
++    fun show(section: NoirDashboardSection, cmd: Boolean, tv: Boolean, critical: Boolean): Boolean {
++        if (!section.available(cmd, tv)) return false
++        if (section == NoirDashboardSection.EDITOR && !cmd) return true
++        if (section == NoirDashboardSection.SERVICE_DIAGNOSTICS && critical) return true
++        return when (mode) {
++            NoirDashboardMode.SIMPLE -> false
++            NoirDashboardMode.ADVANCED -> true
++            NoirDashboardMode.CUSTOM -> section in custom
++        }
++    }
++
++    /** Canonical bounded schema v1, stable keys, independent of display language. */
++    fun encode(): String = "1|${mode.key}|" + NoirDashboardSection.entries
++        .filter { it in custom }.joinToString(",") { it.key }
++
++    companion object {
++        fun decode(value: String?): NoirDashboard {
++            if (value == null || value.length > 256) return NoirDashboard()
++            val parts = value.split('|')
++            if (parts.size != 3 || parts[0] != "1") return NoirDashboard()
++            val mode = NoirDashboardMode.entries.firstOrNull { it.key == parts[1] } ?: return NoirDashboard()
++            val keys = parts[2].split(',').toSet()
++            return NoirDashboard(mode, NoirDashboardSection.entries.filter { it.key in keys }.toSet())
++        }
++    }
++}
+diff --git a/app/src/main/java/io/github/romanvht/byedpi/fragments/MainSettingsFragment.kt b/app/src/main/java/io/github/romanvht/byedpi/fragments/MainSettingsFragment.kt
+index be08cfdb799c7f815988ed2255b903cebdca9721..a2e207f461d8058e867108663c7e99f6b2edb0de 100644
+--- a/app/src/main/java/io/github/romanvht/byedpi/fragments/MainSettingsFragment.kt
++++ b/app/src/main/java/io/github/romanvht/byedpi/fragments/MainSettingsFragment.kt
+@@ -44,6 +44,12 @@ class MainSettingsFragment : PreferenceFragmentCompat() {
+                 true
+             }
+ 
++        findPreferenceNotNull<Preference>("noir_dashboard_customize")
++            .setOnPreferenceClickListener {
++                NoirDashboardUi.show(requireActivity())
++                true
++            }
++
+         findPreferenceNotNull<Preference>("proxy_test")
+             .setOnPreferenceClickListener {
+                 val intent = Intent(context, TestActivity::class.java)
+diff --git a/app/src/main/java/io/github/romanvht/byedpi/utility/NoirDashboardUi.kt b/app/src/main/java/io/github/romanvht/byedpi/utility/NoirDashboardUi.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..6bef195d803134284e99d4a897a41e2828315eae
+--- /dev/null
++++ b/app/src/main/java/io/github/romanvht/byedpi/utility/NoirDashboardUi.kt
+@@ -0,0 +1,135 @@
++package io.github.romanvht.byedpi.utility
++
++import android.app.Activity
++import android.app.UiModeManager
++import android.content.Context
++import android.content.pm.PackageManager
++import android.content.res.Configuration
++import android.view.View
++import android.view.ViewGroup
++import android.widget.CheckBox
++import android.widget.LinearLayout
++import android.widget.RadioButton
++import android.widget.RadioGroup
++import android.widget.ScrollView
++import android.widget.TextView
++import android.widget.Toast
++import androidx.appcompat.app.AlertDialog
++import io.github.romanvht.byedpi.R
++import io.github.romanvht.byedpi.data.NoirDashboard
++import io.github.romanvht.byedpi.data.NoirDashboardMode
++import io.github.romanvht.byedpi.data.NoirDashboardSection
++import io.github.romanvht.byedpi.data.NoirPresentation
++
++/** Shared rendering and persistence for presentation settings only. */
++object NoirDashboardUi {
++    private const val KEY = "layout_v1"
++    private fun prefs(context: Context) = context.getSharedPreferences("noir_dashboard", Context.MODE_PRIVATE)
++
++    private fun isTvLayout(context: Context): Boolean {
++        val deviceTv = (context.getSystemService(Context.UI_MODE_SERVICE) as UiModeManager).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
++            context.packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
++        val mode = try {
++            context.getSharedPreferences("noir_presentation", Context.MODE_PRIVATE).getString("mode", null)
++        } catch (_: ClassCastException) { null }
++        return NoirPresentation.resolve(mode, deviceTv) == NoirPresentation.TV
++    }
++
++    fun read(context: Context): NoirDashboard = try {
++        NoirDashboard.decode(prefs(context).getString(KEY, null))
++    } catch (_: ClassCastException) {
++        NoirDashboard()
++    }
++
++    private fun save(context: Context, next: NoirDashboard, reset: Boolean = false): Boolean {
++        val dashboardPrefs = prefs(context)
++        // A single, small UI-only record. A failed disk write must not become an
++        // apparent successful save; never clear general app preferences.
++        val previous = try { dashboardPrefs.getString(KEY, null) } catch (_: ClassCastException) { null }
++        val editor = dashboardPrefs.edit()
++        if (reset) editor.remove(KEY) else editor.putString(KEY, next.encode())
++        if (!editor.commit()) {
++            // SharedPreferences can update its in-memory map before a failed disk write.
++            // Restore the previous value on a best-effort basis, without touching other keys.
++            val rollback = dashboardPrefs.edit()
++            if (previous == null) rollback.remove(KEY) else rollback.putString(KEY, previous)
++            rollback.commit()
++            Toast.makeText(context, R.string.noir_dashboard_save_error, Toast.LENGTH_LONG).show()
++            return false
++        }
++        return true
++    }
++
++    fun show(activity: Activity, televisionLayout: Boolean = isTvLayout(activity), onApplied: (NoirDashboard) -> Unit = {}) = with(activity) {
++        val dashboard = read(activity)
++        fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
++        val container = LinearLayout(this).apply {
++            orientation = LinearLayout.VERTICAL
++            setPadding(dp(20), dp(12), dp(20), dp(12))
++        }
++        val modes = RadioGroup(this).apply { orientation = LinearLayout.VERTICAL }
++        val modeIds = mapOf(NoirDashboardMode.SIMPLE to R.id.noir_dashboard_mode_simple,
++            NoirDashboardMode.ADVANCED to R.id.noir_dashboard_mode_advanced,
++            NoirDashboardMode.CUSTOM to R.id.noir_dashboard_mode_custom)
++        val modeLabels = mapOf(NoirDashboardMode.SIMPLE to R.string.noir_dashboard_simple,
++            NoirDashboardMode.ADVANCED to R.string.noir_dashboard_advanced,
++            NoirDashboardMode.CUSTOM to R.string.noir_dashboard_custom)
++        modeIds.forEach { (mode, id) ->
++            modes.addView(RadioButton(this).apply {
++                this.id = id
++                setText(modeLabels.getValue(mode))
++                minHeight = dp(56)
++                textSize = 16f
++                isFocusable = true
++            }, RadioGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
++        }
++        container.addView(modes)
++        container.addView(TextView(this).apply { setText(R.string.noir_dashboard_hint); textSize = 14f })
++        val optionContainer = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
++        val optionIds = mapOf(NoirDashboardSection.EDITOR to R.id.noir_dashboard_opt_editor,
++            NoirDashboardSection.TEST to R.id.noir_dashboard_opt_test, NoirDashboardSection.DOMAINS to R.id.noir_dashboard_opt_domains,
++            NoirDashboardSection.TELEGRAM to R.id.noir_dashboard_opt_telegram, NoirDashboardSection.SERVICE_DIAGNOSTICS to R.id.noir_dashboard_opt_service_diagnostics,
++            NoirDashboardSection.CATALOG to R.id.noir_dashboard_opt_catalog, NoirDashboardSection.DIAGNOSTICS to R.id.noir_dashboard_opt_diagnostics)
++        val optionLabels = mapOf(NoirDashboardSection.EDITOR to R.string.noir_profiles,
++            NoirDashboardSection.TEST to R.string.noir_test, NoirDashboardSection.DOMAINS to R.string.noir_domains,
++            NoirDashboardSection.TELEGRAM to R.string.noir_tg_title, NoirDashboardSection.SERVICE_DIAGNOSTICS to R.string.noir_service_diagnostics,
++            NoirDashboardSection.CATALOG to R.string.noir_catalog_title, NoirDashboardSection.DIAGNOSTICS to R.string.noir_dashboard_tv_diagnostics)
++        val options = NoirDashboardSection.entries.associateWith { section ->
++            CheckBox(this).apply {
++                id = optionIds.getValue(section)
++                setText(optionLabels.getValue(section))
++                minHeight = dp(56)
++                textSize = 16f
++                isFocusable = true
++                isChecked = section in dashboard.custom
++                optionContainer.addView(this, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
++            }
++        }
++        container.addView(optionContainer)
++        modes.check(modeIds.getValue(dashboard.mode))
++        optionContainer.visibility = if (dashboard.mode == NoirDashboardMode.CUSTOM) View.VISIBLE else View.GONE
++        modes.setOnCheckedChangeListener { _, id -> optionContainer.visibility = if (id == R.id.noir_dashboard_mode_custom) View.VISIBLE else View.GONE }
++        val dialog = AlertDialog.Builder(this).setTitle(R.string.noir_dashboard_customize)
++            .setView(ScrollView(this).apply { addView(container) })
++            .setPositiveButton(R.string.noir_choose_apply) { _, _ ->
++                val mode = modeIds.entries.firstOrNull { it.value == modes.checkedRadioButtonId }?.key ?: NoirDashboardMode.SIMPLE
++                val next = NoirDashboard(mode, options.filterValues { it.isChecked }.keys)
++                if (save(activity, next)) onApplied(next)
++            }
++            .setNegativeButton(android.R.string.cancel, null)
++            .setNeutralButton(R.string.noir_dashboard_reset) { _, _ ->
++                val reset = NoirDashboard()
++                if (save(activity, reset, reset = true)) onApplied(reset)
++            }
++            .create()
++        dialog.setOnShowListener {
++            if (televisionLayout) {
++                listOf(AlertDialog.BUTTON_POSITIVE, AlertDialog.BUTTON_NEGATIVE, AlertDialog.BUTTON_NEUTRAL)
++                    .forEach { dialog.getButton(it)?.minimumHeight = dp(56) }
++                modes.findViewById<View>(modes.checkedRadioButtonId)?.requestFocus()
++            }
++        }
++        dialog.show()
++    }
++
++}
+diff --git a/app/src/main/res/layout-land/activity_main.xml b/app/src/main/res/layout-land/activity_main.xml
+index 9507e58361baa3497282479894558012005e71db..0d3c8fad3c74ea0a74555f96a70eed08c646c028 100644
+--- a/app/src/main/res/layout-land/activity_main.xml
++++ b/app/src/main/res/layout-land/activity_main.xml
+@@ -12,6 +12,7 @@
+  <ImageView android:id="@+id/status_button_icon" android:layout_width="54dp" android:layout_height="54dp" android:layout_gravity="center" android:src="@drawable/ic_power" android:contentDescription="@string/vpn_connect" app:tint="?attr/colorOnPrimary"/>
+  </com.google.android.material.card.MaterialCardView></FrameLayout>
+  <TextView android:id="@+id/noir_state" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_status_stopped" android:textStyle="bold" android:textSize="22sp" android:textColor="?attr/colorOnSurface" android:gravity="center"/>
++ <TextView android:id="@+id/noir_dashboard_problem" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center" android:text="@string/noir_dashboard_problem" android:textColor="?attr/colorError" android:textStyle="bold" android:textSize="14sp" android:visibility="gone" android:accessibilityLiveRegion="polite"/>
+  <com.google.android.material.textview.MaterialTextView android:id="@+id/status_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="16sp" android:textColor="?attr/colorOnSurfaceVariant"/>
+  <com.google.android.material.textview.MaterialTextView android:id="@+id/proxy_address" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="?attr/colorOnSurfaceVariant"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tv_hint" android:gravity="center" android:layout_marginTop="12dp" android:textSize="14sp" android:textColor="?attr/colorOnSurfaceVariant"/>
+@@ -24,26 +25,26 @@
+  </LinearLayout>
+  <ImageView android:id="@+id/noir_about" android:layout_width="62dp" android:layout_height="62dp" android:src="@drawable/noir_mark" android:contentDescription="@string/noir_about" android:clickable="true" android:focusable="true" android:background="@drawable/noir_tv_focus"/>
+  </LinearLayout>
+- <com.google.android.material.card.MaterialCardView android:id="@+id/strategy_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_marginBottom="12dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" android:visibility="gone" app:cardCornerRadius="16dp" app:cardBackgroundColor="?attr/colorPrimaryContainer" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
++ <com.google.android.material.card.MaterialCardView android:id="@+id/strategy_button" android:minHeight="56dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_marginBottom="12dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" android:visibility="gone" app:cardCornerRadius="16dp" app:cardBackgroundColor="?attr/colorPrimaryContainer" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="12dp">
+  <com.google.android.material.textview.MaterialTextView android:id="@+id/strategy_button_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textStyle="bold" android:ellipsize="end" android:textSize="16sp" android:textColor="?attr/colorOnPrimaryContainer"/>
+  <com.google.android.material.textview.MaterialTextView android:id="@+id/strategy_button_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="2" android:ellipsize="end" android:gravity="center" android:textSize="13sp" android:textColor="?attr/colorOnPrimaryContainer"/>
+  </LinearLayout></com.google.android.material.card.MaterialCardView>
+- <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><com.google.android.material.card.MaterialCardView android:id="@+id/editor_button" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
++ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><com.google.android.material.card.MaterialCardView android:id="@+id/editor_button" android:minHeight="56dp" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="10dp">
+  <ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_tune" android:contentDescription="@null" app:tint="?attr/colorPrimary"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="8dp" android:text="@string/noir_profiles" android:textSize="17sp" android:textStyle="bold" android:textColor="?attr/colorOnSurface"/>
+- </LinearLayout></com.google.android.material.card.MaterialCardView><com.google.android.material.card.MaterialCardView android:id="@+id/settings_button" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
++ </LinearLayout></com.google.android.material.card.MaterialCardView><com.google.android.material.card.MaterialCardView android:id="@+id/settings_button" android:minHeight="56dp" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="10dp">
+  <ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/baseline_settings_24" android:contentDescription="@null" app:tint="?attr/colorPrimary"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="8dp" android:text="@string/noir_route" android:textSize="17sp" android:textStyle="bold" android:textColor="?attr/colorOnSurface"/>
+- </LinearLayout></com.google.android.material.card.MaterialCardView></LinearLayout><LinearLayout android:id="@+id/cmd_buttons_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="10dp"><com.google.android.material.card.MaterialCardView android:id="@+id/test_proxy_button" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
++ </LinearLayout></com.google.android.material.card.MaterialCardView></LinearLayout><LinearLayout android:id="@+id/cmd_buttons_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="10dp"><com.google.android.material.card.MaterialCardView android:id="@+id/test_proxy_button" android:minHeight="56dp" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="10dp">
+  <ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_speed" android:contentDescription="@null" app:tint="?attr/colorPrimary"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="8dp" android:text="@string/noir_test" android:textSize="17sp" android:textStyle="bold" android:textColor="?attr/colorOnSurface"/>
+- </LinearLayout></com.google.android.material.card.MaterialCardView><com.google.android.material.card.MaterialCardView android:id="@+id/domain_lists_button" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
++ </LinearLayout></com.google.android.material.card.MaterialCardView><com.google.android.material.card.MaterialCardView android:id="@+id/domain_lists_button" android:minHeight="56dp" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="10dp">
+  <ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_filter_list" android:contentDescription="@null" app:tint="?attr/colorPrimary"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="8dp" android:text="@string/noir_domains" android:textSize="17sp" android:textStyle="bold" android:textColor="?attr/colorOnSurface"/>
+- </LinearLayout></com.google.android.material.card.MaterialCardView></LinearLayout><com.google.android.material.card.MaterialCardView android:id="@+id/telegram_proxy_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorPrimaryContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp"><ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_telegram" android:contentDescription="@null" app:tint="?attr/colorOnPrimaryContainer"/><LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_title" android:textStyle="bold" android:textSize="17sp" android:textColor="?attr/colorOnPrimaryContainer"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_tile_hint" android:textSize="13sp" android:textColor="?attr/colorOnPrimaryContainer"/></LinearLayout></LinearLayout></com.google.android.material.card.MaterialCardView>
+- <com.google.android.material.button.MaterialButton android:id="@+id/noir_update_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="54dp" android:layout_marginTop="10dp" android:text="@string/noir_update_check" android:focusable="true" android:clickable="true" android:nextFocusUp="@id/telegram_proxy_button" app:icon="@drawable/ic_autorenew" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/></LinearLayout></LinearLayout></ScrollView></LinearLayout>
+\ No newline at end of file
++ </LinearLayout></com.google.android.material.card.MaterialCardView></LinearLayout><com.google.android.material.card.MaterialCardView android:id="@+id/telegram_proxy_button" android:minHeight="56dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorPrimaryContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp"><ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_telegram" android:contentDescription="@null" app:tint="?attr/colorOnPrimaryContainer"/><LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_title" android:textStyle="bold" android:textSize="17sp" android:textColor="?attr/colorOnPrimaryContainer"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_tile_hint" android:textSize="13sp" android:textColor="?attr/colorOnPrimaryContainer"/></LinearLayout></LinearLayout></com.google.android.material.card.MaterialCardView>
++ <com.google.android.material.button.MaterialButton android:id="@+id/noir_update_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="10dp" android:text="@string/noir_update_check" android:focusable="true" android:clickable="true" android:nextFocusUp="@id/telegram_proxy_button" app:icon="@drawable/ic_autorenew" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><com.google.android.material.button.MaterialButton android:id="@+id/noir_more_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="8dp" android:text="@string/noir_dashboard_more" android:textAllCaps="false" android:focusable="true" android:clickable="true" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><com.google.android.material.button.MaterialButton android:id="@+id/noir_service_diagnostics_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="10dp" android:text="@string/noir_service_diagnostics" android:textAllCaps="false" android:focusable="true" android:clickable="true" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><com.google.android.material.button.MaterialButton android:id="@+id/noir_strategy_catalog_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="10dp" android:text="@string/noir_catalog_title" android:textAllCaps="false" android:focusable="true" android:clickable="true" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/></LinearLayout></LinearLayout></ScrollView></LinearLayout>
+\ No newline at end of file
+diff --git a/app/src/main/res/layout-television/activity_main.xml b/app/src/main/res/layout-television/activity_main.xml
+index 35a11adf17ac05a49484605bd8e8abc94ac7df8b..cf66ee685a5a64d113697ba9ec4525ba8ad4b189 100644
+--- a/app/src/main/res/layout-television/activity_main.xml
++++ b/app/src/main/res/layout-television/activity_main.xml
+@@ -12,6 +12,7 @@
+  <ImageView android:id="@+id/status_button_icon" android:layout_width="54dp" android:layout_height="54dp" android:layout_gravity="center" android:src="@drawable/ic_power" android:contentDescription="@string/vpn_connect" app:tint="?attr/colorOnPrimary"/>
+  </com.google.android.material.card.MaterialCardView></FrameLayout>
+  <TextView android:id="@+id/noir_state" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_status_stopped" android:textStyle="bold" android:textSize="22sp" android:textColor="?attr/colorOnSurface" android:gravity="center"/>
++ <TextView android:id="@+id/noir_dashboard_problem" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center" android:text="@string/noir_dashboard_problem" android:textColor="?attr/colorError" android:textStyle="bold" android:textSize="14sp" android:visibility="gone" android:accessibilityLiveRegion="polite"/>
+  <com.google.android.material.textview.MaterialTextView android:id="@+id/status_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="16sp" android:textColor="?attr/colorOnSurfaceVariant"/>
+  <com.google.android.material.textview.MaterialTextView android:id="@+id/proxy_address" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="?attr/colorOnSurfaceVariant"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tv_hint" android:gravity="center" android:layout_marginTop="12dp" android:textSize="14sp" android:textColor="?attr/colorOnSurfaceVariant"/>
+@@ -22,29 +23,29 @@
+  <TextView android:id="@+id/noir_version_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ANDROID TV" android:textSize="13sp" android:textStyle="bold" android:letterSpacing="0.12" android:textColor="?attr/colorPrimary"/>
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="NOIR" android:textSize="35sp" android:fontFamily="sans-serif-black" android:letterSpacing="0.13" android:textColor="?attr/colorOnSurface"/>
+  </LinearLayout>
+- <com.google.android.material.button.MaterialButton android:id="@+id/noir_diagnostics_button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="54dp" android:layout_marginStart="8dp" android:layout_marginEnd="8dp" android:text="@string/diagnostics" android:textAllCaps="false" android:focusable="true" android:clickable="true" android:nextFocusRight="@id/noir_about" android:nextFocusDown="@id/strategy_button" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/>
++ <com.google.android.material.button.MaterialButton android:id="@+id/noir_diagnostics_button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginStart="8dp" android:layout_marginEnd="8dp" android:text="@string/diagnostics" android:textAllCaps="false" android:focusable="true" android:clickable="true" android:nextFocusRight="@id/noir_about" android:nextFocusDown="@id/strategy_button" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/>
+  <ImageView android:id="@+id/noir_about" android:layout_width="62dp" android:layout_height="62dp" android:src="@drawable/noir_mark" android:contentDescription="@string/noir_about" android:clickable="true" android:focusable="true" android:nextFocusLeft="@id/noir_diagnostics_button" android:background="@drawable/noir_tv_focus"/>
+  </LinearLayout>
+- <com.google.android.material.card.MaterialCardView android:id="@+id/strategy_button" android:nextFocusUp="@id/noir_diagnostics_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_marginBottom="12dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" android:visibility="gone" app:cardCornerRadius="16dp" app:cardBackgroundColor="?attr/colorPrimaryContainer" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
++ <com.google.android.material.card.MaterialCardView android:id="@+id/strategy_button" android:minHeight="56dp" android:nextFocusUp="@id/noir_diagnostics_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_marginBottom="12dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" android:visibility="gone" app:cardCornerRadius="16dp" app:cardBackgroundColor="?attr/colorPrimaryContainer" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="12dp">
+  <com.google.android.material.textview.MaterialTextView android:id="@+id/strategy_button_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textStyle="bold" android:ellipsize="end" android:textSize="16sp" android:textColor="?attr/colorOnPrimaryContainer"/>
+  <com.google.android.material.textview.MaterialTextView android:id="@+id/strategy_button_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="2" android:ellipsize="end" android:gravity="center" android:textSize="13sp" android:textColor="?attr/colorOnPrimaryContainer"/>
+  </LinearLayout></com.google.android.material.card.MaterialCardView>
+- <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><com.google.android.material.card.MaterialCardView android:id="@+id/editor_button" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
++ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><com.google.android.material.card.MaterialCardView android:id="@+id/editor_button" android:minHeight="56dp" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="10dp">
+  <ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_tune" android:contentDescription="@null" app:tint="?attr/colorPrimary"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="8dp" android:text="@string/noir_profiles" android:textSize="17sp" android:textStyle="bold" android:textColor="?attr/colorOnSurface"/>
+- </LinearLayout></com.google.android.material.card.MaterialCardView><com.google.android.material.card.MaterialCardView android:id="@+id/settings_button" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
++ </LinearLayout></com.google.android.material.card.MaterialCardView><com.google.android.material.card.MaterialCardView android:id="@+id/settings_button" android:minHeight="56dp" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="10dp">
+  <ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/baseline_settings_24" android:contentDescription="@null" app:tint="?attr/colorPrimary"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="8dp" android:text="@string/noir_route" android:textSize="17sp" android:textStyle="bold" android:textColor="?attr/colorOnSurface"/>
+- </LinearLayout></com.google.android.material.card.MaterialCardView></LinearLayout><LinearLayout android:id="@+id/cmd_buttons_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="10dp"><com.google.android.material.card.MaterialCardView android:id="@+id/test_proxy_button" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
++ </LinearLayout></com.google.android.material.card.MaterialCardView></LinearLayout><LinearLayout android:id="@+id/cmd_buttons_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="10dp"><com.google.android.material.card.MaterialCardView android:id="@+id/test_proxy_button" android:minHeight="56dp" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="10dp">
+  <ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_speed" android:contentDescription="@null" app:tint="?attr/colorPrimary"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="8dp" android:text="@string/noir_test" android:textSize="17sp" android:textStyle="bold" android:textColor="?attr/colorOnSurface"/>
+- </LinearLayout></com.google.android.material.card.MaterialCardView><com.google.android.material.card.MaterialCardView android:id="@+id/domain_lists_button" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
++ </LinearLayout></com.google.android.material.card.MaterialCardView><com.google.android.material.card.MaterialCardView android:id="@+id/domain_lists_button" android:minHeight="56dp" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="10dp">
+  <ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_filter_list" android:contentDescription="@null" app:tint="?attr/colorPrimary"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="8dp" android:text="@string/noir_domains" android:textSize="17sp" android:textStyle="bold" android:textColor="?attr/colorOnSurface"/>
+- </LinearLayout></com.google.android.material.card.MaterialCardView></LinearLayout><com.google.android.material.card.MaterialCardView android:id="@+id/telegram_proxy_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorPrimaryContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp"><ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_telegram" android:contentDescription="@null" app:tint="?attr/colorOnPrimaryContainer"/><LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_title" android:textStyle="bold" android:textSize="17sp" android:textColor="?attr/colorOnPrimaryContainer"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_tile_hint" android:textSize="13sp" android:textColor="?attr/colorOnPrimaryContainer"/></LinearLayout></LinearLayout></com.google.android.material.card.MaterialCardView>
+- <com.google.android.material.button.MaterialButton android:id="@+id/noir_update_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="54dp" android:layout_marginTop="10dp" android:text="@string/noir_update_check" android:focusable="true" android:clickable="true" android:nextFocusUp="@id/telegram_proxy_button" app:icon="@drawable/ic_autorenew" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/></LinearLayout></LinearLayout></ScrollView></LinearLayout>
+\ No newline at end of file
++ </LinearLayout></com.google.android.material.card.MaterialCardView></LinearLayout><com.google.android.material.card.MaterialCardView android:id="@+id/telegram_proxy_button" android:minHeight="56dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorPrimaryContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp"><ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_telegram" android:contentDescription="@null" app:tint="?attr/colorOnPrimaryContainer"/><LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_title" android:textStyle="bold" android:textSize="17sp" android:textColor="?attr/colorOnPrimaryContainer"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_tile_hint" android:textSize="13sp" android:textColor="?attr/colorOnPrimaryContainer"/></LinearLayout></LinearLayout></com.google.android.material.card.MaterialCardView>
++ <com.google.android.material.button.MaterialButton android:id="@+id/noir_update_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="10dp" android:text="@string/noir_update_check" android:focusable="true" android:clickable="true" android:nextFocusUp="@id/telegram_proxy_button" app:icon="@drawable/ic_autorenew" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><com.google.android.material.button.MaterialButton android:id="@+id/noir_more_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="8dp" android:text="@string/noir_dashboard_more" android:textAllCaps="false" android:focusable="true" android:clickable="true" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><com.google.android.material.button.MaterialButton android:id="@+id/noir_service_diagnostics_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="10dp" android:text="@string/noir_service_diagnostics" android:textAllCaps="false" android:focusable="true" android:clickable="true" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><com.google.android.material.button.MaterialButton android:id="@+id/noir_strategy_catalog_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="10dp" android:text="@string/noir_catalog_title" android:textAllCaps="false" android:focusable="true" android:clickable="true" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/></LinearLayout></LinearLayout></ScrollView></LinearLayout>
+\ No newline at end of file
+diff --git a/app/src/main/res/layout/activity_main.xml b/app/src/main/res/layout/activity_main.xml
+index 2a6e4eae8238b9f1f77434f2fa69b11777c0050f..02fe68a0d15f0ca48f0627648e69e83bca66a810 100644
+--- a/app/src/main/res/layout/activity_main.xml
++++ b/app/src/main/res/layout/activity_main.xml
+@@ -18,31 +18,32 @@
+  <ImageView android:id="@+id/status_button_icon" android:layout_width="58dp" android:layout_height="58dp" android:layout_gravity="center" android:src="@drawable/ic_power" android:contentDescription="@string/vpn_connect" app:tint="?attr/colorOnPrimary"/>
+  </com.google.android.material.card.MaterialCardView></FrameLayout>
+  <TextView android:id="@+id/noir_state" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/noir_status_stopped" android:textStyle="bold" android:textSize="21sp" android:textColor="?attr/colorOnSurface" android:gravity="center"/>
++ <TextView android:id="@+id/noir_dashboard_problem" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center" android:text="@string/noir_dashboard_problem" android:textColor="?attr/colorError" android:textStyle="bold" android:textSize="14sp" android:visibility="gone" android:accessibilityLiveRegion="polite"/>
+  <com.google.android.material.textview.MaterialTextView android:id="@+id/status_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textSize="14sp" android:textColor="?attr/colorOnSurfaceVariant"/>
+  <com.google.android.material.textview.MaterialTextView android:id="@+id/proxy_address" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:layout_marginTop="4dp" android:textColor="?attr/colorOnSurfaceVariant"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="8dp" android:textSize="12sp" android:textColor="?attr/colorOnSurfaceVariant" android:text="@string/noir_hint"/>
+- <com.google.android.material.card.MaterialCardView android:id="@+id/strategy_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" android:visibility="gone" app:cardCornerRadius="14dp" app:cardBackgroundColor="?attr/colorPrimaryContainer" app:strokeWidth="0dp">
++ <com.google.android.material.card.MaterialCardView android:id="@+id/strategy_button" android:minHeight="56dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" android:visibility="gone" app:cardCornerRadius="14dp" app:cardBackgroundColor="?attr/colorPrimaryContainer" app:strokeWidth="0dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical" android:padding="12dp">
+  <com.google.android.material.textview.MaterialTextView android:id="@+id/strategy_button_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:textSize="14sp" android:textColor="?attr/colorOnPrimaryContainer"/>
+  <com.google.android.material.textview.MaterialTextView android:id="@+id/strategy_button_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="2" android:ellipsize="end" android:gravity="center" android:textSize="12sp" android:textColor="?attr/colorOnPrimaryContainer"/>
+  </LinearLayout></com.google.android.material.card.MaterialCardView>
+  </LinearLayout></com.google.android.material.card.MaterialCardView>
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:layout_marginBottom="10dp" android:text="@string/noir_tools" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="12sp" android:letterSpacing="0.14" android:textStyle="bold"/>
+- <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><com.google.android.material.card.MaterialCardView android:id="@+id/editor_button" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp">
++ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><com.google.android.material.card.MaterialCardView android:id="@+id/editor_button" android:minHeight="56dp" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp" android:gravity="start">
+  <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/ic_tune" android:contentDescription="@null" app:tint="?attr/colorPrimary"/>
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/noir_profiles" android:textSize="15sp" android:textStyle="bold" android:layout_marginTop="8dp" android:textColor="?attr/colorOnSurface"/>
+- </LinearLayout></com.google.android.material.card.MaterialCardView><com.google.android.material.card.MaterialCardView android:id="@+id/settings_button" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp">
++ </LinearLayout></com.google.android.material.card.MaterialCardView><com.google.android.material.card.MaterialCardView android:id="@+id/settings_button" android:minHeight="56dp" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp" android:gravity="start">
+  <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/baseline_settings_24" android:contentDescription="@null" app:tint="?attr/colorPrimary"/>
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/noir_route" android:textSize="15sp" android:textStyle="bold" android:layout_marginTop="8dp" android:textColor="?attr/colorOnSurface"/>
+- </LinearLayout></com.google.android.material.card.MaterialCardView></LinearLayout><LinearLayout android:id="@+id/cmd_buttons_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="12dp"><com.google.android.material.card.MaterialCardView android:id="@+id/test_proxy_button" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp">
++ </LinearLayout></com.google.android.material.card.MaterialCardView></LinearLayout><LinearLayout android:id="@+id/cmd_buttons_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="12dp"><com.google.android.material.card.MaterialCardView android:id="@+id/test_proxy_button" android:minHeight="56dp" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp" android:gravity="start">
+  <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/ic_speed" android:contentDescription="@null" app:tint="?attr/colorPrimary"/>
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/noir_test" android:textSize="15sp" android:textStyle="bold" android:layout_marginTop="8dp" android:textColor="?attr/colorOnSurface"/>
+- </LinearLayout></com.google.android.material.card.MaterialCardView><com.google.android.material.card.MaterialCardView android:id="@+id/domain_lists_button" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp">
++ </LinearLayout></com.google.android.material.card.MaterialCardView><com.google.android.material.card.MaterialCardView android:id="@+id/domain_lists_button" android:minHeight="56dp" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp" android:gravity="start">
+  <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/ic_filter_list" android:contentDescription="@null" app:tint="?attr/colorPrimary"/>
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/noir_domains" android:textSize="15sp" android:textStyle="bold" android:layout_marginTop="8dp" android:textColor="?attr/colorOnSurface"/>
+- </LinearLayout></com.google.android.material.card.MaterialCardView></LinearLayout><com.google.android.material.card.MaterialCardView android:id="@+id/telegram_proxy_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorPrimaryContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp"><ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_telegram" android:contentDescription="@null" app:tint="?attr/colorOnPrimaryContainer"/><LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_title" android:textStyle="bold" android:textSize="17sp" android:textColor="?attr/colorOnPrimaryContainer"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_tile_hint" android:textSize="13sp" android:textColor="?attr/colorOnPrimaryContainer"/></LinearLayout></LinearLayout></com.google.android.material.card.MaterialCardView>
+- <com.google.android.material.button.MaterialButton android:id="@+id/noir_update_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="54dp" android:layout_marginTop="10dp" android:text="@string/noir_update_check" android:focusable="true" android:clickable="true" android:nextFocusUp="@id/telegram_proxy_button" app:icon="@drawable/ic_autorenew" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="20dp" android:text="KINQ NOIR  •  ByeDPI" android:textSize="11sp" android:textColor="?attr/colorOnSurfaceVariant"/></LinearLayout></ScrollView></LinearLayout>
+\ No newline at end of file
++ </LinearLayout></com.google.android.material.card.MaterialCardView></LinearLayout><com.google.android.material.card.MaterialCardView android:id="@+id/telegram_proxy_button" android:minHeight="56dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorPrimaryContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp"><ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_telegram" android:contentDescription="@null" app:tint="?attr/colorOnPrimaryContainer"/><LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_title" android:textStyle="bold" android:textSize="17sp" android:textColor="?attr/colorOnPrimaryContainer"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_tile_hint" android:textSize="13sp" android:textColor="?attr/colorOnPrimaryContainer"/></LinearLayout></LinearLayout></com.google.android.material.card.MaterialCardView>
++ <com.google.android.material.button.MaterialButton android:id="@+id/noir_update_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="10dp" android:text="@string/noir_update_check" android:focusable="true" android:clickable="true" android:nextFocusUp="@id/telegram_proxy_button" app:icon="@drawable/ic_autorenew" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><com.google.android.material.button.MaterialButton android:id="@+id/noir_more_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="8dp" android:text="@string/noir_dashboard_more" android:textAllCaps="false" android:focusable="true" android:clickable="true" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><com.google.android.material.button.MaterialButton android:id="@+id/noir_service_diagnostics_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="10dp" android:text="@string/noir_service_diagnostics" android:textAllCaps="false" android:focusable="true" android:clickable="true" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><com.google.android.material.button.MaterialButton android:id="@+id/noir_strategy_catalog_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="10dp" android:text="@string/noir_catalog_title" android:textAllCaps="false" android:focusable="true" android:clickable="true" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="20dp" android:text="KINQ NOIR  •  ByeDPI" android:textSize="11sp" android:textColor="?attr/colorOnSurfaceVariant"/></LinearLayout></ScrollView></LinearLayout>
+\ No newline at end of file
+diff --git a/app/src/main/res/layout/activity_main_phone.xml b/app/src/main/res/layout/activity_main_phone.xml
+index 1624d151e27f9b4c90a625d1d8d5b35494c0aef6..1f4e93696de432267b6e2480bc2160b4ce3e74ec 100644
+--- a/app/src/main/res/layout/activity_main_phone.xml
++++ b/app/src/main/res/layout/activity_main_phone.xml
+@@ -18,31 +18,32 @@
+  <ImageView android:id="@+id/status_button_icon" android:layout_width="58dp" android:layout_height="58dp" android:layout_gravity="center" android:src="@drawable/ic_power" android:contentDescription="@string/vpn_connect" app:tint="?attr/colorOnPrimary"/>
+  </com.google.android.material.card.MaterialCardView></FrameLayout>
+  <TextView android:id="@+id/noir_state" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/noir_status_stopped" android:textStyle="bold" android:textSize="21sp" android:textColor="?attr/colorOnSurface" android:gravity="center"/>
++ <TextView android:id="@+id/noir_dashboard_problem" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center" android:text="@string/noir_dashboard_problem" android:textColor="?attr/colorError" android:textStyle="bold" android:textSize="14sp" android:visibility="gone" android:accessibilityLiveRegion="polite"/>
+  <com.google.android.material.textview.MaterialTextView android:id="@+id/status_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:textSize="14sp" android:textColor="?attr/colorOnSurfaceVariant"/>
+  <com.google.android.material.textview.MaterialTextView android:id="@+id/proxy_address" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="12sp" android:layout_marginTop="4dp" android:textColor="?attr/colorOnSurfaceVariant"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="8dp" android:textSize="12sp" android:textColor="?attr/colorOnSurfaceVariant" android:text="@string/noir_hint"/>
+- <com.google.android.material.card.MaterialCardView android:id="@+id/strategy_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" android:visibility="gone" app:cardCornerRadius="14dp" app:cardBackgroundColor="?attr/colorPrimaryContainer" app:strokeWidth="0dp">
++ <com.google.android.material.card.MaterialCardView android:id="@+id/strategy_button" android:minHeight="56dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="18dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" android:visibility="gone" app:cardCornerRadius="14dp" app:cardBackgroundColor="?attr/colorPrimaryContainer" app:strokeWidth="0dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:orientation="vertical" android:padding="12dp">
+  <com.google.android.material.textview.MaterialTextView android:id="@+id/strategy_button_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:ellipsize="end" android:textStyle="bold" android:textSize="14sp" android:textColor="?attr/colorOnPrimaryContainer"/>
+  <com.google.android.material.textview.MaterialTextView android:id="@+id/strategy_button_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="2" android:ellipsize="end" android:gravity="center" android:textSize="12sp" android:textColor="?attr/colorOnPrimaryContainer"/>
+  </LinearLayout></com.google.android.material.card.MaterialCardView>
+  </LinearLayout></com.google.android.material.card.MaterialCardView>
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="22dp" android:layout_marginBottom="10dp" android:text="@string/noir_tools" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="12sp" android:letterSpacing="0.14" android:textStyle="bold"/>
+- <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><com.google.android.material.card.MaterialCardView android:id="@+id/editor_button" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp">
++ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><com.google.android.material.card.MaterialCardView android:id="@+id/editor_button" android:minHeight="56dp" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp" android:gravity="start">
+  <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/ic_tune" android:contentDescription="@null" app:tint="?attr/colorPrimary"/>
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/noir_profiles" android:textSize="15sp" android:textStyle="bold" android:layout_marginTop="8dp" android:textColor="?attr/colorOnSurface"/>
+- </LinearLayout></com.google.android.material.card.MaterialCardView><com.google.android.material.card.MaterialCardView android:id="@+id/settings_button" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp">
++ </LinearLayout></com.google.android.material.card.MaterialCardView><com.google.android.material.card.MaterialCardView android:id="@+id/settings_button" android:minHeight="56dp" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp" android:gravity="start">
+  <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/baseline_settings_24" android:contentDescription="@null" app:tint="?attr/colorPrimary"/>
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/noir_route" android:textSize="15sp" android:textStyle="bold" android:layout_marginTop="8dp" android:textColor="?attr/colorOnSurface"/>
+- </LinearLayout></com.google.android.material.card.MaterialCardView></LinearLayout><LinearLayout android:id="@+id/cmd_buttons_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="12dp"><com.google.android.material.card.MaterialCardView android:id="@+id/test_proxy_button" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp">
++ </LinearLayout></com.google.android.material.card.MaterialCardView></LinearLayout><LinearLayout android:id="@+id/cmd_buttons_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="12dp"><com.google.android.material.card.MaterialCardView android:id="@+id/test_proxy_button" android:minHeight="56dp" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp" android:gravity="start">
+  <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/ic_speed" android:contentDescription="@null" app:tint="?attr/colorPrimary"/>
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/noir_test" android:textSize="15sp" android:textStyle="bold" android:layout_marginTop="8dp" android:textColor="?attr/colorOnSurface"/>
+- </LinearLayout></com.google.android.material.card.MaterialCardView><com.google.android.material.card.MaterialCardView android:id="@+id/domain_lists_button" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp">
++ </LinearLayout></com.google.android.material.card.MaterialCardView><com.google.android.material.card.MaterialCardView android:id="@+id/domain_lists_button" android:minHeight="56dp" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="14dp" android:gravity="start">
+  <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/ic_filter_list" android:contentDescription="@null" app:tint="?attr/colorPrimary"/>
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/noir_domains" android:textSize="15sp" android:textStyle="bold" android:layout_marginTop="8dp" android:textColor="?attr/colorOnSurface"/>
+- </LinearLayout></com.google.android.material.card.MaterialCardView></LinearLayout><com.google.android.material.card.MaterialCardView android:id="@+id/telegram_proxy_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorPrimaryContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp"><ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_telegram" android:contentDescription="@null" app:tint="?attr/colorOnPrimaryContainer"/><LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_title" android:textStyle="bold" android:textSize="17sp" android:textColor="?attr/colorOnPrimaryContainer"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_tile_hint" android:textSize="13sp" android:textColor="?attr/colorOnPrimaryContainer"/></LinearLayout></LinearLayout></com.google.android.material.card.MaterialCardView>
+- <com.google.android.material.button.MaterialButton android:id="@+id/noir_update_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="54dp" android:layout_marginTop="10dp" android:text="@string/noir_update_check" android:focusable="true" android:clickable="true" android:nextFocusUp="@id/telegram_proxy_button" android:nextFocusDown="@id/noir_service_diagnostics_button" app:icon="@drawable/ic_autorenew" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><com.google.android.material.button.MaterialButton android:id="@+id/noir_service_diagnostics_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="54dp" android:layout_marginTop="10dp" android:text="@string/noir_service_diagnostics" android:textAllCaps="false" android:focusable="true" android:clickable="true" android:nextFocusUp="@id/noir_update_button" android:nextFocusDown="@id/noir_strategy_catalog_button" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><com.google.android.material.button.MaterialButton android:id="@+id/noir_strategy_catalog_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="54dp" android:layout_marginTop="10dp" android:text="@string/noir_catalog_title" android:textAllCaps="false" android:focusable="true" android:clickable="true" android:nextFocusUp="@id/noir_service_diagnostics_button" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="20dp" android:text="KINQ NOIR  •  ByeDPI" android:textSize="11sp" android:textColor="?attr/colorOnSurfaceVariant"/></LinearLayout></ScrollView></LinearLayout>
+\ No newline at end of file
++ </LinearLayout></com.google.android.material.card.MaterialCardView></LinearLayout><com.google.android.material.card.MaterialCardView android:id="@+id/telegram_proxy_button" android:minHeight="56dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorPrimaryContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp"><ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_telegram" android:contentDescription="@null" app:tint="?attr/colorOnPrimaryContainer"/><LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_title" android:textStyle="bold" android:textSize="17sp" android:textColor="?attr/colorOnPrimaryContainer"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_tile_hint" android:textSize="13sp" android:textColor="?attr/colorOnPrimaryContainer"/></LinearLayout></LinearLayout></com.google.android.material.card.MaterialCardView>
++ <com.google.android.material.button.MaterialButton android:id="@+id/noir_update_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="10dp" android:text="@string/noir_update_check" android:focusable="true" android:clickable="true" android:nextFocusUp="@id/telegram_proxy_button" android:nextFocusDown="@id/noir_service_diagnostics_button" app:icon="@drawable/ic_autorenew" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><com.google.android.material.button.MaterialButton android:id="@+id/noir_more_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="8dp" android:text="@string/noir_dashboard_more" android:textAllCaps="false" android:focusable="true" android:clickable="true" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><com.google.android.material.button.MaterialButton android:id="@+id/noir_service_diagnostics_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="10dp" android:text="@string/noir_service_diagnostics" android:textAllCaps="false" android:focusable="true" android:clickable="true" android:nextFocusUp="@id/noir_update_button" android:nextFocusDown="@id/noir_strategy_catalog_button" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><com.google.android.material.button.MaterialButton android:id="@+id/noir_strategy_catalog_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="10dp" android:text="@string/noir_catalog_title" android:textAllCaps="false" android:focusable="true" android:clickable="true" android:nextFocusUp="@id/noir_service_diagnostics_button" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="20dp" android:text="KINQ NOIR  •  ByeDPI" android:textSize="11sp" android:textColor="?attr/colorOnSurfaceVariant"/></LinearLayout></ScrollView></LinearLayout>
+\ No newline at end of file
+diff --git a/app/src/main/res/layout/activity_main_tv.xml b/app/src/main/res/layout/activity_main_tv.xml
+index 9b4821fee6b6438a7ea094f64ed46827c3419291..0099d8ecd58f4bbebafb0940ab67be69159f639d 100644
+--- a/app/src/main/res/layout/activity_main_tv.xml
++++ b/app/src/main/res/layout/activity_main_tv.xml
+@@ -12,6 +12,7 @@
+  <ImageView android:id="@+id/status_button_icon" android:layout_width="54dp" android:layout_height="54dp" android:layout_gravity="center" android:src="@drawable/ic_power" android:contentDescription="@string/vpn_connect" app:tint="?attr/colorOnPrimary"/>
+  </com.google.android.material.card.MaterialCardView></FrameLayout>
+  <TextView android:id="@+id/noir_state" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_status_stopped" android:textStyle="bold" android:textSize="22sp" android:textColor="?attr/colorOnSurface" android:gravity="center"/>
++ <TextView android:id="@+id/noir_dashboard_problem" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:gravity="center" android:text="@string/noir_dashboard_problem" android:textColor="?attr/colorError" android:textStyle="bold" android:textSize="14sp" android:visibility="gone" android:accessibilityLiveRegion="polite"/>
+  <com.google.android.material.textview.MaterialTextView android:id="@+id/status_text" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textSize="16sp" android:textColor="?attr/colorOnSurfaceVariant"/>
+  <com.google.android.material.textview.MaterialTextView android:id="@+id/proxy_address" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="13sp" android:textColor="?attr/colorOnSurfaceVariant"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tv_hint" android:gravity="center" android:layout_marginTop="12dp" android:textSize="14sp" android:textColor="?attr/colorOnSurfaceVariant"/>
+@@ -22,29 +23,29 @@
+  <TextView android:id="@+id/noir_version_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="ANDROID TV" android:textSize="13sp" android:textStyle="bold" android:letterSpacing="0.12" android:textColor="?attr/colorPrimary"/>
+  <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="NOIR" android:textSize="35sp" android:fontFamily="sans-serif-black" android:letterSpacing="0.13" android:textColor="?attr/colorOnSurface"/>
+  </LinearLayout>
+- <com.google.android.material.button.MaterialButton android:id="@+id/noir_diagnostics_button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="54dp" android:layout_marginStart="8dp" android:layout_marginEnd="8dp" android:text="@string/diagnostics" android:textAllCaps="false" android:focusable="true" android:clickable="true" android:nextFocusRight="@id/noir_about" android:nextFocusDown="@id/strategy_button" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/>
++ <com.google.android.material.button.MaterialButton android:id="@+id/noir_diagnostics_button" android:layout_width="wrap_content" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginStart="8dp" android:layout_marginEnd="8dp" android:text="@string/diagnostics" android:textAllCaps="false" android:focusable="true" android:clickable="true" android:nextFocusRight="@id/noir_about" android:nextFocusDown="@id/strategy_button" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/>
+  <ImageView android:id="@+id/noir_about" android:layout_width="62dp" android:layout_height="62dp" android:src="@drawable/noir_mark" android:contentDescription="@string/noir_about" android:clickable="true" android:focusable="true" android:nextFocusLeft="@id/noir_diagnostics_button" android:background="@drawable/noir_tv_focus"/>
+  </LinearLayout>
+- <com.google.android.material.card.MaterialCardView android:id="@+id/strategy_button" android:nextFocusUp="@id/noir_diagnostics_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_marginBottom="12dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" android:visibility="gone" app:cardCornerRadius="16dp" app:cardBackgroundColor="?attr/colorPrimaryContainer" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
++ <com.google.android.material.card.MaterialCardView android:id="@+id/strategy_button" android:minHeight="56dp" android:nextFocusUp="@id/noir_diagnostics_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:layout_marginBottom="12dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" android:visibility="gone" app:cardCornerRadius="16dp" app:cardBackgroundColor="?attr/colorPrimaryContainer" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="12dp">
+  <com.google.android.material.textview.MaterialTextView android:id="@+id/strategy_button_name" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textStyle="bold" android:ellipsize="end" android:textSize="16sp" android:textColor="?attr/colorOnPrimaryContainer"/>
+  <com.google.android.material.textview.MaterialTextView android:id="@+id/strategy_button_text" android:layout_width="match_parent" android:layout_height="wrap_content" android:maxLines="2" android:ellipsize="end" android:gravity="center" android:textSize="13sp" android:textColor="?attr/colorOnPrimaryContainer"/>
+  </LinearLayout></com.google.android.material.card.MaterialCardView>
+- <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><com.google.android.material.card.MaterialCardView android:id="@+id/editor_button" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
++ <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal"><com.google.android.material.card.MaterialCardView android:id="@+id/editor_button" android:minHeight="56dp" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="10dp">
+  <ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_tune" android:contentDescription="@null" app:tint="?attr/colorPrimary"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="8dp" android:text="@string/noir_profiles" android:textSize="17sp" android:textStyle="bold" android:textColor="?attr/colorOnSurface"/>
+- </LinearLayout></com.google.android.material.card.MaterialCardView><com.google.android.material.card.MaterialCardView android:id="@+id/settings_button" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
++ </LinearLayout></com.google.android.material.card.MaterialCardView><com.google.android.material.card.MaterialCardView android:id="@+id/settings_button" android:minHeight="56dp" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="10dp">
+  <ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/baseline_settings_24" android:contentDescription="@null" app:tint="?attr/colorPrimary"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="8dp" android:text="@string/noir_route" android:textSize="17sp" android:textStyle="bold" android:textColor="?attr/colorOnSurface"/>
+- </LinearLayout></com.google.android.material.card.MaterialCardView></LinearLayout><LinearLayout android:id="@+id/cmd_buttons_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="10dp"><com.google.android.material.card.MaterialCardView android:id="@+id/test_proxy_button" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
++ </LinearLayout></com.google.android.material.card.MaterialCardView></LinearLayout><LinearLayout android:id="@+id/cmd_buttons_row" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="10dp"><com.google.android.material.card.MaterialCardView android:id="@+id/test_proxy_button" android:minHeight="56dp" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="10dp">
+  <ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_speed" android:contentDescription="@null" app:tint="?attr/colorPrimary"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="8dp" android:text="@string/noir_test" android:textSize="17sp" android:textStyle="bold" android:textColor="?attr/colorOnSurface"/>
+- </LinearLayout></com.google.android.material.card.MaterialCardView><com.google.android.material.card.MaterialCardView android:id="@+id/domain_lists_button" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
++ </LinearLayout></com.google.android.material.card.MaterialCardView><com.google.android.material.card.MaterialCardView android:id="@+id/domain_lists_button" android:minHeight="56dp" android:layout_width="0dp" android:layout_height="112dp" android:layout_weight="1" android:layout_marginStart="6dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorSurfaceContainer" app:cardCornerRadius="18dp" app:strokeColor="@color/noir_tv_stroke" app:strokeWidth="2dp">
+  <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="10dp">
+  <ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_filter_list" android:contentDescription="@null" app:tint="?attr/colorPrimary"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="8dp" android:text="@string/noir_domains" android:textSize="17sp" android:textStyle="bold" android:textColor="?attr/colorOnSurface"/>
+- </LinearLayout></com.google.android.material.card.MaterialCardView></LinearLayout><com.google.android.material.card.MaterialCardView android:id="@+id/telegram_proxy_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorPrimaryContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp"><ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_telegram" android:contentDescription="@null" app:tint="?attr/colorOnPrimaryContainer"/><LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_title" android:textStyle="bold" android:textSize="17sp" android:textColor="?attr/colorOnPrimaryContainer"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_tile_hint" android:textSize="13sp" android:textColor="?attr/colorOnPrimaryContainer"/></LinearLayout></LinearLayout></com.google.android.material.card.MaterialCardView>
+- <com.google.android.material.button.MaterialButton android:id="@+id/noir_update_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="54dp" android:layout_marginTop="10dp" android:text="@string/noir_update_check" android:focusable="true" android:clickable="true" android:nextFocusUp="@id/telegram_proxy_button" android:nextFocusDown="@id/noir_service_diagnostics_button" app:icon="@drawable/ic_autorenew" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><com.google.android.material.button.MaterialButton android:id="@+id/noir_service_diagnostics_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="54dp" android:layout_marginTop="10dp" android:text="@string/noir_service_diagnostics" android:textAllCaps="false" android:focusable="true" android:clickable="true" android:nextFocusUp="@id/noir_update_button" android:nextFocusDown="@id/noir_strategy_catalog_button" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><com.google.android.material.button.MaterialButton android:id="@+id/noir_strategy_catalog_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="54dp" android:layout_marginTop="10dp" android:text="@string/noir_catalog_title" android:textAllCaps="false" android:focusable="true" android:clickable="true" android:nextFocusUp="@id/noir_service_diagnostics_button" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/></LinearLayout></LinearLayout></ScrollView></LinearLayout>
+\ No newline at end of file
++ </LinearLayout></com.google.android.material.card.MaterialCardView></LinearLayout><com.google.android.material.card.MaterialCardView android:id="@+id/telegram_proxy_button" android:minHeight="56dp" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:clickable="true" android:focusable="true" android:foreground="?attr/selectableItemBackground" app:cardBackgroundColor="?attr/colorPrimaryContainer" app:cardCornerRadius="18dp" app:strokeColor="?attr/colorOutline" app:strokeWidth="1dp"><LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:padding="16dp"><ImageView android:layout_width="30dp" android:layout_height="30dp" android:src="@drawable/ic_telegram" android:contentDescription="@null" app:tint="?attr/colorOnPrimaryContainer"/><LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="12dp" android:orientation="vertical"><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_title" android:textStyle="bold" android:textSize="17sp" android:textColor="?attr/colorOnPrimaryContainer"/><TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/noir_tg_tile_hint" android:textSize="13sp" android:textColor="?attr/colorOnPrimaryContainer"/></LinearLayout></LinearLayout></com.google.android.material.card.MaterialCardView>
++ <com.google.android.material.button.MaterialButton android:id="@+id/noir_update_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="10dp" android:text="@string/noir_update_check" android:focusable="true" android:clickable="true" android:nextFocusUp="@id/telegram_proxy_button" android:nextFocusDown="@id/noir_service_diagnostics_button" app:icon="@drawable/ic_autorenew" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><com.google.android.material.button.MaterialButton android:id="@+id/noir_more_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="8dp" android:text="@string/noir_dashboard_more" android:textAllCaps="false" android:focusable="true" android:clickable="true" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><com.google.android.material.button.MaterialButton android:id="@+id/noir_service_diagnostics_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="10dp" android:text="@string/noir_service_diagnostics" android:textAllCaps="false" android:focusable="true" android:clickable="true" android:nextFocusUp="@id/noir_update_button" android:nextFocusDown="@id/noir_strategy_catalog_button" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/><com.google.android.material.button.MaterialButton android:id="@+id/noir_strategy_catalog_button" android:layout_width="match_parent" android:layout_height="wrap_content" android:minHeight="56dp" android:layout_marginTop="10dp" android:text="@string/noir_catalog_title" android:textAllCaps="false" android:focusable="true" android:clickable="true" android:nextFocusUp="@id/noir_service_diagnostics_button" app:strokeWidth="2dp" app:strokeColor="@color/noir_tv_stroke"/></LinearLayout></LinearLayout></ScrollView></LinearLayout>
+\ No newline at end of file
+diff --git a/app/src/main/res/menu/menu_main.xml b/app/src/main/res/menu/menu_main.xml
+index 34bd455e7b7afc161a5330b602a87096fd0dda22..c0de0b714196ca06c578e2b004fb283caa9a17e2 100644
+--- a/app/src/main/res/menu/menu_main.xml
++++ b/app/src/main/res/menu/menu_main.xml
+@@ -4,6 +4,7 @@
+     xmlns:tools="http://schemas.android.com/tools"
+     tools:context=".activities.MainActivity">
+ 
++    <item android:id="@+id/action_noir_dashboard" android:orderInCategory="0" android:title="@string/noir_dashboard_customize" app:showAsAction="never"/>
+     <item android:id="@+id/action_noir_service_diagnostics" android:orderInCategory="0" android:title="@string/noir_service_diagnostics" app:showAsAction="never"/>
+     <item android:id="@+id/action_strategy_catalog" android:orderInCategory="0" android:title="@string/noir_catalog_title" app:showAsAction="never"/>
+     <item android:id="@+id/action_noir_update" android:orderInCategory="0" android:title="@string/noir_update_check" app:showAsAction="never"/>
+diff --git a/app/src/main/res/values-en/noir_dashboard_strings.xml b/app/src/main/res/values-en/noir_dashboard_strings.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..1c0527c3124fe150f9991a683e9d437fc66196ba
+--- /dev/null
++++ b/app/src/main/res/values-en/noir_dashboard_strings.xml
+@@ -0,0 +1,12 @@
++<resources>
++    <string name="noir_dashboard_more">More</string>
++    <string name="noir_dashboard_customize">Customize dashboard</string>
++    <string name="noir_dashboard_simple">Simple</string>
++    <string name="noir_dashboard_advanced">Advanced</string>
++    <string name="noir_dashboard_custom">Custom</string>
++    <string name="noir_dashboard_reset">Reset layout</string>
++    <string name="noir_dashboard_hint">Hiding cards does not disable features. Find all available tools in More. Status, settings and updates always remain visible.</string>
++    <string name="noir_dashboard_tv_diagnostics">Diagnostics (Android TV card)</string>
++    <string name="noir_dashboard_save_error">Could not save dashboard layout.</string>
++    <string name="noir_dashboard_problem">Connection failed. Open service diagnostics.</string>
++</resources>
+diff --git a/app/src/main/res/values-kk/noir_dashboard_strings.xml b/app/src/main/res/values-kk/noir_dashboard_strings.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..dfc92eb75cce2d414dcc34a7a6da6a5876ad45a5
+--- /dev/null
++++ b/app/src/main/res/values-kk/noir_dashboard_strings.xml
+@@ -0,0 +1,12 @@
++<resources>
++    <string name="noir_dashboard_more">Тағы</string>
++    <string name="noir_dashboard_customize">Басты экранды баптау</string>
++    <string name="noir_dashboard_simple">Қарапайым</string>
++    <string name="noir_dashboard_advanced">Кеңейтілген</string>
++    <string name="noir_dashboard_custom">Өз таңдауыңыз</string>
++    <string name="noir_dashboard_reset">Интерфейсті қалпына келтіру</string>
++    <string name="noir_dashboard_hint">Карточкаларды жасыру функцияларды өшірмейді. Барлық қолжетімді құралдар «Тағы» мәзірінде. Күй, баптаулар және жаңартулар әрдайым көрінеді.</string>
++    <string name="noir_dashboard_tv_diagnostics">Диагностика (Android TV карточкасы)</string>
++    <string name="noir_dashboard_save_error">Басты экран көрінісі сақталмады.</string>
++    <string name="noir_dashboard_problem">Қосылым сәтсіз аяқталды. Сервис диагностикасын ашыңыз.</string>
++</resources>
+diff --git a/app/src/main/res/values-tr/noir_dashboard_strings.xml b/app/src/main/res/values-tr/noir_dashboard_strings.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..1cc41d3122e46668376f085de9aaac1368d0b0fc
+--- /dev/null
++++ b/app/src/main/res/values-tr/noir_dashboard_strings.xml
+@@ -0,0 +1,12 @@
++<resources>
++    <string name="noir_dashboard_more">Daha fazla</string>
++    <string name="noir_dashboard_customize">Ana ekranı özelleştir</string>
++    <string name="noir_dashboard_simple">Basit</string>
++    <string name="noir_dashboard_advanced">Gelişmiş</string>
++    <string name="noir_dashboard_custom">Özel</string>
++    <string name="noir_dashboard_reset">Düzeni sıfırla</string>
++    <string name="noir_dashboard_hint">Kartları gizlemek işlevleri devre dışı bırakmaz. Kullanılabilir tüm araçlar Daha fazla bölümündedir. Durum, ayarlar ve güncellemeler her zaman görünür.</string>
++    <string name="noir_dashboard_tv_diagnostics">Tanılama (Android TV kartı)</string>
++    <string name="noir_dashboard_save_error">Ana ekran düzeni kaydedilemedi.</string>
++    <string name="noir_dashboard_problem">Bağlantı başarısız. Hizmet tanılamasını açın.</string>
++</resources>
+diff --git a/app/src/main/res/values-vi/noir_dashboard_strings.xml b/app/src/main/res/values-vi/noir_dashboard_strings.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..68a2b0d6f6b65680bd5db9f6c1ac9187111d2db0
+--- /dev/null
++++ b/app/src/main/res/values-vi/noir_dashboard_strings.xml
+@@ -0,0 +1,12 @@
++<resources>
++    <string name="noir_dashboard_more">Thêm</string>
++    <string name="noir_dashboard_customize">Tùy chỉnh màn hình chính</string>
++    <string name="noir_dashboard_simple">Đơn giản</string>
++    <string name="noir_dashboard_advanced">Nâng cao</string>
++    <string name="noir_dashboard_custom">Tùy chỉnh</string>
++    <string name="noir_dashboard_reset">Đặt lại bố cục</string>
++    <string name="noir_dashboard_hint">Ẩn thẻ không tắt tính năng. Tất cả công cụ khả dụng nằm trong mục Thêm. Trạng thái, cài đặt và cập nhật luôn hiển thị.</string>
++    <string name="noir_dashboard_tv_diagnostics">Chẩn đoán (thẻ Android TV)</string>
++    <string name="noir_dashboard_save_error">Không thể lưu bố cục màn hình chính.</string>
++    <string name="noir_dashboard_problem">Kết nối thất bại. Mở chẩn đoán dịch vụ.</string>
++</resources>
+diff --git a/app/src/main/res/values/noir_dashboard_ids.xml b/app/src/main/res/values/noir_dashboard_ids.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..78fe2256d0a3ea48e1849ff6b5ee9b50078c58f1
+--- /dev/null
++++ b/app/src/main/res/values/noir_dashboard_ids.xml
+@@ -0,0 +1,12 @@
++<resources>
++    <item type="id" name="noir_dashboard_mode_simple"/>
++    <item type="id" name="noir_dashboard_mode_advanced"/>
++    <item type="id" name="noir_dashboard_mode_custom"/>
++    <item type="id" name="noir_dashboard_opt_editor"/>
++    <item type="id" name="noir_dashboard_opt_test"/>
++    <item type="id" name="noir_dashboard_opt_domains"/>
++    <item type="id" name="noir_dashboard_opt_telegram"/>
++    <item type="id" name="noir_dashboard_opt_service_diagnostics"/>
++    <item type="id" name="noir_dashboard_opt_catalog"/>
++    <item type="id" name="noir_dashboard_opt_diagnostics"/>
++</resources>
+diff --git a/app/src/main/res/values/noir_dashboard_strings.xml b/app/src/main/res/values/noir_dashboard_strings.xml
+new file mode 100644
+index 0000000000000000000000000000000000000000..24429f46e1ea13c8d27cee0c4278c77c5c16046d
+--- /dev/null
++++ b/app/src/main/res/values/noir_dashboard_strings.xml
+@@ -0,0 +1,12 @@
++<resources>
++    <string name="noir_dashboard_more">Ещё</string>
++    <string name="noir_dashboard_customize">Настроить экран</string>
++    <string name="noir_dashboard_simple">Простой</string>
++    <string name="noir_dashboard_advanced">Расширенный</string>
++    <string name="noir_dashboard_custom">Свой</string>
++    <string name="noir_dashboard_reset">Сбросить интерфейс</string>
++    <string name="noir_dashboard_hint">Скрытие карточек не отключает функции. Все доступные инструменты находятся в «Ещё». Статус, настройки и обновления всегда видны.</string>
++    <string name="noir_dashboard_tv_diagnostics">Диагностика (карточка Android TV)</string>
++    <string name="noir_dashboard_save_error">Не удалось сохранить вид экрана.</string>
++    <string name="noir_dashboard_problem">Ошибка подключения. Откройте диагностику сервисов.</string>
++</resources>
+diff --git a/app/src/main/res/xml/main_settings.xml b/app/src/main/res/xml/main_settings.xml
+index 2879319ddbecb189da8982eb6bb856dfe827948d..b57ae507e0d61bf4b51ed856291cb6e4f96c5a3b 100644
+--- a/app/src/main/res/xml/main_settings.xml
++++ b/app/src/main/res/xml/main_settings.xml
+@@ -25,6 +25,12 @@
+             android:summary="%s"
+             android:defaultValue="dark" />
+ 
++        <Preference
++            android:key="noir_dashboard_customize"
++            android:icon="@drawable/ic_palette"
++            android:title="@string/noir_dashboard_customize"
++            android:persistent="false" />
++
+         <ListPreference
+             android:key="byedpi_mode"
+             android:icon="@drawable/ic_vpn_key"
+diff --git a/app/src/test/java/io/github/romanvht/byedpi/NoirDashboardTest.kt b/app/src/test/java/io/github/romanvht/byedpi/NoirDashboardTest.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..5b751b9800057c5c16d37450bd4516db44fadd05
+--- /dev/null
++++ b/app/src/test/java/io/github/romanvht/byedpi/NoirDashboardTest.kt
+@@ -0,0 +1,58 @@
++package io.github.romanvht.byedpi
++
++import io.github.romanvht.byedpi.data.NoirDashboard
++import io.github.romanvht.byedpi.data.NoirDashboardMode
++import io.github.romanvht.byedpi.data.NoirDashboardSection
++import org.junit.Assert.*
++import org.junit.Test
++
++class NoirDashboardTest {
++    @Test fun missingInvalidOrFutureSchemaDefaultsToSimple() {
++        for (invalid in listOf(null, "", "0|advanced|editor", "2|custom|test", "1|other|", "1|simple", "1|simple||", "1|custom|" + "x".repeat(256))) {
++            assertEquals(NoirDashboard(), NoirDashboard.decode(invalid))
++        }
++    }
++
++    @Test fun preferencesUseStableKnownIdsWithoutDuplicates() {
++        val parsed = NoirDashboard.decode("1|custom|telegram,editor,unknown,editor,,catalog")
++        assertEquals(NoirDashboardMode.CUSTOM, parsed.mode)
++        assertEquals(setOf(NoirDashboardSection.EDITOR, NoirDashboardSection.TELEGRAM, NoirDashboardSection.CATALOG), parsed.custom)
++        assertEquals("1|custom|editor,telegram,catalog", parsed.encode())
++    }
++
++    @Test fun exhaustiveRoundTripAndVisibilityAcrossAllModesDevicesAndErrors() {
++        val sections = NoirDashboardSection.entries
++        for (mask in 0 until (1 shl sections.size)) {
++            val custom = sections.filterIndexed { index, _ -> mask and (1 shl index) != 0 }.toSet()
++            for (mode in NoirDashboardMode.entries) {
++                val state = NoirDashboard(mode, custom)
++                assertEquals(state, NoirDashboard.decode(state.encode()))
++                for (cmd in listOf(false, true)) for (tv in listOf(false, true)) for (critical in listOf(false, true)) {
++                    for (section in sections) {
++                        val available = when (section) {
++                            NoirDashboardSection.TEST, NoirDashboardSection.DOMAINS -> cmd
++                            NoirDashboardSection.DIAGNOSTICS -> tv
++                            else -> true
++                        }
++                        val required = (!cmd && section == NoirDashboardSection.EDITOR) ||
++                            (critical && section == NoirDashboardSection.SERVICE_DIAGNOSTICS)
++                        val expected = available && (required || mode == NoirDashboardMode.ADVANCED ||
++                            (mode == NoirDashboardMode.CUSTOM && section in custom))
++                        assertEquals("$mode $custom $cmd $tv $critical $section", expected, state.show(section, cmd, tv, critical))
++                    }
++                    // Projecting an error/device state never rewrites the user's choices.
++                    assertEquals(state, NoirDashboard.decode(state.encode()))
++                }
++            }
++        }
++    }
++
++    @Test fun resetDoesNotInheritHiddenSelection() {
++        val all = NoirDashboard(NoirDashboardMode.CUSTOM, NoirDashboardSection.entries.toSet())
++        assertTrue(all.show(NoirDashboardSection.CATALOG, true, true, false))
++        val reset = NoirDashboard()
++        assertFalse(reset.show(NoirDashboardSection.CATALOG, true, true, false))
++        assertTrue(reset.show(NoirDashboardSection.SERVICE_DIAGNOSTICS, true, true, true))
++        assertTrue(reset.show(NoirDashboardSection.EDITOR, false, false, false))
++    }
++}
+diff --git a/app/src/test/java/io/github/romanvht/byedpi/NoirStrategyCatalogSeq6ProductionFixtureTest.kt b/app/src/test/java/io/github/romanvht/byedpi/NoirStrategyCatalogSeq6ProductionFixtureTest.kt
+new file mode 100644
+index 0000000000000000000000000000000000000000..ed07dbcaea59203c1c2839f9a15d1fd6b2a9e080
+--- /dev/null
++++ b/app/src/test/java/io/github/romanvht/byedpi/NoirStrategyCatalogSeq6ProductionFixtureTest.kt
+@@ -0,0 +1,93 @@
++package io.github.romanvht.byedpi
++
++import com.google.gson.JsonParser
++import io.github.romanvht.byedpi.data.NoirStrategyCatalog
++import java.io.File
++import java.security.MessageDigest
++import java.util.Base64
++import org.junit.Assert.*
++import org.junit.Test
++
++/** Exact maintainer-signed data fixture; never packaged as an asset or used as a live URL. */
++class NoirStrategyCatalogSeq6ProductionFixtureTest {
++    private val pin = NoirStrategyCatalog.TRUSTED_SPKI
++    private fun fixture(name: String): ByteArray =
++        listOf("../qa/fixtures/$name", "qa/fixtures/$name").map(::File).first { it.isFile }.readBytes()
++    private fun sha(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
++    private fun envelope(bytes: ByteArray) = JsonParser.parseString(bytes.toString(Charsets.UTF_8)).asJsonObject
++    private fun payload(bytes: ByteArray) = Base64.getDecoder().decode(envelope(bytes).get("payload").asString)
++
++    @Test fun exactSignedPayloadOnlySequenceAndCompatibilityChanged() {
++        val old = fixture("strategy-catalog-seq5.json")
++        val next = fixture("strategy-catalog-seq6.json")
++        assertEquals("eb04d2b6ca2c09f46a046721c3e892c355504de190a49f99030ad01f57502ef5", sha(old))
++        assertEquals("d4acf1f3e7b1eec7836322ce5390e8567f9e7cae49eb5011892c8d002a270586", sha(next))
++        assertEquals("3e948bd0f8654a36354764c1d98e72e64eebdfb8cc3300cd3cde02bde3a60f8d", sha(payload(next)))
++        assertEquals("206c55adcb341440ac2de7272a3b0a5f8fbeb41e4783620bb779e5421f6f4908", sha(Base64.getDecoder().decode(pin)))
++        val previous = JsonParser.parseString(payload(old).toString(Charsets.UTF_8)).asJsonObject
++        val proposed = JsonParser.parseString(payload(next).toString(Charsets.UTF_8)).asJsonObject
++        assertEquals(5, previous.get("sequence").asInt)
++        assertEquals("1.3.9", previous.get("maxApp").asString)
++        assertEquals(6, proposed.get("sequence").asInt)
++        assertEquals("1.4.0", proposed.get("maxApp").asString)
++        previous.addProperty("sequence", 6); previous.addProperty("maxApp", "1.4.0")
++        assertEquals(previous, proposed)
++        assertEquals(32, proposed.getAsJsonArray("entries").size())
++    }
++
++    @Test fun productionParserAcceptsCompatibleVersionsAndExactSame32Commands() {
++        val old = fixture("strategy-catalog-seq5.json")
++        val next = fixture("strategy-catalog-seq6.json")
++        val previous = NoirStrategyCatalog.verify(old, pin, 4, "1.3.9")
++        val clients = listOf("1.3.3", "1.3.4", "1.3.5", "1.3.6", "1.3.7", "1.3.8", "1.3.9", "1.3.10", "1.4.0")
++        for (client in clients) {
++            for (floor in 0..5) {
++                val actual = NoirStrategyCatalog.verify(next, pin, floor, client)
++                assertEquals(6, actual.sequence)
++                assertEquals(32, actual.commands.size)
++                assertEquals(previous.commands, actual.commands)
++                assertArrayEquals(next, actual.envelope)
++            }
++        }
++        assertThrows(IllegalArgumentException::class.java) { NoirStrategyCatalog.verify(old, pin, 4, "1.4.0") }
++        for (client in listOf("1.3.2", "1.4.1", "2.0.0")) {
++            assertThrows(IllegalArgumentException::class.java) { NoirStrategyCatalog.verify(next, pin, 5, client) }
++        }
++    }
++
++    @Test fun tamperedPayloadEvenWithRehashedDigestAndBadSignatureRejected() {
++        val bytes = fixture("strategy-catalog-seq6.json")
++        val badSig = envelope(bytes)
++        val sig = Base64.getDecoder().decode(badSig.get("signature").asString)
++        sig[0] = (sig[0].toInt() xor 1).toByte()
++        badSig.addProperty("signature", Base64.getEncoder().encodeToString(sig))
++        assertThrows(IllegalArgumentException::class.java) { NoirStrategyCatalog.verify(badSig.toString().toByteArray(), pin, 5, "1.4.0") }
++        val badPayload = envelope(bytes)
++        val changed = payload(bytes).toString(Charsets.UTF_8).replace("\"maxApp\":\"1.4.0\"", "\"maxApp\":\"1.4.1\"").toByteArray()
++        assertFalse(changed.contentEquals(payload(bytes)))
++        badPayload.addProperty("payload", Base64.getEncoder().encodeToString(changed))
++        badPayload.addProperty("sha256", sha(changed))
++        assertThrows(IllegalArgumentException::class.java) { NoirStrategyCatalog.verify(badPayload.toString().toByteArray(), pin, 5, "1.4.0") }
++        val badDigest = envelope(bytes)
++        badDigest.addProperty("sha256", "0".repeat(64))
++        assertThrows(IllegalArgumentException::class.java) { NoirStrategyCatalog.verify(badDigest.toString().toByteArray(), pin, 5, "1.4.0") }
++    }
++
++    @Test fun savedMonotonicFloorCannotReplaySeqSixOrEarlierEvenAfterDisable() {
++        val bytes = fixture("strategy-catalog-seq6.json")
++        val actual = NoirStrategyCatalog.verify(bytes, pin, 5, "1.4.0")
++        for (enabled in listOf(true, false)) {
++            val state = NoirStrategyCatalog.parseSaved(NoirStrategyCatalog.encodeSaved(NoirStrategyCatalog.save(actual, enabled)), pin)
++            assertEquals(6, state.first.sequence); assertEquals(enabled, state.first.enabled)
++            assertEquals(actual.commands, state.second.commands)
++            assertArrayEquals(bytes, state.second.envelope)
++            assertThrows(IllegalArgumentException::class.java) { NoirStrategyCatalog.verify(bytes, pin, state.first.sequence, "1.4.0") }
++            for (prior in 3..5) {
++                assertThrows(IllegalArgumentException::class.java) {
++                    NoirStrategyCatalog.verify(fixture("strategy-catalog-seq$prior.json"), pin, state.first.sequence, "1.3.3")
++                }
++            }
++        }
++        assertThrows(IllegalArgumentException::class.java) { NoirStrategyCatalog.verify(bytes, pin, 7, "1.4.0") }
++    }
++}
+diff --git a/docs/NOIR_DASHBOARD_140_CANDIDATE_RU.md b/docs/NOIR_DASHBOARD_140_CANDIDATE_RU.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..6c12be9af6e578110cef1973aa3fcd37322968e9
+--- /dev/null
++++ b/docs/NOIR_DASHBOARD_140_CANDIDATE_RU.md
+@@ -0,0 +1,23 @@
++# Проект интерфейса KINQ NOIR 1.4.0 — Android / Android TV
++
++**Кандидат исходников, НЕ релиз.** Точная исходная база публичной 1.3.9: `375199a703e3c580997030f6125414c0e8604cbd` (tree `50d6f123dfcf398b4b7926611a53034225f3f068`). Не подключать к стабильным каналам обновления до проверки и согласованной версии обеих платформ. Номер версии в Gradle оставлен 139/1.3.9 в этом UI-патче: продвижение версии и проверка перехода 138→139 существующего тестового workflow будут отдельно синхронизированы на 1.3.9→1.4.0 при интеграции.
++
++## Что изменено
++
++- По умолчанию простой экран на телефоне/планшете и ТВ: состояние подключения, кнопка запуска/остановки, стратегия или редактор при выключенном командном режиме, настройки, обновление и «Ещё».
++- «Ещё → Настроить экран» доступен независимо от запущенного сетевого движка. Та же настройка в разделе «Общие» существующего экрана настроек и в меню основной страницы. Режимы: простой, расширенный (все доступные карточки), свой (пользователь выбирает необязательные карточки). Применение сохраняет выбор; отмена не вносит изменений. Сброс очищает только UI-ключ.
++- В «Ещё» остаются все доступные инструменты, включая скрытые карточки диагностики, каталог, Telegram, тесты (если командный режим разрешает), профиль, настройки и обновления. Скрытие карточки ничего не отключает и не отменяет прежние ограничения входа в настройки/редактор. При ошибке запуска или отказе VPN-разрешения возникает заметное сообщение и доступная диагностика, даже если пользователь её скрыл. Это не меняет его сохранённый выбор. Состояние ошибки локально для Activity, сохраняется при её восстановлении и очищается успешным запуском.
++- Выбор хранится отдельно в `noir_dashboard` / `layout_v1` (канонический ограниченный формат `1|simple|...`, `1|advanced|...`, `1|custom|...`). Не изменяет `noir_presentation.mode`, сетевые параметры, команду, историю, журнал действий, выбранные приложения. Некорректная или неизвестная схема возвращает простой режим, дубликаты/неизвестные ID не сохраняются.
++- TV-кнопки и программные строки диалога ≥56dp, видимость и связи D-pad пересчитываются при смене режима/доступности, потеря фокуса из-за скрытия элемента возвращает к «Ещё». Соседняя видимая карточка использует всю ширину строки. Строки RU/EN/KK/TR/VI имеют одинаковый набор новых ключей. Реальная пространственная навигация D-pad должна быть проверена на двух TV-эмуляторах; host-логика не доказывает её автоматически.
++
++## Проверки и следующий этап
++
++- `NoirDashboardTest`: 4 теста, 128 наборов карточек × 3 режима × 8 комбинаций платформы/командного режима/ошибки; 3072 проекции, 21504 проверки видимости, round-trip с ограничением известных ID и отдельный сброс. Независимая host-компиляция Kotlin 2.2.0/JUnit 4.13.2.
++- `NoirDashboardVisibilityTest` (инструментальный, только изолированный эмулятор): проверка реального Activity, обязательных/скрытых виджетов и focus-целей, сохранения при recreation, синтетической ошибки, доступа через Settings, неизменности общих и presentation предпочтений. Не запускает VPN/провайдерские тесты. **Нельзя считать пройденным, пока он не запущен.**
++- В `qa/android/ui_qa.py` добавлен black-box сценарий простой → свой (Telegram) → перезапуск → вход в скрытую диагностику через «Ещё» без сетевой проверки → сброс → расширенный. Затем запускаются существующие проверки 1.3.9, их утверждения не ослаблены. На TV используются только реальные нажатия D-pad. Нативный прогон требует 4 QA-эмулятора/API31/35/36 и согласованную версию 1.4.0.
++- Не переносились не прошедшие R3-эксперименты истории и сохранённых фильтров: прежняя ошибка из CI 52554165679 не объявлена исправленной. Отдельно выполнить усиленный диагностический harness R3 и исправить причину (не ослабляя строгие утверждения), если функция истории будет включаться в 1.4.0.
++- Полная сборка APK, подпись, реальные физические TV/телефон, маршрутизация и ISP не проверены этой host-проверкой. Публикация запрещена до полной матрицы UI/upgrade/soak и проверки постоянной подписи.
++
++## Завершение предварительного этапа и продвижение версии (2026-12-30)
++
++Точный R1 прошёл четыре эмулятора через CI 52725716281, только временный QA-ключ. Версия 1.4.0/140 и baseline 1.3.9/139 добавлены отдельным патчем, исходная база 7aeecc8d6dd2dd6512b49c7d9153358a1d8a3ed1. Новая матрица и реальная постоянная подпись ещё необходимы. Тест NoirDashboardVisibilityTest скомпилирован, но его отдельный инструментальный запуск не подтверждён; проверены black-box сценарии. Не публиковать до проверки точных артефактов и подписанного каталога совместимости.
+diff --git a/qa/android/build-qa-apks.sh b/qa/android/build-qa-apks.sh
+index 32a2f36e09e38c0f683253fa814ad8a9bb11b8c4..06af80581c5390f77d7d8f784f526982440baaa5 100755
+--- a/qa/android/build-qa-apks.sh
++++ b/qa/android/build-qa-apks.sh
+@@ -26,10 +26,10 @@ javac -source 8 -target 8 -classpath "$JAR" -d "$tmp/classes" qa/android/Probe.j
+ (cd "$out" && sha256sum noir-qa.apk probe-qa.apk > SHA256SUMS.txt)
+ 
+ if [[ ${NOIR_QA_RESIGN_BASELINE:-0} == 1 ]]; then
+-  # Download the exact original public 1.3.8 binary. Verify its official original digest
++  # Download the exact original public 1.3.9 binary. Verify its official original digest
+   # and production certificate before changing ONLY its APK signature for emulator upgrade QA.
+-  curl --proto '=https' --tlsv1.2 --fail --location --retry 3 'https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/download/v1.3.8/KINQ-NOIR-Mobile-1.3.8.apk' -o "$tmp/prior-original.apk"
+-  printf '%s  %s\n' 2420d76ff913ae5a53b995c2f4c4730a619cdc9b4bbcbf3d023c39e1112ce5b7 "$tmp/prior-original.apk" | sha256sum -c -
++  curl --proto '=https' --tlsv1.2 --fail --location --retry 3 'https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/download/v1.3.9/KINQ-NOIR-Mobile-1.3.9.apk' -o "$tmp/prior-original.apk"
++  printf '%s  %s\n' 7093029a8d0f6053428a4c5bbccc9167e2d567650249ccb299e031f6aad6fcf8 "$tmp/prior-original.apk" | sha256sum -c -
+   "$BT/apksigner" verify --verbose --print-certs "$tmp/prior-original.apk" > "$tmp/prior-orig-certs.txt"
+   grep -Fx 'Signer #1 certificate SHA-256 digest: 1fd2d60e12fb8a012483320d1e74e73dd096ed5e5ad6d0685ca68f68d0a39e17' "$tmp/prior-orig-certs.txt"
+   "$BT/apksigner" sign --ks "$tmp/qa.jks" --ks-pass pass:noirqastream --out "$out/noir-prior.apk" "$tmp/prior-original.apk"
+@@ -37,7 +37,7 @@ if [[ ${NOIR_QA_RESIGN_BASELINE:-0} == 1 ]]; then
+     "$BT/apksigner" verify --print-certs "$apk" | grep 'Signer #1 certificate SHA-256 digest:' > "$apk-cert.txt"
+   done
+   cmp "$out/noir-qa.apk-cert.txt" "$out/noir-prior.apk-cert.txt"
+-  "$BT/aapt" dump badging "$out/noir-prior.apk" | grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='138' versionName='1\.3\.8'"
++  "$BT/aapt" dump badging "$out/noir-prior.apk" | grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='139' versionName='1\.3\.9'"
+   # The APK payload must be unchanged except signing metadata (APK signing block lies outside ZIP entries).
+   python3 - "$tmp/prior-original.apk" "$out/noir-prior.apk" <<'PYAPK'
+ import sys, zipfile, hashlib
+@@ -46,8 +46,8 @@ def contents(path):
+     with zipfile.ZipFile(path) as a:
+         return {i.filename: hashlib.sha256(a.read(i.filename)).hexdigest() for i in a.infolist()
+                 if not i.filename.upper().startswith('META-INF/') and not i.is_dir()}
+-assert contents(sys.argv[1]) == contents(sys.argv[2]), 'Original 1.3.8 payload changed during signing'
+-print('Original 1.3.8 APK payload identical after temporary QA signing')
++assert contents(sys.argv[1]) == contents(sys.argv[2]), 'Original 1.3.9 payload changed during signing'
++print('Original 1.3.9 APK payload identical after temporary QA signing')
+ PYAPK
+   printf '%s\n' 'disposable-key-same-code-upgrade' > "$out/signing-mode.txt"
+   (cd "$out" && sha256sum noir-qa.apk noir-prior.apk probe-qa.apk > SHA256SUMS.txt)
+diff --git a/qa/android/get-signed-candidate.sh b/qa/android/get-signed-candidate.sh
+index a7a9bcd8ae7d58e628fcafa6ea0bda4bd73b155e..ebc22d77c12545497d9e74668edf33f7b2e777d9 100755
+--- a/qa/android/get-signed-candidate.sh
++++ b/qa/android/get-signed-candidate.sh
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env bash
+ set -euo pipefail
+-[[ ${CANDIDATE_TAG:?Required draft tag} =~ ^v1\.3\.9(-rc\.[1-9][0-9]*)?$ ]]
++[[ ${CANDIDATE_TAG:?Required draft tag} =~ ^v1\.4\.0(-rc\.[1-9][0-9]*)?$ ]]
+ [[ ${CANDIDATE_SHA:?Required SHA256} =~ ^[a-f0-9]{64}$ ]]
+ [[ $GITHUB_REPOSITORY == HellReiser-GIF/KINQ-NOIR-Mobile ]]
+ sdk="${ANDROID_SDK_ROOT:-${ANDROID_HOME:?Android SDK missing}}"
+@@ -11,20 +11,20 @@ if ! gh release view "$CANDIDATE_TAG" -R "$GITHUB_REPOSITORY" --json isDraft --j
+   exit 2
+ fi
+ tmp=$(mktemp -d); trap 'rm -rf -- "$tmp"' EXIT
+-gh release download "$CANDIDATE_TAG" -R "$GITHUB_REPOSITORY" --pattern 'KINQ-NOIR-Mobile-1.3.9.apk' --dir "$tmp"
+-printf '%s  %s\n' "$CANDIDATE_SHA" "$tmp/KINQ-NOIR-Mobile-1.3.9.apk" | sha256sum -c -
+-curl --proto '=https' --tlsv1.2 --fail --location --retry 3 'https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/download/v1.3.8/KINQ-NOIR-Mobile-1.3.8.apk' -o "$tmp/prior.apk"
+-printf '%s  %s\n' 2420d76ff913ae5a53b995c2f4c4730a619cdc9b4bbcbf3d023c39e1112ce5b7 "$tmp/prior.apk" | sha256sum -c -
+-# Verify v1.3.8 preservation and identical production signing identity. No credentials in this job.
++gh release download "$CANDIDATE_TAG" -R "$GITHUB_REPOSITORY" --pattern 'KINQ-NOIR-Mobile-1.4.0.apk' --dir "$tmp"
++printf '%s  %s\n' "$CANDIDATE_SHA" "$tmp/KINQ-NOIR-Mobile-1.4.0.apk" | sha256sum -c -
++curl --proto '=https' --tlsv1.2 --fail --location --retry 3 'https://github.com/HellReiser-GIF/KINQ-NOIR-Mobile/releases/download/v1.3.9/KINQ-NOIR-Mobile-1.3.9.apk' -o "$tmp/prior.apk"
++printf '%s  %s\n' 7093029a8d0f6053428a4c5bbccc9167e2d567650249ccb299e031f6aad6fcf8 "$tmp/prior.apk" | sha256sum -c -
++# Verify v1.3.9 preservation and identical production signing identity. No credentials in this job.
+ CERT='1fd2d60e12fb8a012483320d1e74e73dd096ed5e5ad6d0685ca68f68d0a39e17'
+-for apk in "$tmp/KINQ-NOIR-Mobile-1.3.9.apk" "$tmp/prior.apk"; do
++for apk in "$tmp/KINQ-NOIR-Mobile-1.4.0.apk" "$tmp/prior.apk"; do
+   "$BT/apksigner" verify --verbose --print-certs "$apk" > "$apk-cert.txt"
+   grep -Fx "Signer #1 certificate SHA-256 digest: $CERT" "$apk-cert.txt"
+ done
+-"$BT/aapt" dump badging "$tmp/prior.apk" | grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='138' versionName='1\.3\.8'"
+-"$BT/aapt" dump badging "$tmp/KINQ-NOIR-Mobile-1.3.9.apk" > qa-apks/noir-badging.txt
+-grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='139' versionName='1\.3\.9'" qa-apks/noir-badging.txt
+-mv "$tmp/KINQ-NOIR-Mobile-1.3.9.apk" qa-apks/noir-qa.apk
++"$BT/aapt" dump badging "$tmp/prior.apk" | grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='139' versionName='1\.3\.9'"
++"$BT/aapt" dump badging "$tmp/KINQ-NOIR-Mobile-1.4.0.apk" > qa-apks/noir-badging.txt
++grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='140' versionName='1\.4\.0'" qa-apks/noir-badging.txt
++mv "$tmp/KINQ-NOIR-Mobile-1.4.0.apk" qa-apks/noir-qa.apk
+ mv "$tmp/prior.apk" qa-apks/noir-prior.apk
+ printf '%s\n' 'exact-production-signed-draft-upgrade' > qa-apks/signing-mode.txt
+ (cd qa-apks && sha256sum noir-qa.apk noir-prior.apk probe-qa.apk > SHA256SUMS.txt)
+diff --git a/qa/android/run-emulator.sh b/qa/android/run-emulator.sh
+index 410f4b46548c738d8e634231a10d63262176226b..1b1c5f7a875d803ffdb45062bf5c8c016f7a4653 100755
+--- a/qa/android/run-emulator.sh
++++ b/qa/android/run-emulator.sh
+@@ -119,3 +119,32 @@ adb install qa-apks/probe-qa.apk
+ adb shell pm grant com.kinq.noir.mobile android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+ adb logcat -c
+ python3 qa/android/ui_qa.py --form "$NOIR_QA_FORM" --seconds "${NOIR_QA_SOAK_SECONDS:-900}" --suite "${NOIR_QA_SUITE:-full}" --out qa-results
++
++# Additional independent debug dashboard instrumentation, strictly on the isolated GitHub
++# QA emulator. The complete release APK upgrade/UI/900s soak above must pass first; retain
++# its final state before uninstalling only the disposable emulator app for this separation.
++if [[ ${NOIR_QA_DASHBOARD_INSTRUMENTATION:-0} == 1 ]]; then
++  [[ ${GITHUB_ACTIONS:-false} == true && $ANDROID_SERIAL == emulator-5554 ]] || infra_fail 'Instrumentation is CI-only'
++  [[ $(adb shell getprop ro.kernel.qemu | tr -d '\r') == 1 ]] || infra_fail 'Instrumentation requires a verified Android emulator'
++  mkdir -p qa-results/release-before-debug-instrumentation
++  adb shell dumpsys package com.kinq.noir.mobile > qa-results/release-before-debug-instrumentation/package.txt
++  adb shell dumpsys connectivity > qa-results/release-before-debug-instrumentation/connectivity.txt
++  adb shell dumpsys activity services com.kinq.noir.mobile > qa-results/release-before-debug-instrumentation/services.txt
++  adb logcat -d -b all -v threadtime > qa-results/release-before-debug-instrumentation/logcat.txt
++  debug_apk=$(find app/build/outputs/apk/debug -name '*universal*debug.apk' -type f -print -quit)
++  test_apk=$(find app/build/outputs/apk/androidTest/debug -name '*debug-androidTest.apk' -type f -print -quit)
++  [[ -f $debug_apk && -f $test_apk ]] || infra_fail 'Debug and instrumentation APKs unavailable'
++  BT="$sdk/build-tools/35.0.0"
++  "$BT/aapt" dump badging "$debug_apk" | grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='140' versionName='1\.4\.0'"
++  "$BT/aapt" dump badging "$test_apk" | grep -E "package: name='com\.kinq\.noir\.mobile\.test'"
++  printf '%s\n' 'Independent debug APK/test pair; release UI qualification already completed.'
++  adb shell am force-stop com.kinq.noir.mobile
++  adb uninstall com.kinq.noir.mobile
++  adb install -t "$debug_apk"
++  adb install -t "$test_apk"
++  adb logcat -c
++  adb shell am instrument -w -r -e class io.github.romanvht.byedpi.NoirDashboardVisibilityTest com.kinq.noir.mobile.test/androidx.test.runner.AndroidJUnitRunner | tee qa-results/dashboard-debug-instrumentation.txt
++  grep -E '^OK \(2 tests\)[[:space:]]*$' qa-results/dashboard-debug-instrumentation.txt
++  ! grep -E 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED' qa-results/dashboard-debug-instrumentation.txt
++  echo 'Independent debug dashboard instrumentation: two tests PASS (legacy test classes compiled only).'
++fi
+diff --git a/qa/android/ui_qa.py b/qa/android/ui_qa.py
+index 0b7720fb2636b6633186d11c879fe54394758908..a58599efae2aba2a77c2d1b2b9e4655aaed1afaf 100644
+--- a/qa/android/ui_qa.py
++++ b/qa/android/ui_qa.py
+@@ -326,6 +326,52 @@ class QA:
+             with contextlib.suppress(Exception):self.back_main()
+     def screen(self,button,content,label):
+         self.back_main(); self.click(id_is(button),label);t=self.wait(id_is(content),desc=label)[0];self.capture(label,t);self.back_main()
++    def dashboard_settings(self):
++        self.back_main()
++        self.click(id_is('noir_more_button'),'dashboard More',steps=52)
++        t=self.wait(text_is('Customize dashboard','Настроить экран'),desc='dashboard More routes')[0]
++        self.capture('dashboard-more-menu',t)
++        self.click(text_is('Customize dashboard','Настроить экран'),'dashboard customization',steps=40)
++        return self.wait(id_is('noir_dashboard_mode_simple'),desc='dashboard customization mode')[0]
++    def dashboard_layout(self):
++        # Actual candidate, not the old stable APK used as upgrade baseline. TV uses only D-pad.
++        self.back_main()
++        self.click(id_is('noir_more_button'),'mandatory More access',steps=52,activate=False) if self.tv else self.wait(id_is('status_button_card'),desc='status remains')
++        t=self.dashboard_settings()
++        assert t.find(id_is('noir_dashboard_mode_simple')).get('checked')=='true', 'Default must be simple'
++        self.capture('dashboard-simple',t)
++        self.click(id_is('noir_dashboard_mode_custom'),'custom dashboard mode',steps=52)
++        self.click(id_is('noir_dashboard_opt_telegram'),'show Telegram card',steps=52)
++        self.click(id_is('button1'),'apply dashboard',steps=52)
++        self.force_restart();self.assert_form()
++        t=self.dashboard_settings()
++        assert t.find(id_is('noir_dashboard_mode_custom')).get('checked')=='true', 'Custom mode must survive restart'
++        if self.tv:self.click(id_is('noir_dashboard_opt_telegram'),'focus persisted Telegram option',steps=52,activate=False)
++        else:
++            # Option may be below the scroll viewport; find it by scrolling, not tapping arbitrary rows.
++            for i in range(10):
++                t=self.tree()
++                if t.find(id_is('noir_dashboard_opt_telegram')) is not None:break
++                w,h=self.size();shell('input','swipe',w//2,int(h*.75),w//2,int(h*.35),380)
++        t=self.tree();n=t.find(id_is('noir_dashboard_opt_telegram'))
++        assert n is not None and n.get('checked')=='true', 'Custom selected card must survive restart'
++        self.capture('dashboard-custom-persisted',t);key('back')
++        self.screen('telegram_proxy_button','telegram_scan','dashboard-custom-telegram')
++        # Hidden tools remain accessible, not disabled. Open without requesting actual provider traffic.
++        self.click(id_is('noir_more_button'),'More hidden service diagnostics',steps=52)
++        self.click(text_is('YouTube and Discord diagnostics','Диагностика YouTube и Discord'),'hidden diagnostics route',steps=52)
++        self.wait(id_is('noirServiceYouTube'),desc='hidden diagnostics screen');self.capture('dashboard-hidden-diagnostics');self.back_main()
++        self.dashboard_settings();self.click(id_is('button3'),'reset dashboard presentation only',steps=52)
++        self.force_restart();t=self.dashboard_settings()
++        assert t.find(id_is('noir_dashboard_mode_simple')).get('checked')=='true', 'Reset must persist default simple'
++        self.capture('dashboard-reset-simple',t)
++        # Exercise every existing detailed test in the explicit Advanced mode; do not make
++        # old controls inaccessible or remove existing D-pad/diagnostic assertions.
++        self.click(id_is('noir_dashboard_mode_advanced'),'advanced dashboard',steps=52)
++        self.click(id_is('button1'),'apply advanced dashboard',steps=52)
++        self.force_restart();t=self.dashboard_settings()
++        assert t.find(id_is('noir_dashboard_mode_advanced')).get('checked')=='true', 'Advanced must persist'
++        key('back');self.back_main();self.capture('dashboard-advanced')
+     def about(self):
+         self.click(id_is('noir_about'),'about logo'); t=self.wait(id_is('button1'),desc='about dialog')[0];self.capture('about-dialog',t);self.click(id_is('button1'),'about OK');self.back_main()
+     def diagnostics(self):
+@@ -553,7 +599,7 @@ class QA:
+         baseline_theme=None
+         if file:
+             info=shell('dumpsys','package',PKG)
+-            assert 'versionCode=138' in info and 'versionName=1.3.8' in info, 'Expected installed stable 1.3.8 upgrade baseline'
++            assert 'versionCode=139' in info and 'versionName=1.3.9' in info, 'Expected installed stable 1.3.9 upgrade baseline'
+         # Theme is a separate QA assertion. A failure is preserved but must not prevent
+         # upgrading and testing the rest of the app when it remains usable.
+         try: baseline_theme=self.settings_theme(make_light=True)
+@@ -575,11 +621,11 @@ class QA:
+         # remaining screens on the old version if candidate installation or presentation fails.
+         self.force_restart();shell('am','force-stop',PKG)
+         raw=adb('install','-r',file,timeout=80);assert 'Success' in raw,raw
+-        info=shell('dumpsys','package',PKG);assert 'versionCode=139' in info and 'versionName=1.3.9' in info,'Installed app does not match signed candidate'
++        info=shell('dumpsys','package',PKG);assert 'versionCode=140' in info and 'versionName=1.4.0' in info,'Installed app does not match signed candidate'
+         self.launch();self.wait(id_is('status_button_card'),desc='candidate main after upgrade');self.assert_form()
+         t=self.tree();assert t.find(text_is('Choose your interface','Выберите интерфейс')) is None
+-        assert t.find(text_is('ANDROID TV / 1.3.9' if self.tv else 'MOBILE / 1.3.9')) is not None, 'Dashboard version does not match APK version'
+-        self.capture('candidate-upgrade-main',t);self.note('1.3.8-to-1.3.9-upgrade',version='139 / 1.3.9',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
++        assert t.find(text_is('ANDROID TV / 1.4.0' if self.tv else 'MOBILE / 1.4.0')) is not None, 'Dashboard version does not match APK version'
++        self.capture('candidate-upgrade-main',t);self.note('1.3.9-to-1.4.0-upgrade',version='140 / 1.4.0',signing_mode=os.getenv('NOIR_QA_SIGNING_MODE','unknown'))
+         if baseline_theme is not None:
+             self.run_step('theme-upgrade-persistence',lambda:self.settings_theme(check_only=True,expected_values=(baseline_theme,)))
+         else:self.note('theme-upgrade-persistence','fail',details='No reliable baseline theme value was observable')
+@@ -590,9 +636,10 @@ class QA:
+         # Targeted troubleshooting is not evidence of full candidate qualification.
+         if file:
+             shell('am','force-stop',PKG);raw=adb('install','-r',file,timeout=80);assert 'Success' in raw,raw
+-        info=shell('dumpsys','package',PKG);assert 'versionCode=139' in info and 'versionName=1.3.9' in info
++        info=shell('dumpsys','package',PKG);assert 'versionCode=140' in info and 'versionName=1.4.0' in info
+         self.launch();self.wait(id_is('status_button_card'),desc='candidate main for targeted checks');self.assert_form();self.capture('targeted-candidate-main')
+-        self.note('targeted-candidate-identity',version='139 / 1.3.9')
++        self.note('targeted-candidate-identity',version='140 / 1.4.0')
++        self.run_step('dashboard-layout',self.dashboard_layout,critical=True)
+         if self.tv:
+             self.run_step('domain-lists',self.domain_list_dialog)
+             # Reproduce prior focus state after coming back from the Telegram screen.
+@@ -601,7 +648,7 @@ class QA:
+         else:self.run_step('updater',self.update_check)
+         self.run_step('service-diagnostics',self.service_diagnostics)
+         self.run_step('strategy-catalog',self.strategy_catalog)
+-        self.note('targeted-regression-only','warning',details='No VPN soak repeated; this run establishes only listed regression checks. Full 1.3.9 qualification is required.')
++        self.note('targeted-regression-only','warning',details='No VPN soak repeated; this run establishes only listed regression checks. Full 1.4.0 qualification is required.')
+     def crashes(self):
+         logs=adb('logcat','-d','-b','all','-v','threadtime',timeout=25);(self.out/'logcat-app-session.txt').write_text(logs)
+         bad=[];lines=logs.splitlines()
+@@ -617,6 +664,7 @@ class QA:
+             if self.suite=='targeted-retry':self.targeted_retry()
+             else:
+                 self.run_step('settings-and-upgrade',self.upgrade,critical=True)
++                self.run_step('dashboard-layout',self.dashboard_layout,critical=True)
+                 self.run_step('about',self.about)
+                 self.run_step('profile-editor',lambda:self.screen('editor_button','btn_clear','profile-editor'))
+                 self.run_step('profile-picker',self.profile_picker)
+diff --git a/qa/fixtures/strategy-catalog-seq6.json b/qa/fixtures/strategy-catalog-seq6.json
+new file mode 100644
+index 0000000000000000000000000000000000000000..9c2f7e7786d9853eb99590492b73438bfadf40d9
+--- /dev/null
++++ b/qa/fixtures/strategy-catalog-seq6.json
+@@ -0,0 +1 @@
++{"payload":"eyJzY2hlbWEiOjEsInNlcXVlbmNlIjo2LCJwbGF0Zm9ybSI6ImFuZHJvaWQiLCJlbmdpbmUiOiIxNy4zLjAiLCJtaW5BcHAiOiIxLjMuMyIsIm1heEFwcCI6IjEuNC4wIiwiZW50cmllcyI6W3siZmFtaWx5Ijoic3BsaXQiLCJwb3NpdGlvbiI6MiwiYW5jaG9yIjoiYnl0ZXMifSx7ImZhbWlseSI6InNwbGl0IiwicG9zaXRpb24iOjIsImFuY2hvciI6InNuaSJ9LHsiZmFtaWx5IjoiZGlzb3JkZXIiLCJwb3NpdGlvbiI6MiwiYW5jaG9yIjoiYnl0ZXMifSx7ImZhbWlseSI6ImRpc29yZGVyIiwicG9zaXRpb24iOjIsImFuY2hvciI6InNuaSJ9LHsiZmFtaWx5IjoidGxzLXJlY29yZCIsInBvc2l0aW9uIjoyLCJhbmNob3IiOiJieXRlcyJ9LHsiZmFtaWx5IjoidGxzLXJlY29yZCIsInBvc2l0aW9uIjoyLCJhbmNob3IiOiJzbmkifSx7ImZhbWlseSI6InNwbGl0IiwicG9zaXRpb24iOjMsImFuY2hvciI6ImJ5dGVzIn0seyJmYW1pbHkiOiJzcGxpdCIsInBvc2l0aW9uIjozLCJhbmNob3IiOiJzbmkifSx7ImZhbWlseSI6ImRpc29yZGVyIiwicG9zaXRpb24iOjMsImFuY2hvciI6ImJ5dGVzIn0seyJmYW1pbHkiOiJkaXNvcmRlciIsInBvc2l0aW9uIjo0LCJhbmNob3IiOiJzbmkifSx7ImZhbWlseSI6InRscy1yZWNvcmQiLCJwb3NpdGlvbiI6MywiYW5jaG9yIjoiYnl0ZXMifSx7ImZhbWlseSI6InRscy1yZWNvcmQiLCJwb3NpdGlvbiI6MywiYW5jaG9yIjoic25pIn0seyJmYW1pbHkiOiJzcGxpdCIsInBvc2l0aW9uIjo0LCJhbmNob3IiOiJieXRlcyJ9LHsiZmFtaWx5Ijoic3BsaXQiLCJwb3NpdGlvbiI6NCwiYW5jaG9yIjoic25pIn0seyJmYW1pbHkiOiJkaXNvcmRlciIsInBvc2l0aW9uIjo0LCJhbmNob3IiOiJieXRlcyJ9LHsiZmFtaWx5IjoiZGlzb3JkZXIiLCJwb3NpdGlvbiI6NSwiYW5jaG9yIjoic25pIn0seyJmYW1pbHkiOiJ0bHMtcmVjb3JkIiwicG9zaXRpb24iOjQsImFuY2hvciI6ImJ5dGVzIn0seyJmYW1pbHkiOiJ0bHMtcmVjb3JkIiwicG9zaXRpb24iOjQsImFuY2hvciI6InNuaSJ9LHsiZmFtaWx5Ijoic3BsaXQiLCJwb3NpdGlvbiI6NSwiYW5jaG9yIjoiYnl0ZXMifSx7ImZhbWlseSI6InNwbGl0IiwicG9zaXRpb24iOjUsImFuY2hvciI6InNuaSJ9LHsiZmFtaWx5IjoiZGlzb3JkZXIiLCJwb3NpdGlvbiI6NSwiYW5jaG9yIjoiYnl0ZXMifSx7ImZhbWlseSI6ImRpc29yZGVyIiwicG9zaXRpb24iOjYsImFuY2hvciI6InNuaSJ9LHsiZmFtaWx5IjoidGxzLXJlY29yZCIsInBvc2l0aW9uIjo1LCJhbmNob3IiOiJieXRlcyJ9LHsiZmFtaWx5IjoidGxzLXJlY29yZCIsInBvc2l0aW9uIjo2LCJhbmNob3IiOiJzbmkifSx7ImZhbWlseSI6InNwbGl0IiwicG9zaXRpb24iOjYsImFuY2hvciI6ImJ5dGVzIn0seyJmYW1pbHkiOiJzcGxpdCIsInBvc2l0aW9uIjo2LCJhbmNob3IiOiJzbmkifSx7ImZhbWlseSI6ImRpc29yZGVyIiwicG9zaXRpb24iOjYsImFuY2hvciI6ImJ5dGVzIn0seyJmYW1pbHkiOiJkaXNvcmRlciIsInBvc2l0aW9uIjo3LCJhbmNob3IiOiJzbmkifSx7ImZhbWlseSI6InRscy1yZWNvcmQiLCJwb3NpdGlvbiI6NiwiYW5jaG9yIjoiYnl0ZXMifSx7ImZhbWlseSI6InRscy1yZWNvcmQiLCJwb3NpdGlvbiI6NywiYW5jaG9yIjoic25pIn0seyJmYW1pbHkiOiJzcGxpdCIsInBvc2l0aW9uIjo3LCJhbmNob3IiOiJieXRlcyJ9LHsiZmFtaWx5Ijoic3BsaXQiLCJwb3NpdGlvbiI6NywiYW5jaG9yIjoic25pIn1dfQ==","sha256":"3e948bd0f8654a36354764c1d98e72e64eebdfb8cc3300cd3cde02bde3a60f8d","signature":"JAs0qzlpXJxLpEYq+Arck/h3b+eN3UHO7OhOqPdRqlc4Stg5QH2nKj5ioJ+yhtE2qZRQwsbi+CgbwlPPjgCVHtKaQErbbHBaDv9ZuDKVQwqC3tVrQOy+88RfuuRdy7bMY8RvD57OL4gxVNhX8vYky8k0pMQSUS3zIJNLjNpadVcH5pP+MPjTl8BQuln03R9nMFUCUb3Ozk5tyrb2SkG7czhmHgpnUEP2a01sq5jr/Zq05XZv7oEbihM3Ia9FHxQZrF98pTSTHilYoBdEo99wPZTdQC9GDUl8jrhnccY0Ei9jzLUoACFuudx7MsNKQ0F20eVJawwvJBmlVu+vjJVoqw2WbF1IZUNtUIC+w7MAti2P2ZdduVkxY8Gkr/+UYmtmgrZkmyGeFJgI9GDedR+2HQh4p9O9FA9k3osNFtj6CCPYJbV0r+okGW5cnHjcGk7L+e5EpoPinaXNGW8ArDat9coJg9vQNaZiPekyxCx7yWtxq61WfFzaxtbxJkSN18S1XU8c/c3Xd6Oqgl1PMr04+e5ZhkaSyl7SWgwjNJhyiT/wWWWD1F7kYcrDbl8OWGkXmJHmm4Ne1O4zLPH/JXjJt3KA9Fnd/idDu3tSc/HgrRc30j2SF9hnqJh/b+vYYGM66FrN2pZoJb5u3MyHG6e2koDbDfUUepy30zWpv9a9Nms="}
