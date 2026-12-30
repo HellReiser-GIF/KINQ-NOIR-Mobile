@@ -1,0 +1,12 @@
+<resources>
+    <string name="noir_dashboard_more">Thêm</string>
+    <string name="noir_dashboard_customize">Tùy chỉnh màn hình chính</string>
+    <string name="noir_dashboard_simple">Đơn giản</string>
+    <string name="noir_dashboard_advanced">Nâng cao</string>
+    <string name="noir_dashboard_custom">Tùy chỉnh</string>
+    <string name="noir_dashboard_reset">Đặt lại bố cục</string>
+    <string name="noir_dashboard_hint">Ẩn thẻ không tắt tính năng. Tất cả công cụ khả dụng nằm trong mục Thêm. Trạng thái, cài đặt và cập nhật luôn hiển thị.</string>
+    <string name="noir_dashboard_tv_diagnostics">Chẩn đoán (thẻ Android TV)</string>
+    <string name="noir_dashboard_save_error">Không thể lưu bố cục màn hình chính.</string>
+    <string name="noir_dashboard_problem">Kết nối thất bại. Mở chẩn đoán dịch vụ.</string>
+</resources>
