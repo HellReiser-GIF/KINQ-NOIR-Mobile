@@ -44,6 +44,12 @@ class MainSettingsFragment : PreferenceFragmentCompat() {
                 true
             }
 
+        findPreferenceNotNull<Preference>("noir_dashboard_customize")
+            .setOnPreferenceClickListener {
+                NoirDashboardUi.show(requireActivity())
+                true
+            }
+
         findPreferenceNotNull<Preference>("proxy_test")
             .setOnPreferenceClickListener {
                 val intent = Intent(context, TestActivity::class.java)
