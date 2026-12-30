@@ -119,3 +119,32 @@ adb install qa-apks/probe-qa.apk
 adb shell pm grant com.kinq.noir.mobile android.permission.POST_NOTIFICATIONS 2>/dev/null || true
 adb logcat -c
 python3 qa/android/ui_qa.py --form "$NOIR_QA_FORM" --seconds "${NOIR_QA_SOAK_SECONDS:-900}" --suite "${NOIR_QA_SUITE:-full}" --out qa-results
+
+# Additional independent debug dashboard instrumentation, strictly on the isolated GitHub
+# QA emulator. The complete release APK upgrade/UI/900s soak above must pass first; retain
+# its final state before uninstalling only the disposable emulator app for this separation.
+if [[ ${NOIR_QA_DASHBOARD_INSTRUMENTATION:-0} == 1 ]]; then
+  [[ ${GITHUB_ACTIONS:-false} == true && $ANDROID_SERIAL == emulator-5554 ]] || infra_fail 'Instrumentation is CI-only'
+  [[ $(adb shell getprop ro.kernel.qemu | tr -d '\r') == 1 ]] || infra_fail 'Instrumentation requires a verified Android emulator'
+  mkdir -p qa-results/release-before-debug-instrumentation
+  adb shell dumpsys package com.kinq.noir.mobile > qa-results/release-before-debug-instrumentation/package.txt
+  adb shell dumpsys connectivity > qa-results/release-before-debug-instrumentation/connectivity.txt
+  adb shell dumpsys activity services com.kinq.noir.mobile > qa-results/release-before-debug-instrumentation/services.txt
+  adb logcat -d -b all -v threadtime > qa-results/release-before-debug-instrumentation/logcat.txt
+  debug_apk=$(find app/build/outputs/apk/debug -name '*universal*debug.apk' -type f -print -quit)
+  test_apk=$(find app/build/outputs/apk/androidTest/debug -name '*debug-androidTest.apk' -type f -print -quit)
+  [[ -f $debug_apk && -f $test_apk ]] || infra_fail 'Debug and instrumentation APKs unavailable'
+  BT="$sdk/build-tools/35.0.0"
+  "$BT/aapt" dump badging "$debug_apk" | grep -E "package: name='com\.kinq\.noir\.mobile' versionCode='140' versionName='1\.4\.0'"
+  "$BT/aapt" dump badging "$test_apk" | grep -E "package: name='com\.kinq\.noir\.mobile\.test'"
+  printf '%s\n' 'Independent debug APK/test pair; release UI qualification already completed.'
+  adb shell am force-stop com.kinq.noir.mobile
+  adb uninstall com.kinq.noir.mobile
+  adb install -t "$debug_apk"
+  adb install -t "$test_apk"
+  adb logcat -c
+  adb shell am instrument -w -r -e class io.github.romanvht.byedpi.NoirDashboardVisibilityTest com.kinq.noir.mobile.test/androidx.test.runner.AndroidJUnitRunner | tee qa-results/dashboard-debug-instrumentation.txt
+  grep -E '^OK \(2 tests\)[[:space:]]*$' qa-results/dashboard-debug-instrumentation.txt
+  ! grep -E 'FAILURES!!!|INSTRUMENTATION_FAILED|INSTRUMENTATION_ABORTED' qa-results/dashboard-debug-instrumentation.txt
+  echo 'Independent debug dashboard instrumentation: two tests PASS (legacy test classes compiled only).'
+fi
