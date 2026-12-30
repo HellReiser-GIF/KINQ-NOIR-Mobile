@@ -1,0 +1,12 @@
+<resources>
+    <string name="noir_dashboard_more">Ещё</string>
+    <string name="noir_dashboard_customize">Настроить экран</string>
+    <string name="noir_dashboard_simple">Простой</string>
+    <string name="noir_dashboard_advanced">Расширенный</string>
+    <string name="noir_dashboard_custom">Свой</string>
+    <string name="noir_dashboard_reset">Сбросить интерфейс</string>
+    <string name="noir_dashboard_hint">Скрытие карточек не отключает функции. Все доступные инструменты находятся в «Ещё». Статус, настройки и обновления всегда видны.</string>
+    <string name="noir_dashboard_tv_diagnostics">Диагностика (карточка Android TV)</string>
+    <string name="noir_dashboard_save_error">Не удалось сохранить вид экрана.</string>
+    <string name="noir_dashboard_problem">Ошибка подключения. Откройте диагностику сервисов.</string>
+</resources>

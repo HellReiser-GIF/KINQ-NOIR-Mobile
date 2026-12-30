@@ -25,6 +25,12 @@
             android:summary="%s"
             android:defaultValue="dark" />
 
+        <Preference
+            android:key="noir_dashboard_customize"
+            android:icon="@drawable/ic_palette"
+            android:title="@string/noir_dashboard_customize"
+            android:persistent="false" />
+
         <ListPreference
             android:key="byedpi_mode"
             android:icon="@drawable/ic_vpn_key"

@@ -1,0 +1,12 @@
+<resources>
+    <item type="id" name="noir_dashboard_mode_simple"/>
+    <item type="id" name="noir_dashboard_mode_advanced"/>
+    <item type="id" name="noir_dashboard_mode_custom"/>
+    <item type="id" name="noir_dashboard_opt_editor"/>
+    <item type="id" name="noir_dashboard_opt_test"/>
+    <item type="id" name="noir_dashboard_opt_domains"/>
+    <item type="id" name="noir_dashboard_opt_telegram"/>
+    <item type="id" name="noir_dashboard_opt_service_diagnostics"/>
+    <item type="id" name="noir_dashboard_opt_catalog"/>
+    <item type="id" name="noir_dashboard_opt_diagnostics"/>
+</resources>

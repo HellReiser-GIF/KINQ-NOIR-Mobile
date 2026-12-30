@@ -1,0 +1,12 @@
+<resources>
+    <string name="noir_dashboard_more">Тағы</string>
+    <string name="noir_dashboard_customize">Басты экранды баптау</string>
+    <string name="noir_dashboard_simple">Қарапайым</string>
+    <string name="noir_dashboard_advanced">Кеңейтілген</string>
+    <string name="noir_dashboard_custom">Өз таңдауыңыз</string>
+    <string name="noir_dashboard_reset">Интерфейсті қалпына келтіру</string>
+    <string name="noir_dashboard_hint">Карточкаларды жасыру функцияларды өшірмейді. Барлық қолжетімді құралдар «Тағы» мәзірінде. Күй, баптаулар және жаңартулар әрдайым көрінеді.</string>
+    <string name="noir_dashboard_tv_diagnostics">Диагностика (Android TV карточкасы)</string>
+    <string name="noir_dashboard_save_error">Басты экран көрінісі сақталмады.</string>
+    <string name="noir_dashboard_problem">Қосылым сәтсіз аяқталды. Сервис диагностикасын ашыңыз.</string>
+</resources>

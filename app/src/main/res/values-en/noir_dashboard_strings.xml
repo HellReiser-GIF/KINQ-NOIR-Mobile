@@ -1,0 +1,12 @@
+<resources>
+    <string name="noir_dashboard_more">More</string>
+    <string name="noir_dashboard_customize">Customize dashboard</string>
+    <string name="noir_dashboard_simple">Simple</string>
+    <string name="noir_dashboard_advanced">Advanced</string>
+    <string name="noir_dashboard_custom">Custom</string>
+    <string name="noir_dashboard_reset">Reset layout</string>
+    <string name="noir_dashboard_hint">Hiding cards does not disable features. Find all available tools in More. Status, settings and updates always remain visible.</string>
+    <string name="noir_dashboard_tv_diagnostics">Diagnostics (Android TV card)</string>
+    <string name="noir_dashboard_save_error">Could not save dashboard layout.</string>
+    <string name="noir_dashboard_problem">Connection failed. Open service diagnostics.</string>
+</resources>

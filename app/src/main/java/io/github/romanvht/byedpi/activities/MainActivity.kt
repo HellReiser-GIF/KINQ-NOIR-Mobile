@@ -19,6 +19,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
 import android.widget.ListView
+import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
@@ -44,12 +45,16 @@ import kotlin.system.exitProcess
 class MainActivity : BaseActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var historyUtils: HistoryUtils
+    private var dashboard = NoirDashboard()
+    private var connectionProblem = false
+    private var televisionLayout = false
     private val presentationPrefs get() = getSharedPreferences("noir_presentation", MODE_PRIVATE)
     private val deviceIsTv: Boolean get() = (getSystemService(Context.UI_MODE_SERVICE) as UiModeManager).currentModeType == Configuration.UI_MODE_TYPE_TELEVISION || packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
     private val chosenPresentation get() = NoirPresentation.stored(presentationPrefs.getString("mode", null))
 
     companion object {
         private val TAG: String = MainActivity::class.java.simpleName
+        private const val CONNECT_PROBLEM_STATE = "noir_dashboard_connection_problem"
         private const val BATTERY_OPTIMIZATION_REQUESTED = "battery_optimization_requested"
 
         private fun collectLogs(): String? {
@@ -70,6 +75,7 @@ class MainActivity : BaseActivity() {
             if (it.resultCode == RESULT_OK) {
                 ServiceManager.start(this, Mode.VPN)
             } else {
+                connectionProblem = true
                 Toast.makeText(this, R.string.vpn_permission_denied, Toast.LENGTH_SHORT).show()
                 updateStatus()
             }
@@ -133,10 +139,14 @@ class MainActivity : BaseActivity() {
             }
 
             when (val action = intent.action) {
-                STARTED_BROADCAST,
+                STARTED_BROADCAST -> {
+                    connectionProblem = false
+                    updateStatus()
+                }
                 STOPPED_BROADCAST -> updateStatus()
 
                 FAILED_BROADCAST -> {
+                    connectionProblem = true
                     Toast.makeText(
                         context,
                         getString(R.string.failed_to_start, sender.name),
@@ -159,6 +169,9 @@ class MainActivity : BaseActivity() {
             val desired = if (presentation == NoirPresentation.TV) ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
             if (requestedOrientation != desired) requestedOrientation = desired
         }
+        televisionLayout = presentation == NoirPresentation.TV
+        dashboard = NoirDashboardUi.read(this)
+        connectionProblem = savedInstanceState?.getBoolean(CONNECT_PROBLEM_STATE) == true
         val layout = if (presentation == NoirPresentation.TV) R.layout.activity_main_tv else R.layout.activity_main_phone
         binding = ActivityMainBinding.bind(layoutInflater.inflate(layout, null))
         setContentView(binding.root)
@@ -210,33 +223,9 @@ class MainActivity : BaseActivity() {
             }
         }
 
-        binding.settingsButton.setOnClickListener {
-            if (TestService.isRunning) {
-                Toast.makeText(this, R.string.test_unavailable, Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            if (appStatus.first == AppStatus.Running) {
-                Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            val intent = Intent(this, SettingsActivity::class.java)
-            startActivity(intent)
-        }
-
-        binding.editorButton.setOnClickListener {
-            val useCmdSettings = getPreferences().getCmdEnable()
-
-            if (!useCmdSettings && appStatus.first == AppStatus.Running) {
-                Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_SHORT).show()
-                return@setOnClickListener
-            }
-
-            val intent = Intent(this, SettingsActivity::class.java)
-            intent.putExtra("open_fragment", if (useCmdSettings) "cmd" else "ui")
-            startActivity(intent)
-        }
+        binding.settingsButton.setOnClickListener { openSettings() }
+        binding.editorButton.setOnClickListener { openEditor() }
+        findViewById<View>(R.id.noir_more_button).setOnClickListener { showDashboardMore() }
 
         findViewById<View>(R.id.noir_update_button).setOnClickListener {
             startActivity(Intent(this, NoirUpdateActivity::class.java))
@@ -264,11 +253,7 @@ class MainActivity : BaseActivity() {
             startActivity(Intent(this, TestActivity::class.java))
         }
 
-        binding.domainListsButton.setOnClickListener {
-            val intent = Intent(this, TestSettingsActivity::class.java)
-            intent.putExtra("open_fragment", "domain_lists")
-            startActivity(intent)
-        }
+        binding.domainListsButton.setOnClickListener { openDomainLists() }
 
         binding.strategyButton.setOnClickListener {
             showStrategyPicker()
@@ -286,14 +271,21 @@ class MainActivity : BaseActivity() {
             }
         }
 
+        refreshDashboardVisibility()
         ShortcutUtils.update(this)
     }
 
     override fun onResume() {
         super.onResume()
+        dashboard = NoirDashboardUi.read(this)
         ServiceManager.refresh(this)
         updateStatus()
         updateStrategyButton()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        outState.putBoolean(CONNECT_PROBLEM_STATE, connectionProblem)
+        super.onSaveInstanceState(outState)
     }
 
     override fun onDestroy() {
@@ -318,6 +310,10 @@ class MainActivity : BaseActivity() {
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         return when (item.itemId) {
+            R.id.action_noir_dashboard -> {
+                showDashboardSettings()
+                true
+            }
             R.id.action_noir_service_diagnostics -> {
                 startActivity(Intent(this, NoirServiceDiagnosticsActivity::class.java))
                 true
@@ -369,6 +365,139 @@ class MainActivity : BaseActivity() {
             }
 
             else -> super.onOptionsItemSelected(item)
+        }
+    }
+
+    private fun refreshDashboardVisibility() {
+        val cmd = getPreferences().getCmdEnable()
+        val previouslyFocused = currentFocus
+        fun show(view: View?, visible: Boolean) {
+            view?.visibility = if (visible) View.VISIBLE else View.GONE
+        }
+        fun optional(section: NoirDashboardSection) = dashboard.show(section, cmd, televisionLayout, connectionProblem)
+        show(binding.strategyButton, cmd)
+        show(binding.editorButton, optional(NoirDashboardSection.EDITOR))
+        show(binding.testProxyButton, optional(NoirDashboardSection.TEST))
+        show(binding.domainListsButton, optional(NoirDashboardSection.DOMAINS))
+        show(binding.cmdButtonsRow, optional(NoirDashboardSection.TEST) || optional(NoirDashboardSection.DOMAINS))
+        balanceDashboardRow(binding.editorButton, binding.settingsButton)
+        balanceDashboardRow(binding.testProxyButton, binding.domainListsButton)
+        show(findViewById(R.id.telegram_proxy_button), optional(NoirDashboardSection.TELEGRAM))
+        show(findViewById(R.id.noir_service_diagnostics_button), optional(NoirDashboardSection.SERVICE_DIAGNOSTICS))
+        show(findViewById(R.id.noir_strategy_catalog_button), optional(NoirDashboardSection.CATALOG))
+        show(findViewById(R.id.noir_diagnostics_button), optional(NoirDashboardSection.DIAGNOSTICS))
+        show(findViewById(R.id.noir_dashboard_problem), connectionProblem)
+        refreshDashboardFocus(previouslyFocused)
+    }
+
+    private fun balanceDashboardRow(left: View, right: View) {
+        val gap = if (left.visibility == View.VISIBLE && right.visibility == View.VISIBLE) dp(6) else 0
+        val lp = left.layoutParams as? LinearLayout.LayoutParams ?: return
+        val rp = right.layoutParams as? LinearLayout.LayoutParams ?: return
+        if (lp.marginEnd != gap) { lp.marginEnd = gap; left.layoutParams = lp }
+        if (rp.marginStart != gap) { rp.marginStart = gap; right.layoutParams = rp }
+    }
+
+    private fun refreshDashboardFocus(previouslyFocused: View?) {
+        // Rebuild every direction from actual visible controls, including when
+        // command-mode, an error, or a user's saved layout changes at runtime.
+        val rows = listOf(
+            listOf(R.id.noir_diagnostics_button, R.id.noir_about),
+            listOf(R.id.strategy_button),
+            listOf(R.id.editor_button, R.id.settings_button),
+            listOf(R.id.test_proxy_button, R.id.domain_lists_button),
+            listOf(R.id.telegram_proxy_button),
+            listOf(R.id.noir_update_button),
+            listOf(R.id.noir_more_button),
+            listOf(R.id.noir_service_diagnostics_button),
+            listOf(R.id.noir_strategy_catalog_button)
+        ).map { row -> row.mapNotNull { findViewById<View>(it) }
+            .filter { it.visibility == View.VISIBLE && it.isEnabled && it.isFocusable } }
+            .filter { it.isNotEmpty() }
+        val status = binding.statusButtonCard
+        val more = findViewById<View>(R.id.noir_more_button)
+        val flat = rows.flatten()
+        val firstTool = rows.getOrNull(1)?.firstOrNull() ?: more
+        status.nextFocusRightId = firstTool.id
+        status.nextFocusLeftId = rows.first().first().id
+        status.nextFocusDownId = firstTool.id
+        status.nextFocusUpId = rows.first().first().id
+        status.nextFocusForwardId = rows.first().first().id
+        rows.forEachIndexed { index, row ->
+            row.forEachIndexed { col, view ->
+                val above = rows.getOrNull(index - 1)
+                val below = rows.getOrNull(index + 1)
+                view.nextFocusUpId = above?.get(col.coerceAtMost(above.lastIndex))?.id ?: status.id
+                view.nextFocusDownId = below?.get(col.coerceAtMost(below.lastIndex))?.id ?: status.id
+                view.nextFocusLeftId = row.getOrNull(col - 1)?.id ?: status.id
+                view.nextFocusRightId = row.getOrNull(col + 1)?.id ?: (below?.firstOrNull()?.id ?: status.id)
+                view.nextFocusForwardId = flat.getOrNull(flat.indexOf(view) + 1)?.id ?: status.id
+            }
+        }
+        if (previouslyFocused != null && previouslyFocused !== status &&
+            previouslyFocused.id != View.NO_ID && !previouslyFocused.isShown) {
+            more.requestFocus()
+        }
+    }
+
+    private fun openSettings() {
+        if (TestService.isRunning) {
+            Toast.makeText(this, R.string.test_unavailable, Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (appStatus.first == AppStatus.Running) {
+            Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_SHORT).show()
+            return
+        }
+        startActivity(Intent(this, SettingsActivity::class.java))
+    }
+
+    private fun openEditor() {
+        val useCmdSettings = getPreferences().getCmdEnable()
+        if (!useCmdSettings && appStatus.first == AppStatus.Running) {
+            Toast.makeText(this, R.string.settings_unavailable, Toast.LENGTH_SHORT).show()
+            return
+        }
+        startActivity(Intent(this, SettingsActivity::class.java).putExtra("open_fragment", if (useCmdSettings) "cmd" else "ui"))
+    }
+
+    private fun openDomainLists() {
+        startActivity(Intent(this, TestSettingsActivity::class.java).putExtra("open_fragment", "domain_lists"))
+    }
+
+    private fun showDashboardMore() {
+        val actions = mutableListOf<Pair<Int, () -> Unit>>()
+        fun add(label: Int, action: () -> Unit) { actions.add(label to action) }
+        add(R.string.noir_dashboard_customize) { showDashboardSettings() }
+        add(R.string.noir_profiles) { openEditor() }
+        add(R.string.noir_route) { openSettings() }
+        if (getPreferences().getCmdEnable()) {
+            add(R.string.noir_test) { startActivity(Intent(this, TestActivity::class.java)) }
+            add(R.string.noir_domains) { openDomainLists() }
+        }
+        add(R.string.noir_tg_title) { startActivity(Intent(this, TelegramProxyActivity::class.java)) }
+        add(R.string.noir_service_diagnostics) { startActivity(Intent(this, NoirServiceDiagnosticsActivity::class.java)) }
+        add(R.string.noir_catalog_title) { showStrategyCatalog() }
+        add(R.string.diagnostics) { showDiagnostics() }
+        add(R.string.noir_update_check) { startActivity(Intent(this, NoirUpdateActivity::class.java)) }
+        val adapter = object : ArrayAdapter<String>(this, android.R.layout.simple_list_item_1,
+            actions.map { getString(it.first) }) {
+            override fun getView(position: Int, convertView: View?, parent: ViewGroup): View =
+                super.getView(position, convertView, parent).apply { minimumHeight = dp(56) }
+        }
+        val dialog = AlertDialog.Builder(this).setTitle(R.string.noir_dashboard_more)
+            .setAdapter(adapter) { _, position -> actions[position].second() }
+            .setNegativeButton(android.R.string.cancel, null).create()
+        dialog.setOnShowListener { dialog.listView?.requestFocus() }
+        dialog.show()
+    }
+
+    private fun dp(value: Int): Int = (value * resources.displayMetrics.density + 0.5f).toInt()
+
+    private fun showDashboardSettings() {
+        NoirDashboardUi.show(this, televisionLayout) { next ->
+            dashboard = next
+            refreshDashboardVisibility()
         }
     }
 
@@ -501,27 +630,17 @@ class MainActivity : BaseActivity() {
             binding.statusButtonCard.setCardBackgroundColor(0xff7253BD.toInt())
         }
         binding.statusButtonIcon.contentDescription = getString(if (status == AppStatus.Running) R.string.vpn_disconnect else R.string.vpn_connect)
+        if (ready) connectionProblem = false
+        refreshDashboardVisibility()
     }
 
     private fun updateStrategyButton() {
         val useCmdSettings = getPreferences().getCmdEnable()
 
-        val tvDiagnostics = findViewById<View>(R.id.noir_diagnostics_button)
-        if (tvDiagnostics != null) {
-            val nextCard = if (useCmdSettings) R.id.strategy_button else R.id.editor_button
-            val rowUp = if (useCmdSettings) R.id.strategy_button else R.id.noir_diagnostics_button
-            tvDiagnostics.nextFocusDownId = nextCard
-            binding.statusButtonCard.nextFocusRightId = nextCard
-            binding.editorButton.nextFocusUpId = rowUp
-            binding.settingsButton.nextFocusUpId = rowUp
-        }
         if (!useCmdSettings) {
-            binding.cmdButtonsRow.visibility = View.GONE
-            binding.strategyButton.visibility = View.GONE
+            refreshDashboardVisibility()
             return
         }
-
-        binding.cmdButtonsRow.visibility = View.VISIBLE
 
         val pinned = historyUtils.getPinnedHistory()
         val currentCmdArgs = getPreferences().getCmdArgs()
@@ -539,7 +658,7 @@ class MainActivity : BaseActivity() {
         }
 
         binding.strategyButtonText.text = currentCmdArgs.ifBlank { getString(R.string.main_strategy_picker) }
-        binding.strategyButton.visibility = View.VISIBLE
+        refreshDashboardVisibility()
     }
 
     private fun seedMobileProfiles() {
